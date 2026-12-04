@@ -150,7 +150,6 @@ class MixTransitionTest {
         var both = false
         val deadline = System.currentTimeMillis() + 20_000
         while (app.playheadMs() < cut + 900 && System.currentTimeMillis() < deadline) {
-            compose.mainClock.advanceTimeBy(30)
             val left = app.previewPixel(0.2f, 0.3f)
             val right = app.previewPixel(0.8f, 0.3f)
             seen += "${app.playheadMs()}:${hex(left)}/${hex(right)}"
