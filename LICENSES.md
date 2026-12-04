@@ -33,12 +33,18 @@
 
 Cairo (خط الواجهة)، وTajawal وAmiri وReem Kufi وLalezar (للنص على الفيديو): ‏SIL Open Font License 1.1. نصوص الرخص في `core-ui/src/main/assets/licenses/` وتظهر داخل التطبيق.
 
+47 عائلة عربية أخرى من [google/fonts](https://github.com/google/fonts) عند الالتزام `968634d4d33dfa242e85beec3f738fbe5db237c4`، كلها برخصة OFL 1.1، منسوخة دون تعديل بواسطة `tools/import_fonts.py`. رخصة كل عائلة في `core-ui/src/main/assets/fontlicenses/`، وحقوقها مجمَّعة مع نص الرخصة في `licenses/OFL-more-fonts.txt`. أسماؤها في `core-ui/src/main/kotlin/com/montajpro/ui/BundledFonts.kt`.
+
+## المؤثرات والانتقالات والفلاتر
+
+برامج الرسم (GLSL) وإعدادات الألوان مكتوبة لهذا المشروع، وليست منسوخة من مكتبات خارجية.
+
 ## الأصول
 
 - الأيقونات: مرسومة خصيصاً للمشروع.
 - الشعار: قدّمه صاحب المشروع.
 - وسائط الاختبار: مولَّدة بالكود (ألوان ونغمات)، ولا تُوزَّع مع التطبيق.
-- لا موسيقى ولا قوالب ولا فلاتر مرفقة.
+- لا موسيقى ولا قوالب ولا ملفات LUT مرفقة.
 
 ## ملاحظة عن الترميزات
 

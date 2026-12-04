@@ -47,6 +47,14 @@ Compose  →  ViewModel  →  TimelineEditor (خالص)  →  History
                 └─ ProjectRepository (Room)  ← حفظ تلقائي
 ```
 
+## المؤثرات والانتقالات والفلاتر
+
+- كل مؤثر وانتقال برنامج GLSL ES 1.0 في `core/effects`: ‏`Shaders` و`MoreEffects` و`TransitionShaders`. قيمها من `ShaderUniforms`.
+- الفلتر مجموعة قيم (`ColorGrade`) لبرنامج تلوين واحد.
+- المعاينة والتصدير وصور القوائم المصغرة تستعمل المصادر نفسها (`core-rendering`).
+- أسماء قيم `VisualEffect` و`TransitionKind` و`ColorFilter` تُحفظ في المشاريع: تُضاف ولا يُعاد تسميتها.
+- إضافة مؤثر: القيمة في `model/Effects.kt` مع الإعدادات التي يقرؤها فقط، وبرنامجه، واسمه في `LookLabels.kt` و`tools/gen_strings.py`، ثم `tools/shaders/run.sh`.
+
 ## قاعدة البيانات (الإصدار 1)
 
 المشروع يُخزَّن وثيقة JSON ذات إصدار (`schemaVersion`)، مع أعمدة ملخصة للشاشة الرئيسية.
