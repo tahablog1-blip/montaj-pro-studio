@@ -120,18 +120,47 @@ class MixTransitionTest {
     }
 
     /**
-     * Steps back into the middle of the change just played. The picture of the clip before is still
-     * held, so the preview shows both. What it showed is logged and kept as a picture to look at;
-     * the exported file is what is asserted.
+     * Looks at the preview inside the change: first by stepping there from the clip before, then
+     * while it plays. What it showed is logged and kept as pictures to look at; the exported file is
+     * what is asserted.
      */
     private fun lookInsidePreview() {
-        val middle = starts()[1] / 1_000 + 300
-        app.stepFrames(((app.playheadMs() - middle) * 30 / 1_000).toInt().coerceIn(0, 90), forward = false)
-        Thread.sleep(2_000)
-        val left = app.previewPixel(0.2f, 0.3f)
-        val right = app.previewPixel(0.8f, 0.3f)
-        Log.i("Acceptance", "Preview inside the change at ${app.playheadMs()} ms: left ${hex(left)}, right ${hex(right)}")
-        app.screenshot("mix-preview-inside")
+        val cut = starts()[1] / 1_000
+        fun stepTo(ms: Long) {
+            val frames = ((ms - app.playheadMs()) * 30 / 1_000).toInt()
+            app.stepFrames(kotlin.math.abs(frames).coerceAtMost(150), forward = frames > 0)
+            Thread.sleep(2_000)
+        }
+        fun look(what: String) {
+            val left = app.previewPixel(0.2f, 0.3f)
+            val right = app.previewPixel(0.8f, 0.3f)
+            Log.i("Acceptance", "Preview $what at ${app.playheadMs()} ms: left ${hex(left)}, right ${hex(right)}")
+            app.screenshot("mix-preview-$what")
+        }
+        stepTo(cut + 300)
+        look("stepped-back")
+        stepTo(cut - 100)
+        look("before-cut")
+        stepTo(cut + 300)
+        look("stepped-forward")
+
+        stepTo(cut - 900)
+        compose.onNodeWithTag("editor-play").performClick()
+        val seen = mutableListOf<String>()
+        var both = false
+        val deadline = System.currentTimeMillis() + 20_000
+        while (app.playheadMs() < cut + 900 && System.currentTimeMillis() < deadline) {
+            compose.mainClock.advanceTimeBy(30)
+            val left = app.previewPixel(0.2f, 0.3f)
+            val right = app.previewPixel(0.8f, 0.3f)
+            seen += "${app.playheadMs()}:${hex(left)}/${hex(right)}"
+            if (!both && left.isRed() && isYellow(right)) {
+                both = true
+                app.screenshot("mix-preview-playing")
+            }
+        }
+        compose.onNodeWithTag("editor-play").performClick()
+        Log.i("Acceptance", "Preview playing showed both: $both. Seen ${seen.joinToString(" ")}")
     }
 
     private fun export() {

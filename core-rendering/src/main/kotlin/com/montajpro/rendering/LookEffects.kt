@@ -3,6 +3,7 @@
 package com.montajpro.rendering
 
 import android.content.Context
+import android.util.Log
 import android.opengl.GLES20
 import androidx.media3.common.Effect
 import androidx.media3.common.VideoFrameProcessingException
@@ -108,6 +109,8 @@ private class MixEffect(private val stage: StageTimeline) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = MixProgram(stage, held)
 }
 
+private const val MIX_TAG = "MontajMix"
+
 private class MixProgram(private val stage: StageTimeline, private val held: HeldFrame) :
     BaseGlShaderProgram(/* useHighPrecisionColorComponents = */ false, /* texturePoolCapacity = */ 1) {
 
@@ -117,6 +120,10 @@ private class MixProgram(private val stage: StageTimeline, private val held: Hel
     private var textureVersion = -1
     private var width = 1
     private var height = 1
+
+    /** The clip being held and the change being drawn, so that each is logged once. */
+    private var heldLogged = -1
+    private var changeLogged = -1
 
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
         if (texture != 0 && (inputWidth != width || inputHeight != height)) {
@@ -138,6 +145,18 @@ private class MixProgram(private val stage: StageTimeline, private val held: Hel
                 ?.let { previousTexture() }
                 ?.takeIf { it != 0 }
             val keep = stage.held(presentationTimeUs)
+            if (keep != heldLogged) {
+                heldLogged = keep ?: -1
+                if (keep != null) Log.d(MIX_TAG, "holding clip $keep from $presentationTimeUs us (${width}x$height)")
+            }
+            val from = change?.from ?: -1
+            if (from != changeLogged) {
+                changeLogged = from
+                if (change != null) {
+                    val found = if (previous != null) "held" else "missing (have ${held.clip})"
+                    Log.d(MIX_TAG, "change from clip $from at $presentationTimeUs us: previous picture $found")
+                }
+            }
             if (keep != null) {
                 draw(copy, inputTexId, emptyMap())
                 hold(keep)

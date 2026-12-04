@@ -54,7 +54,7 @@ adb pull /sdcard/Movies/MontajPro "$out/exported" || true
 adb shell getprop ro.build.version.sdk > "$out/device-api.txt"
 
 kill "$logcat_pid" 2>/dev/null
-grep -E 'Acceptance|AndroidRuntime|FATAL|ANR in|MontajExport|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
+grep -E 'Acceptance|MontajMix|AndroidRuntime|FATAL|ANR in|MontajExport|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
   > "$out/logcat-highlights.txt" || true
 if grep -q "ANR in $package" "$out/logcat.txt"; then
   echo "::error::The app stopped responding during the tests"
