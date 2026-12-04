@@ -18,7 +18,12 @@ object RenderingModule {
 
     @Provides
     @Singleton
-    fun compositionFactory(textRenderer: TextRenderer): CompositionFactory = CompositionFactory(textRenderer)
+    fun graphicRenderer(typefaces: TypefaceResolver): GraphicRenderer = GraphicRenderer(typefaces)
+
+    @Provides
+    @Singleton
+    fun compositionFactory(textRenderer: TextRenderer, graphics: GraphicRenderer): CompositionFactory =
+        CompositionFactory(textRenderer, graphics)
 
     @Provides
     @Singleton

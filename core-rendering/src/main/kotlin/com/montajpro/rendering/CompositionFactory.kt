@@ -31,7 +31,10 @@ import com.montajpro.core.render.VideoSegment
  * Turns a [RenderPlan] into a Media3 [Composition]. The preview player and the exporter both call
  * this, with only the frame size and output limits differing.
  */
-class CompositionFactory(private val textRenderer: TextRenderer) {
+class CompositionFactory(
+    private val textRenderer: TextRenderer,
+    private val graphicRenderer: GraphicRenderer,
+) {
 
     /**
      * @param maxFrameRate frames above this rate are dropped; no frames are ever invented.
@@ -61,12 +64,15 @@ class CompositionFactory(private val textRenderer: TextRenderer) {
             videoEffects.add(MaxFrameRateEffect(maxFrameRate))
         }
         videoEffects.add(Presentation.createForWidthAndHeight(size.width, size.height, Presentation.LAYOUT_SCALE_TO_FIT))
-        // On the finished frame, and before the captions so that they stay sharp.
+        // On the finished frame, and before what is drawn over it, so that graphics stay sharp.
         videoEffects.addAll(lookEffects(plan.video))
-        if (plan.texts.isNotEmpty()) {
-            val overlays: List<TextureOverlay> = listOf(TextTrackOverlay(plan.texts, textRenderer))
-            videoEffects.add(OverlayEffect(overlays))
+        val overlays = mutableListOf<TextureOverlay>()
+        if (plan.graphics.isNotEmpty()) {
+            overlays.add(GraphicTrackOverlay(plan.graphics, plan.match, graphicRenderer))
         }
+        // Captions last: they stay readable over a graphic.
+        if (plan.texts.isNotEmpty()) overlays.add(TextTrackOverlay(plan.texts, textRenderer))
+        if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays.toList()))
         val audioEffects = mutableListOf<AudioProcessor>()
         if (sampleRate != null) {
             audioEffects.add(SonicAudioProcessor().apply { setOutputSampleRateHz(sampleRate) })
