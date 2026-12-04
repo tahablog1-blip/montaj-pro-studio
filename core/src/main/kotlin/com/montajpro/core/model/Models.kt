@@ -1,5 +1,8 @@
 package com.montajpro.core.model
 
+import com.montajpro.core.graphics.GraphicSpec
+import com.montajpro.core.graphics.MatchIdentity
+
 /** Every time value in the project is an integral number of microseconds. No floating point. */
 const val US_PER_MS = 1_000L
 const val US_PER_SECOND = 1_000_000L
@@ -29,7 +32,10 @@ data class MediaRef(
 )
 
 enum class TrackType {
-    VIDEO, TEXT, MUSIC, SFX, VOICE;
+    VIDEO, TEXT, MUSIC, SFX, VOICE,
+
+    /** Match graphics, drawn over the video and under the captions. */
+    GRAPHIC;
 
     val isAudio: Boolean get() = this == MUSIC || this == SFX || this == VOICE
 }
@@ -101,6 +107,8 @@ data class Clip(
     val transform: Map<TransformValue, Int> = emptyMap(),
     /** A value with keyframes follows them and ignores [transform]. */
     val transformKeys: Map<TransformValue, List<Keyframe>> = emptyMap(),
+    /** A match graphic of a [TrackType.GRAPHIC] track. */
+    val graphic: GraphicSpec? = null,
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 
@@ -110,6 +118,7 @@ data class Clip(
     /** Images and text have no source length, so they can be stretched freely. */
     val isStill: Boolean get() = media == null || media.kind == MediaKind.IMAGE
     val isText: Boolean get() = text != null
+    val isGraphic: Boolean get() = graphic != null
 }
 
 data class Track(
@@ -137,6 +146,8 @@ data class Project(
     val tracks: List<Track> = listOf(Track(MAIN_TRACK_ID, TrackType.VIDEO)),
     val createdAtMs: Long = 0,
     val updatedAtMs: Long = 0,
+    /** Teams, colours, players and numbers that every match graphic of this project reads. */
+    val match: MatchIdentity = MatchIdentity(),
 ) {
     val mainTrack: Track get() = tracks.first { it.id == MAIN_TRACK_ID }
 

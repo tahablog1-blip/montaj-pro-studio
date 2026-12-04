@@ -39,9 +39,10 @@ class ProjectFormatException(message: String, cause: Throwable? = null) : Except
  *
  * 1: the first release. 2: effects, colour, movement, transitions and the wider caption styling.
  * 3: the settings of each effect, keyframes, and the position of clips.
+ * 4: match graphics and the match they describe.
  */
 object ProjectCodec {
-    const val SCHEMA_VERSION = 3
+    const val SCHEMA_VERSION = 4
 
     fun encode(project: Project): String = Json.write(
         mapOf(
@@ -52,6 +53,7 @@ object ProjectCodec {
             "createdAtMs" to project.createdAtMs,
             "updatedAtMs" to project.updatedAtMs,
             "tracks" to project.tracks.map(::track),
+            "match" to GraphicCodec.match(project.match),
         ),
     )
 
@@ -88,6 +90,7 @@ object ProjectCodec {
             tracks = tracks,
             createdAtMs = root.long("createdAtMs", 0),
             updatedAtMs = root.long("updatedAtMs", 0),
+            match = GraphicCodec.readMatch(root["match"]),
         )
     } catch (e: ProjectFormatException) {
         throw e
@@ -114,6 +117,9 @@ object ProjectCodec {
         }
         for (track in tracks) {
             if (track.type == TrackType.TEXT) require(track.clips.all { it.text != null }) { "Text clip without text" }
+            if (track.type == TrackType.GRAPHIC) {
+                require(track.clips.all { it.graphic != null }) { "Graphic clip without a design" }
+            }
             if (track.type.isAudio) require(track.clips.all { it.media != null }) { "Audio clip without media" }
         }
     }
@@ -146,6 +152,7 @@ object ProjectCodec {
             )
         }
         clip.text?.let { put("text", it) }
+        clip.graphic?.let { put("graphic", GraphicCodec.spec(it)) }
         clip.textStyle?.let { put("style", style(it)) }
         if (clip.effects.isNotEmpty()) put("effects", clip.effects.map(::effect))
         if (clip.transform.isNotEmpty()) put("transform", clip.transform.mapKeys { it.key.name })
@@ -238,6 +245,7 @@ object ProjectCodec {
         },
         text = map["text"] as String?,
         textStyle = map["style"]?.asMap()?.let(::readStyle),
+        graphic = GraphicCodec.readSpec(map["graphic"]),
         effects = (map["effects"] as? List<Any?>).orEmpty()
             .mapNotNull { readEffect(it.asMap()) }
             .distinctBy { it.type },

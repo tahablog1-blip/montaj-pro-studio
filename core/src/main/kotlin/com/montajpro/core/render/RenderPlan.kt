@@ -1,5 +1,7 @@
 package com.montajpro.core.render
 
+import com.montajpro.core.graphics.GraphicSpec
+import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
@@ -25,6 +27,9 @@ data class RenderPlan(
     val video: List<VideoSegment>,
     val audioLanes: List<AudioLane>,
     val texts: List<TextCue>,
+    /** Drawn over the video and under the captions, in this order. */
+    val graphics: List<GraphicCue> = emptyList(),
+    val match: MatchIdentity = MatchIdentity(),
 )
 
 data class VideoSegment(
@@ -70,6 +75,14 @@ data class TextCue(
     val startUs: Long,
     val endUs: Long,
     val motion: MotionSpec = MotionSpec(),
+)
+
+/** One match graphic, with the times it is on screen. */
+data class GraphicCue(
+    val clipId: String,
+    val spec: GraphicSpec,
+    val startUs: Long,
+    val endUs: Long,
 )
 
 object RenderPlanner {
@@ -122,7 +135,19 @@ object RenderPlanner {
                 TextCue(it.id, it.text!!, it.textStyle ?: TextStyleSpec(), it.startUs, end, it.motion)
             }
 
-        return RenderPlan(duration, project.aspect, video, audioLanes, texts)
+        // Cut to the film's end, so that a graphic running past it still plays its way out.
+        val graphics = project.tracks
+            .filter { it.type == TrackType.GRAPHIC && !it.muted }
+            .flatMap { it.clips }
+            .filter { it.startUs < duration && it.graphic != null }
+            .map { GraphicCue(it.id, it.graphic!!, it.startUs, minOf(it.endUs, duration)) }
+
+        return RenderPlan(
+            duration, project.aspect, video, audioLanes, texts,
+            graphics = graphics,
+            // The match matters only when something reads it; changing it alone must not rebuild a preview.
+            match = if (graphics.isEmpty()) MatchIdentity() else project.match,
+        )
     }
 
     private fun audioSegments(clips: List<Clip>, totalUs: Long): List<AudioSegment> {

@@ -1,5 +1,7 @@
 package com.montajpro.core.engine
 
+import com.montajpro.core.graphics.GraphicSpec
+import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
@@ -96,6 +98,71 @@ class TimelineEditor(private val newId: () -> String) {
         )
         return placeOnFreeTrack(project, clip, TrackType.TEXT)
     }
+
+    /** Puts a match graphic over the video from [atUs], on a graphics track that is free there. */
+    fun addGraphic(
+        project: Project,
+        spec: GraphicSpec,
+        atUs: Long,
+        durationUs: Long,
+    ): EditResult = placeOnFreeTrack(project, graphicClip(spec, atUs, durationUs), TrackType.GRAPHIC)
+
+    /**
+     * Adds graphics one after another from [atUs]. They share one track where there is room, so a
+     * match summary reads as one line. The first of them is selected.
+     */
+    fun addGraphics(project: Project, items: List<Pair<GraphicSpec, Long>>, atUs: Long): EditResult {
+        if (items.isEmpty()) return reject(RejectReason.NO_CHANGE)
+        var cursor = atUs.coerceAtLeast(0)
+        val clips = items.map { (spec, durationUs) ->
+            graphicClip(spec, cursor, durationUs).also { cursor = it.endUs }
+        }
+        val existing = project.tracks.firstOrNull { track ->
+            track.type == TrackType.GRAPHIC && !track.locked &&
+                track.clips.none { other -> clips.any { overlaps(other, it) } }
+        }
+        val updated = if (existing != null) {
+            project.withTrack(existing.copy(clips = (existing.clips + clips).sortedBy { it.startUs }))
+        } else {
+            project.copy(tracks = project.tracks + Track(newId(), TrackType.GRAPHIC, clips))
+        }
+        return success(updated, clips.first().id)
+    }
+
+    fun updateGraphic(project: Project, clipId: String, spec: GraphicSpec): EditResult {
+        val (_, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (!clip.isGraphic) return reject(RejectReason.WRONG_KIND)
+        return edit(project, clipId) { it.copy(graphic = spec) }
+    }
+
+    /**
+     * Sets how long a graphic stays on screen. If that would run into the next graphic of its track,
+     * it moves to a track where it fits instead of being cut short.
+     */
+    fun setGraphicDuration(project: Project, clipId: String, durationUs: Long): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (!clip.isGraphic) return reject(RejectReason.WRONG_KIND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        val length = durationUs.coerceIn(MIN_CLIP_US, MAX_STILL_US)
+        if (length == clip.durationUs) return reject(RejectReason.NO_CHANGE)
+        val changed = clip.copy(sourceInUs = 0, sourceOutUs = length)
+        val others = track.clips.filter { it.id != clipId }
+        if (others.none { overlaps(it, changed) }) return success(project.withClipReplaced(track, changed), clipId)
+        val without = project.withTrack(track.copy(clips = others))
+        val placed = placeOnFreeTrack(without, changed, TrackType.GRAPHIC) as EditResult.Success
+        return success(placed.project.withoutEmptyExtraTracks(), clipId)
+    }
+
+    fun setMatch(project: Project, match: MatchIdentity): EditResult =
+        if (project.match == match) reject(RejectReason.NO_CHANGE) else success(project.copy(match = match), null)
+
+    private fun graphicClip(spec: GraphicSpec, atUs: Long, durationUs: Long) = Clip(
+        id = newId(),
+        startUs = atUs.coerceAtLeast(0),
+        sourceInUs = 0,
+        sourceOutUs = durationUs.coerceIn(MIN_CLIP_US, MAX_STILL_US),
+        graphic = spec,
+    )
 
     private fun placeOnFreeTrack(project: Project, clip: Clip, type: TrackType): EditResult {
         val existing = project.tracks.firstOrNull { track ->
@@ -282,7 +349,7 @@ class TimelineEditor(private val newId: () -> String) {
     fun replace(project: Project, clipId: String, media: MediaRef): EditResult {
         val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
         if (track.locked) return reject(RejectReason.TRACK_LOCKED)
-        if (clip.isText) return reject(RejectReason.WRONG_KIND)
+        if (clip.isText || clip.isGraphic) return reject(RejectReason.WRONG_KIND)
         val accepted = if (track.type == TrackType.VIDEO) {
             media.kind != MediaKind.AUDIO
         } else {
