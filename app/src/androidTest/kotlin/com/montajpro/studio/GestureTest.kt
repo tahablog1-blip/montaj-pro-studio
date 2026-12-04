@@ -40,6 +40,8 @@ class GestureTest {
 
         // Long press the third clip, hold it as a finger would, then drop it before the first.
         val third = compose.onNodeWithTag("clip-VIDEO-2")
+        // The whole clip's width: the injection scope only knows the part that is on screen.
+        val clipWidth = third.fetchSemanticsNode().size.width
         third.performTouchInput { down(center) }
         // Held in real time and in test time, so the long press timer fires whichever it follows.
         Thread.sleep(HOLD_MS)
@@ -47,7 +49,7 @@ class GestureTest {
         compose.waitForIdle()
         val lifted = app.isSelected("clip-VIDEO-2")
         third.performTouchInput {
-            val distance = width * 2.4f
+            val distance = clipWidth * 2.4f
             repeat(12) { moveBy(Offset(-distance / 12, 0f)) }
             up()
         }

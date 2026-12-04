@@ -8,6 +8,10 @@ out=ci-out
 mkdir -p "$out"
 
 adb wait-for-device
+# A slow emulator raises "isn't responding" dialogs for system processes, which cover the screen
+# under test. They are hidden; the app's own hangs are still caught from the log below.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
 # The product is Arabic first, so it is tested in Arabic (right to left).
@@ -45,8 +49,12 @@ adb pull /sdcard/Movies/MontajPro "$out/exported" || true
 adb shell getprop ro.build.version.sdk > "$out/device-api.txt"
 
 kill "$logcat_pid" 2>/dev/null
-grep -E 'Acceptance|MontajTimeline|AndroidRuntime|FATAL|MontajExport|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
+grep -E 'Acceptance|AndroidRuntime|FATAL|ANR in|MontajExport|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
   > "$out/logcat-highlights.txt" || true
+if grep -q "ANR in $package" "$out/logcat.txt"; then
+  echo "::error::The app stopped responding during the tests"
+  failed=1
+fi
 # The full log is large and mostly the system's own noise.
 tail -n 20000 "$out/logcat.txt" > "$out/logcat-tail.txt"
 rm -f "$out/logcat.txt"
