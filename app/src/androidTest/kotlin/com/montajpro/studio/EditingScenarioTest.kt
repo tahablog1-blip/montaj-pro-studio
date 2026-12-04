@@ -147,6 +147,9 @@ class EditingScenarioTest {
         app.tool("text")
         app.awaitTag("text-input")
         compose.onNodeWithTag("text-input").performTextInput(CAPTION)
+        // As a person would: the button is pressed once the keyboard is there. Pressing it earlier
+        // lets a slow device open the keyboard after it was asked to close.
+        app.await("the keyboard to open") { app.keyboardVisible() }
         compose.onNodeWithTag("text-add").performScrollTo().performClick()
         app.await("the caption on the timeline") { app.clips("TEXT").size == 1 }
         assertEquals(CAPTION, app.clips("TEXT").single().name)
