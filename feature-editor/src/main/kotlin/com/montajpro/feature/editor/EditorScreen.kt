@@ -227,13 +227,14 @@ fun EditorScreen(
     val studioProject = state.project
     if (studioPage != null && studioProject != null) {
         val (ratioWidth, ratioHeight) = ExportMath.ratioOf(studioProject)
+        val playhead by viewModel.preview.positionUs.collectAsStateWithLifecycle()
         FootballStudio(
             page = studioPage,
             context = StudioContext(
                 match = studioProject.match,
                 aspect = ratioWidth.toFloat() / ratioHeight,
                 hasVideo = studioProject.durationUs > 0,
-                remainingUs = (studioProject.durationUs - viewModel.preview.positionUs.value).coerceAtLeast(0),
+                remainingUs = (studioProject.durationUs - playhead).coerceAtLeast(0),
             ),
             actions = viewModel,
             loadFrame = viewModel::frameUnderPlayhead,

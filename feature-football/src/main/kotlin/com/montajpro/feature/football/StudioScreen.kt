@@ -326,6 +326,8 @@ private fun Tabs(state: BrowseState) {
                     state.query = ""
                     state.style = null
                     state.motion = null
+                    // Another section is read from its top, not from where the last one was left.
+                    state.grid.requestScrollToItem(0)
                 },
                 label = { Text(label, maxLines = 1) },
                 modifier = Modifier.testTag("fb-tab-$tag"),
