@@ -14,7 +14,8 @@ Clean Architecture مع MVVM. الواجهة تعتمد على النطاق (`co
 | `core-audio` | مغلف مستوى الصوت والتلاشي، استخراج الموجات |
 | `core-data` | Room وDataStore |
 | `feature-home` / `-import` / `-editor` / `-timeline` / `-text` / `-audio` / `-export` / `-settings` | الشاشات |
-| `core-ai`، `feature-effects`، `feature-templates` | محجوزة لمراحل لاحقة (وثيقة فقط) |
+| `feature-effects` | لوحة المؤثرات والفلاتر والألوان والحركة والانتقالات |
+| `core-ai`، `feature-templates` | محجوزة لمراحل لاحقة (وثيقة فقط) |
 
 ## قرارات التصميم
 
@@ -35,6 +36,20 @@ Clean Architecture مع MVVM. الواجهة تعتمد على النطاق (`co
 | أيقونات الخط الزمني والتشغيل من اليسار لليمين دائماً | عُرف برامج المونتاج ومشغلات الوسائط |
 | `INTERNET` محذوف من المانيفست، و`allowBackup=false` | الخصوصية |
 | تصغير الكود (R8) معطّل | إلى أن تمر النسخة المصغرة بالاختبارات |
+
+## المؤثرات والحركة
+
+ترتيب المعالجة لكل إطار، في المعاينة والتصدير معاً:
+
+```
+MaxFrameRate → Presentation → الألوان → المؤثرات (بترتيب التعداد) → الحركة → الانتقال → النص
+```
+
+- ملفات التظليل (GLSL) وقيمها في `core/effects`، وحسابات الحركة في `core/motion`، وتوقيتها على الفيلم كله في `core/render/StageTimeline`.
+- `core-rendering/LookEffects` يشغّلها في Media3، ولا يضيف إلا ما يستعمله المشروع.
+- `ShaderThumbnailer` يرسم صور معاينة اللوحة بالملفات نفسها.
+- أسماء عناصر التعداد تُحفظ في المشاريع: تُضاف عناصر ولا يُعاد تسمية القديمة.
+- `tools/shaders/run.sh` يرسم المؤثرات على الحاسب للمراجعة دون Android.
 
 ## تدفق البيانات
 
@@ -72,6 +87,8 @@ Compose  →  ViewModel  →  TimelineEditor (خالص)  →  History
 
 `Project { id, name, aspect, tracks[], createdAtMs, updatedAtMs }`
 `Track { id, type: VIDEO|TEXT|MUSIC|SFX|VOICE, muted, locked, clips[] }`
-`Clip { id, startUs, sourceInUs, sourceOutUs, media?, text?, textStyle?, volumePercent, fadeInUs, fadeOutUs, rotationDegrees, mirrored }`
+`Clip { id, startUs, sourceInUs, sourceOutUs, media?, text?, textStyle?, volumePercent, fadeInUs, fadeOutUs, rotationDegrees, mirrored, effects[], color, motion, transition }`
+
+`schemaVersion` الحالي 2. وثائق الإصدار 1 تُقرأ بقيم افتراضية للحقول الجديدة. جداول Room لم تتغير.
 
 الوسائط تُشار إليها بعناوين `content://` ولا تُنسخ. إذا حُذف الملف الأصلي ينبّه المحرر باسمه.
