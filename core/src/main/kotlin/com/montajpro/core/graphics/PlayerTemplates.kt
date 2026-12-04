@@ -130,8 +130,9 @@ internal val PLAYER_TEMPLATES: List<GraphicTemplate> = listOf(
         uses = setOf(Uses.TEAM, Uses.PLAYER, Uses.AWARD),
     ) {
         val gold = accent()
-        val radius = minOf(w * 0.31f, 270f)
-        val middle = cy - 80f
+        // Short frames get a smaller portrait, so that the star above the heading stays inside.
+        val radius = minOf(w * 0.31f, h * 0.22f, 270f)
+        val middle = cy - if (h < 1100f) 40f else 80f
         part("particles", cx, cy) { particles(Box(0f, 0f, w, h), 55, gold, speed = 0.8f, size = 5f, seed = 3) }
         part("decoration", cx, middle, 1) {
             ring(cx, middle, radius + 22f, gold, 8f, glow(gold, 44f))
@@ -141,7 +142,7 @@ internal val PLAYER_TEMPLATES: List<GraphicTemplate> = listOf(
         }
         part("photo", cx, middle, 2) { portrait(PictureSlot.PHOTO, Box.centred(cx, middle, radius * 2), circle = true, ground = Colors.darken(teamColor, 0.3f)) }
         part("title", cx, middle - radius - 130f, 3) {
-            val y = maxOf(90f, middle - radius - 125f)
+            val y = maxOf(125f, middle - radius - 125f)
             val sparkle = 1f + 0.08f * sin(time * 5f)
             val star = (0 until 10).flatMap { i ->
                 val a = i * (Math.PI / 5).toFloat() - (Math.PI / 2).toFloat()

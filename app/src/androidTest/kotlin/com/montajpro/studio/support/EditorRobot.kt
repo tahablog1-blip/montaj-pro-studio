@@ -47,6 +47,13 @@ private fun milliseconds(match: MatchResult): Long {
     return minutes.toLong() * 60_000 + seconds.toLong() * 1_000 + tenths.toLong() * 100
 }
 
+/** Keeps a picture where the acceptance script collects them. */
+fun keepPicture(name: String, bitmap: Bitmap) {
+    val files = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
+    val folder = File(files, "screenshots").apply { mkdirs() }
+    File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+}
+
 fun repository(): ProjectRepository = EntryPointAccessors.fromApplication(
     InstrumentationRegistry.getInstrumentation().targetContext.applicationContext,
     InspectionEntryPoint::class.java,
@@ -226,8 +233,5 @@ class EditorRobot(private val rule: MontajRule) {
         }.onFailure { Log.w("Acceptance", "No screenshot for $name", it) }
     }
 
-    fun save(name: String, bitmap: Bitmap) {
-        val folder = File(instrumentation.targetContext.filesDir, "screenshots").apply { mkdirs() }
-        File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
+    fun save(name: String, bitmap: Bitmap) = keepPicture(name, bitmap)
 }

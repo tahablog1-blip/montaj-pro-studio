@@ -115,9 +115,11 @@ internal val LINEUP_TEMPLATES: List<GraphicTemplate> = listOf(
     },
 
     lineup("lineup.perspective", GraphicStyle.SPORTS_3D, EnterMotion.ZOOM_IN, ExitMotion.ZOOM, Backdrop.SPOTLIGHTS) {
-        val pitchH = minOf(h * 0.7f, 1150f)
-        val top = (h - pitchH) / 2 + 60f
-        val wide = minOf(w - 40f, 1250f)
+        // In a wide frame the heading stands beside the pitch; otherwise it sits above it.
+        val beside = stage.landscape
+        val top = if (beside) h * 0.11f else maxOf((h - minOf(h * 0.7f, 1150f)) / 2 + 60f, 280f)
+        val pitchH = if (beside) h * 0.81f else minOf(h * 0.7f, 1150f, h - top - 80f)
+        val wide = if (beside) minOf(w - 620f, 1150f) else minOf(w - 40f, 1250f)
         val narrow = wide * 0.62f
         fun x(across: Float, deep: Float) = cx + (across - 0.5f) * (narrow + (wide - narrow) * deep)
         fun y(deep: Float) = top + pitchH * (deep * 0.82f + deep * deep * 0.18f)
@@ -142,9 +144,14 @@ internal val LINEUP_TEMPLATES: List<GraphicTemplate> = listOf(
             }
             ring(cx, y(0.5f), wide * 0.09f, white, 4f)
         }
-        part("logo", cx, top - 200f, 1) { crest(spec.team, Box.centred(cx, maxOf(80f, top - 200f), 130f)) }
-        part("title", cx, top - 90f, 2) { text(heading(), cx, maxOf(180f, top - 92f), 60f, textColor(), maxWidth = w - 60f, shadow = softShadow()) }
-        part("subtitle", cx, top - 30f, 3) { text(under(), cx, maxOf(240f, top - 32f), 32f, accent(), maxWidth = w - 60f) }
+        val headX = if (!beside) cx else if (rtl) w - 160f else 160f
+        val logoY = if (beside) h * 0.3f else maxOf(80f, top - 200f)
+        val titleY = if (beside) logoY + 140f else maxOf(180f, top - 100f)
+        val underY = titleY + if (beside) 66f else 60f
+        val headW = if (beside) 290f else w - 60f
+        part("logo", headX, logoY, 1) { crest(spec.team, Box.centred(headX, logoY, 130f)) }
+        part("title", headX, titleY, 2) { text(heading(), headX, titleY, 60f, textColor(), maxWidth = headW, shadow = softShadow()) }
+        part("subtitle", headX, underY, 3) { text(under(), headX, underY, 32f, accent(), maxWidth = headW) }
         val shirts = starters()
         places(match.team(spec.team).formation).forEachIndexed { i, (across, deep) ->
             val near = 0.78f + 0.32f * deep

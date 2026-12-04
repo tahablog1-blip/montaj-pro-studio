@@ -61,7 +61,7 @@ internal val ARABIC_EVENT: GraphicTemplate = GraphicTemplate(
     val deep = panelColor(0xFF123C3F.toInt())
     val width = minOf(w - 90f, 900f)
     val middle = minOf(stage.bottom - 190f, h * 0.74f)
-    val box = Box.centred(cx, middle, width, 250f)
+    val box = Box.centred(cx, middle, width, 320f)
     part("panel", cx, middle) {
         panel(Shape.Rect(box, 24f), down(box, Colors.lighten(deep, 0.08f), deep), edge = gold)
         lattice(box, 0x14FFFFFF)
@@ -72,8 +72,9 @@ internal val ARABIC_EVENT: GraphicTemplate = GraphicTemplate(
         eightStar(cx, box.y, 100f, deep, time * 0.2f)
         eventIcon(spec.event, cx, box.y, 108f)
     }
-    part("title", cx, middle, 2) { text(story.headline, cx, middle + 18f, 76f, gold, maxWidth = width - 260f, shadow = softShadow()) }
-    part("player", cx, middle, 3) { text(story.detail, cx, middle + 90f, 38f, textColor(), maxWidth = width - 80f) }
+    // The star hangs 118 units into the panel, and the team's tab covers its lower edge.
+    part("title", cx, middle, 2) { text(story.headline, cx, middle + 14f, 76f, gold, maxWidth = width - 260f, shadow = softShadow()) }
+    part("player", cx, middle, 3) { text(story.detail, cx, middle + 94f, 38f, textColor(), maxWidth = width - 80f) }
     part("logo", box.x + 80f, box.y + 80f, 4) {
         crest(spec.team, Box.centred(if (rtl) box.right - 84f else box.x + 84f, box.y + 70f, 96f))
     }

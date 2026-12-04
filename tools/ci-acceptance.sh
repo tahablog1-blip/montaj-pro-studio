@@ -43,6 +43,8 @@ run ReopenTest
 run GestureTest
 run ShaderTest
 run LookAndTextTest
+run FootballRenderTest
+run FootballStudioTest
 
 adb exec-out run-as "$package" tar -c -C files screenshots > "$out/screenshots.tar" &&
   tar -xf "$out/screenshots.tar" -C "$out"

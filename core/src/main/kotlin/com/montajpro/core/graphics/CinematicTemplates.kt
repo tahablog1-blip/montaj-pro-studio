@@ -75,8 +75,8 @@ internal val CINEMATIC_TEMPLATES: List<GraphicTemplate> = listOf(
     // A ring of energy breathing around the player.
     hero("cinematic.energy", GraphicStyle.NEON, EnterMotion.FLASH, ExitMotion.ZOOM, HoldMotion.NONE, Backdrop.PARTICLES) {
         val aura = Colors.bright(accent(teamColor))
-        val radius = minOf(w * 0.33f, h * 0.24f, 340f)
-        val middle = cy - h * 0.07f
+        val radius = minOf(w * 0.33f, h * 0.21f, 340f)
+        val middle = cy - h * if (h < 1100f) 0.04f else 0.07f
         part("decoration", cx, middle) {
             for (layer in 0 until 4) {
                 val points = (0 until 64).flatMap { k ->
@@ -93,7 +93,7 @@ internal val CINEMATIC_TEMPLATES: List<GraphicTemplate> = listOf(
         }
         part("particles", cx, middle) { particles(Box(cx - radius * 1.4f, middle - radius * 1.6f, radius * 2.8f, radius * 2.8f), 60, aura, speed = 2.2f, size = 5f, seed = 77) }
         part("photo", cx, middle, 1) { portrait(PictureSlot.PHOTO, Box.centred(cx, middle, radius * 2), circle = true, ground = Colors.darken(teamColor, 0.4f)) }
-        part("title", cx, middle - radius - 200f, 2) { text(shout(), cx, maxOf(110f, middle - radius - 190f), 150f, Colors.WHITE, maxWidth = w - 60f, shadow = glow(aura, 60f)) }
+        part("title", cx, middle - radius - 200f, 2) { text(shout(), cx, maxOf(130f, middle - radius - 190f), 140f, Colors.WHITE, maxWidth = w - 60f, shadow = glow(aura, 60f)) }
         part("player", cx, middle + radius + 190f, 3) { text(playerName(), cx, middle + radius + 190f, 82f, textColor(), maxWidth = w - 80f, shadow = glow(aura, 30f)) }
         part("number", cx, middle + radius + 285f, 4) { text(numberAndMinute(), cx, middle + radius + 285f, 46f, aura, maxWidth = w - 80f) }
         part("logo", cx - radius, middle + radius, 5) { crest(spec.team, Box.centred(cx - radius * 0.85f, middle + radius * 0.8f, 150f)) }
