@@ -5,6 +5,7 @@ import com.montajpro.core.model.ColorAdjustment
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.EdgeMotion
 import com.montajpro.core.model.EffectCategory
+import com.montajpro.core.model.FilterCategory
 import com.montajpro.core.model.LoopMotion
 import com.montajpro.core.model.TransitionCategory
 import com.montajpro.core.model.TransitionKind
@@ -162,6 +163,117 @@ val ColorFilter.labelRes: Int
         ColorFilter.SEPIA -> R.string.filter_sepia
         ColorFilter.FADE -> R.string.filter_fade
         ColorFilter.VINTAGE -> R.string.filter_vintage
+        ColorFilter.CLEAN -> R.string.filter_clean
+        ColorFilter.BRIGHT -> R.string.filter_bright
+        ColorFilter.AIRY -> R.string.filter_airy
+        ColorFilter.PUNCHY -> R.string.filter_punchy
+        ColorFilter.SOFT -> R.string.filter_soft
+        ColorFilter.CRISP -> R.string.filter_crisp
+        ColorFilter.DEEP -> R.string.filter_deep
+        ColorFilter.LIFT -> R.string.filter_lift
+        ColorFilter.CALM -> R.string.filter_calm
+        ColorFilter.RICH -> R.string.filter_rich
+        ColorFilter.PORTRAIT -> R.string.filter_portrait
+        ColorFilter.PEACH -> R.string.filter_peach
+        ColorFilter.ROSY -> R.string.filter_rosy
+        ColorFilter.GOLDEN_SKIN -> R.string.filter_golden_skin
+        ColorFilter.PORCELAIN -> R.string.filter_porcelain
+        ColorFilter.HONEY -> R.string.filter_honey
+        ColorFilter.BLUSH -> R.string.filter_blush
+        ColorFilter.STUDIO -> R.string.filter_studio
+        ColorFilter.MORNING -> R.string.filter_morning
+        ColorFilter.BRONZE -> R.string.filter_bronze
+        ColorFilter.BLOCKBUSTER -> R.string.filter_blockbuster
+        ColorFilter.TEAL_ORANGE -> R.string.filter_teal_orange
+        ColorFilter.DRAMA -> R.string.filter_drama
+        ColorFilter.THRILLER -> R.string.filter_thriller
+        ColorFilter.HORROR -> R.string.filter_horror
+        ColorFilter.SCI_FI -> R.string.filter_sci_fi
+        ColorFilter.WESTERN -> R.string.filter_western
+        ColorFilter.EPIC -> R.string.filter_epic
+        ColorFilter.INDIE -> R.string.filter_indie
+        ColorFilter.NOSTALGIA -> R.string.filter_nostalgia
+        ColorFilter.ROMANCE -> R.string.filter_romance
+        ColorFilter.DOCUMENTARY -> R.string.filter_documentary
+        ColorFilter.MIDNIGHT_BLUE -> R.string.filter_midnight_blue
+        ColorFilter.DIGITAL_GREEN -> R.string.filter_digital_green
+        ColorFilter.SEVENTIES -> R.string.filter_seventies
+        ColorFilter.EIGHTIES -> R.string.filter_eighties
+        ColorFilter.NINETIES -> R.string.filter_nineties
+        ColorFilter.OLD_PHOTO -> R.string.filter_old_photo
+        ColorFilter.FADED_PRINT -> R.string.filter_faded_print
+        ColorFilter.CROSS_PROCESS -> R.string.filter_cross_process
+        ColorFilter.INSTANT -> R.string.filter_instant
+        ColorFilter.SLIDE_FILM -> R.string.filter_slide_film
+        ColorFilter.EXPIRED -> R.string.filter_expired
+        ColorFilter.RETRO_RED -> R.string.filter_retro_red
+        ColorFilter.SUN_BLEACHED -> R.string.filter_sun_bleached
+        ColorFilter.ARCHIVE -> R.string.filter_archive
+        ColorFilter.POSTCARD -> R.string.filter_postcard
+        ColorFilter.COFFEE -> R.string.filter_coffee
+        ColorFilter.SILVER -> R.string.filter_silver
+        ColorFilter.SOFT_MONO -> R.string.filter_soft_mono
+        ColorFilter.HARD_MONO -> R.string.filter_hard_mono
+        ColorFilter.RED_LENS -> R.string.filter_red_lens
+        ColorFilter.GREEN_LENS -> R.string.filter_green_lens
+        ColorFilter.BLUE_LENS -> R.string.filter_blue_lens
+        ColorFilter.SELENIUM -> R.string.filter_selenium
+        ColorFilter.CYANOTYPE -> R.string.filter_cyanotype
+        ColorFilter.PLATINUM -> R.string.filter_platinum
+        ColorFilter.CHARCOAL -> R.string.filter_charcoal
+        ColorFilter.HIGH_KEY -> R.string.filter_high_key
+        ColorFilter.GOLD_TONE -> R.string.filter_gold_tone
+        ColorFilter.SUNSET -> R.string.filter_sunset
+        ColorFilter.GOLDEN_HOUR -> R.string.filter_golden_hour
+        ColorFilter.AMBER -> R.string.filter_amber
+        ColorFilter.DESERT -> R.string.filter_desert
+        ColorFilter.AUTUMN -> R.string.filter_autumn
+        ColorFilter.CANDLE -> R.string.filter_candle
+        ColorFilter.TERRACOTTA -> R.string.filter_terracotta
+        ColorFilter.SUMMER -> R.string.filter_summer
+        ColorFilter.COPPER -> R.string.filter_copper
+        ColorFilter.ARCTIC -> R.string.filter_arctic
+        ColorFilter.WINTER -> R.string.filter_winter
+        ColorFilter.OCEAN -> R.string.filter_ocean
+        ColorFilter.STEEL -> R.string.filter_steel
+        ColorFilter.FROSTY -> R.string.filter_frosty
+        ColorFilter.MINT -> R.string.filter_mint
+        ColorFilter.LAVENDER -> R.string.filter_lavender
+        ColorFilter.BLUE_HOUR -> R.string.filter_blue_hour
+        ColorFilter.GLACIER -> R.string.filter_glacier
+        ColorFilter.FOREST -> R.string.filter_forest
+        ColorFilter.SKY -> R.string.filter_sky
+        ColorFilter.SEA_BREEZE -> R.string.filter_sea_breeze
+        ColorFilter.SPRING -> R.string.filter_spring
+        ColorFilter.MOUNTAIN -> R.string.filter_mountain
+        ColorFilter.OLD_TOWN -> R.string.filter_old_town
+        ColorFilter.URBAN -> R.string.filter_urban
+        ColorFilter.GARDEN -> R.string.filter_garden
+        ColorFilter.BEACH -> R.string.filter_beach
+        ColorFilter.RAINY -> R.string.filter_rainy
+        ColorFilter.SNOWY -> R.string.filter_snowy
+        ColorFilter.TASTY -> R.string.filter_tasty
+        ColorFilter.FRESH -> R.string.filter_fresh
+        ColorFilter.SPICY -> R.string.filter_spicy
+        ColorFilter.BAKERY -> R.string.filter_bakery
+        ColorFilter.SWEET -> R.string.filter_sweet
+        ColorFilter.DARK_TABLE -> R.string.filter_dark_table
+        ColorFilter.CAFE -> R.string.filter_cafe
+        ColorFilter.CITY_NIGHT -> R.string.filter_city_night
+        ColorFilter.NEON_NIGHT -> R.string.filter_neon_night
+        ColorFilter.MOONLIGHT -> R.string.filter_moonlight
+        ColorFilter.LOW_LIGHT -> R.string.filter_low_light
+        ColorFilter.STREET_LAMPS -> R.string.filter_street_lamps
+        ColorFilter.PARTY -> R.string.filter_party
+        ColorFilter.DUSK -> R.string.filter_dusk
+        ColorFilter.CANDY -> R.string.filter_candy
+        ColorFilter.INFRARED -> R.string.filter_infrared
+        ColorFilter.ALIEN -> R.string.filter_alien
+        ColorFilter.DREAM -> R.string.filter_dream
+        ColorFilter.ACID -> R.string.filter_acid
+        ColorFilter.PINK_BLUE -> R.string.filter_pink_blue
+        ColorFilter.VIOLET -> R.string.filter_violet
+        ColorFilter.HEAT -> R.string.filter_heat
     }
 
 @get:StringRes
@@ -286,4 +398,19 @@ val TransitionCategory.labelRes: Int
         TransitionCategory.SHAPE -> R.string.transition_cat_shape
         TransitionCategory.MOVE -> R.string.transition_cat_move
         TransitionCategory.STYLE -> R.string.transition_cat_style
+    }
+
+val FilterCategory.labelRes: Int
+    get() = when (this) {
+        FilterCategory.NATURAL -> R.string.filter_cat_natural
+        FilterCategory.PEOPLE -> R.string.filter_cat_people
+        FilterCategory.CINEMA -> R.string.filter_cat_cinema
+        FilterCategory.VINTAGE -> R.string.filter_cat_vintage
+        FilterCategory.MONO -> R.string.filter_cat_mono
+        FilterCategory.WARM -> R.string.filter_cat_warm
+        FilterCategory.COOL -> R.string.filter_cat_cool
+        FilterCategory.NATURE -> R.string.filter_cat_nature
+        FilterCategory.FOOD -> R.string.filter_cat_food
+        FilterCategory.NIGHT -> R.string.filter_cat_night
+        FilterCategory.CREATIVE -> R.string.filter_cat_creative
     }

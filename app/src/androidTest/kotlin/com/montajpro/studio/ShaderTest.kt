@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Shader
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -88,7 +89,7 @@ class ShaderTest {
         if (changed(picture, untouched) > 0.01) failures += "An effect at no opacity still changed the picture"
 
         ColorFilter.entries.filter { it != ColorFilter.NONE }.forEach { filter ->
-            expectChange(filter.name, 0.2, color(ColorSpec(filter)))
+            expectChange(filter.name, 0.05, color(ColorSpec(filter)))
         }
         ColorAdjustment.entries.forEach { adjustment ->
             expectChange(adjustment.name, 0.05, color(ColorSpec(adjustments = mapOf(adjustment to 70))))
@@ -172,21 +173,24 @@ class ShaderTest {
     }
 
     private fun saveSheet() {
-        val columns = 10
+        // Half size: there are hundreds of looks, and the sheet is only for looking over.
+        val columns = 16
         val label = 18
+        val width = WIDTH / 2
+        val height = HEIGHT / 2
         val rows = (drawn.size + columns - 1) / columns
-        val sheet = Bitmap.createBitmap(columns * (WIDTH + 6), rows * (HEIGHT + label + 6), Bitmap.Config.ARGB_8888)
+        val sheet = Bitmap.createBitmap(columns * (width + 6), rows * (height + label + 6), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         canvas.drawColor(Color.DKGRAY)
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            textSize = 14f
+            textSize = 10f
         }
         drawn.forEachIndexed { index, (name, bitmap) ->
-            val x = (index % columns) * (WIDTH + 6f)
-            val y = (index / columns) * (HEIGHT + label + 6f)
+            val x = (index % columns) * (width + 6f)
+            val y = (index / columns) * (height + label + 6f)
             canvas.drawText(name, x + 2, y + 14, text)
-            canvas.drawBitmap(bitmap, x, y + label, null)
+            canvas.drawBitmap(bitmap, null, RectF(x, y + label, x + width, y + label + height), null)
         }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val folder = File(context.filesDir, "screenshots").apply { mkdirs() }

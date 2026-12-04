@@ -430,10 +430,17 @@ uniform float uShadows;
 uniform float uSepia;
 uniform float uFade;
 uniform float uTeal;
+uniform float uGamma;
+uniform float uHue;
+uniform float uMono;
+uniform vec3 uMonoWeights;
+uniform vec3 uShadowTint;
+uniform vec3 uHighlightTint;
 void main() {
   vec3 c = pick(vTexSamplingCoord);
   c *= pow(2.0, uExposure);
   c += uBrightness;
+  c = pow(max(c, 0.0), vec3(uGamma));
   c = (c - 0.5) * uContrast + 0.5;
   c.r += 0.14 * uTemperature;
   c.b -= 0.14 * uTemperature;
@@ -442,9 +449,14 @@ void main() {
   float l = luma(c);
   c += uHighlights * 0.28 * smoothstep(0.45, 1.0, l);
   c += uShadows * 0.28 * (1.0 - smoothstep(0.0, 0.55, l));
+  // Turning the colour about the grey axis changes hue and leaves greys alone.
+  vec3 axis = vec3(0.57735);
+  c = c * cos(uHue) + cross(axis, c) * sin(uHue) + axis * dot(axis, c) * (1.0 - cos(uHue));
   c = mix(vec3(luma(c)), c, uSaturation);
+  c = mix(c, vec3(dot(c, uMonoWeights)), uMono);
   vec3 split = mix(vec3(-0.09, 0.03, 0.09), vec3(0.11, 0.025, -0.09), smoothstep(0.2, 0.8, l));
   c += split * uTeal;
+  c += uShadowTint * (1.0 - smoothstep(0.0, 0.65, l)) + uHighlightTint * smoothstep(0.35, 1.0, l);
   vec3 sepia = vec3(dot(c, vec3(0.393, 0.769, 0.189)), dot(c, vec3(0.349, 0.686, 0.168)),
                     dot(c, vec3(0.272, 0.534, 0.131)));
   c = mix(c, sepia, uSepia);

@@ -12,7 +12,7 @@ import json
 import pathlib
 import sys
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 from playwright.sync_api import sync_playwright
 
 WIDTH, HEIGHT = 270, 480
@@ -114,6 +114,28 @@ function draw(passes) {
 """ % (WIDTH, HEIGHT, WIDTH, HEIGHT)
 
 
+CHART = """
+precision highp float;
+varying vec2 vTexSamplingCoord;
+vec3 hsv(float h, float s, float v) {
+  vec3 k = clamp(abs(fract(h + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+  return v * mix(vec3(1.0), k, s);
+}
+void main() {
+  vec2 cell = floor(vec2(vTexSamplingCoord.x * 8.0, (1.0 - vTexSamplingCoord.y) * 10.0));
+  float across = cell.x / 7.0;
+  vec3 colour = vec3(across);
+  if (cell.y == 1.0) colour = mix(vec3(0.34, 0.22, 0.16), vec3(0.98, 0.83, 0.72), across);
+  if (cell.y > 1.5) {
+    float s = cell.y < 4.5 ? 0.35 : cell.y < 7.5 ? 0.65 : 0.95;
+    float v = mod(cell.y - 2.0, 3.0) < 0.5 ? 0.35 : mod(cell.y - 2.0, 3.0) < 1.5 ? 0.65 : 0.92;
+    colour = hsv(cell.x / 8.0, s, v);
+  }
+  gl_FragColor = vec4(colour, 1.0);
+}
+"""
+
+
 def main():
     shaders = json.loads(pathlib.Path(sys.argv[1]).read_text())
     out = pathlib.Path(sys.argv[2])
@@ -125,7 +147,10 @@ def main():
         return {"vertex": vertex, "fragment": fragment, "uniforms": {**base, **uniforms}}
 
     colour_off = dict(uExposure=0, uBrightness=0, uContrast=1, uSaturation=1, uTemperature=0, uTint=0,
-                      uHighlights=0, uShadows=0, uSepia=0, uFade=0, uTeal=0)
+                      uHighlights=0, uShadows=0, uSepia=0, uFade=0, uTeal=0, uGamma=1, uHue=0, uMono=0,
+                      uMonoWeights=[0.299, 0.587, 0.114], uShadowTint=[0, 0, 0], uHighlightTint=[0, 0, 0])
+    # A chart of greys, skin, and hues at several strengths, to compare filters on.
+    chart = {"vertex": vertex, "fragment": CHART, "uniforms": {}}
     sheets = {"effects": [("original", [one(shaders["copy"])])]}
     for name, effect in shaders["effects"].items():
         for variant, moments in effect["variants"].items():
@@ -137,7 +162,9 @@ def main():
         "exposure+": dict(uExposure=0.6), "brightness+": dict(uBrightness=0.2), "contrast+": dict(uContrast=1.5),
         "saturation 0": dict(uSaturation=0), "warm": dict(uTemperature=0.8), "tint+": dict(uTint=0.8),
         "highlights-": dict(uHighlights=-0.9), "shadows+": dict(uShadows=0.9), "sepia": dict(uSepia=1),
-        "fade": dict(uFade=1), "teal": dict(uTeal=1),
+        "fade": dict(uFade=1), "teal": dict(uTeal=1), "gamma": dict(uGamma=1.5), "hue": dict(uHue=1.6),
+        "mono": dict(uMono=1), "shadow tint": dict(uShadowTint=[-0.1, 0.0, 0.15]),
+        "highlight tint": dict(uHighlightTint=[0.15, 0.0, -0.1]),
     }
     sheets["colour"] = [("original", [one(shaders["color"], **colour_off)])] + [
         (name, [one(shaders["color"], **{**colour_off, **change})]) for name, change in changes.items()
@@ -148,6 +175,10 @@ def main():
         ("turn 20 cw", [one(shaders["motion"], uOffset=[0, 0], uScale=0.8, uAngle=0.349, uAlpha=1)]),
         ("alpha 0.4", [one(shaders["motion"], uOffset=[0, 0], uScale=1, uAngle=0, uAlpha=0.4)]),
     ]
+    sheets["filter|original"] = [("chart", [chart]), ("scene", [one(shaders["copy"])])]
+    for name, uniforms in shaders["filters"].items():
+        grade = {"vertex": vertex, "fragment": shaders["color"], "uniforms": uniforms}
+        sheets["filter|" + name] = [("chart", [chart, grade]), ("scene", [grade])]
     for name, fragment in shaders["transitions"].items():
         sheets["transition|" + name] = [
             (f"{name} {'out' if side > 0 else 'in'} {p}", [one(fragment, uProgress=p, uSide=side)])
@@ -185,6 +216,7 @@ def main():
 
     failures = check_effects(images, shaders["effects"], out)
     save("colour", images.pop("colour"), 6)
+    failures += check_filters(images, out)
     save("motion", images.pop("motion"), 4)
     failures += check_transitions(images, out)
     if failures:
@@ -222,6 +254,45 @@ def check_transitions(images, out, per_sheet=10):
                 sheet.paste(frame.resize((135, 240)), (column * 138, row * 258 + 16))
         sheet.save(out / f"transitions-{page // per_sheet + 1}.png")
     print(f"{len(names)} transitions. Halves that differ in the middle: {', '.join(apart) or 'none'}")
+    return failures
+
+
+def check_filters(images, out):
+    """Each filter must visibly change colours and look like no other. Compared by the average
+    difference per channel, out of 255, over the colour chart."""
+    pictures = {key.split("|")[1]: [image for _, image in images.pop(key)]
+                for key in [key for key in images if key.startswith("filter|")]}
+
+    def apart(first, second):
+        return sum(ImageStat.Stat(ImageChops.difference(first, second)).mean) / 3
+
+    failures, closest = [], []
+    original = pictures["original"][0]
+    names = [name for name in pictures if name != "original"]
+    for name in names:
+        if apart(original, pictures[name][0]) < 5:
+            failures.append(f"filter {name} is too faint: {apart(original, pictures[name][0]):.1f}")
+    for index, first in enumerate(names):
+        for second in names[index + 1:]:
+            distance = apart(pictures[first][0], pictures[second][0])
+            if distance < 4:
+                failures.append(f"filters {first} and {second} look the same: {distance:.1f}")
+            elif distance < 6:
+                closest.append(f"{first}/{second} {distance:.1f}")
+    print(f"{len(names)} filters. Closest pairs: {', '.join(closest) or 'none under 6'}")
+
+    all_names = ["original"] + names
+    per_page, columns = 30, 10
+    for page in range(0, len(all_names), per_page):
+        part = all_names[page:page + per_page]
+        rows = (len(part) + columns - 1) // columns
+        sheet = Image.new("RGB", (columns * 141, rows * 258), (40, 40, 40))
+        draw = ImageDraw.Draw(sheet)
+        for index, name in enumerate(part):
+            x, y = (index % columns) * 141, (index // columns) * 258
+            draw.text((x + 4, y + 3), name, fill=(255, 255, 0))
+            sheet.paste(pictures[name][1].resize((135, 240)), (x, y + 16))
+        sheet.save(out / f"filters-{page // per_page + 1}.png")
     return failures
 
 

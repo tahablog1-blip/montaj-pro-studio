@@ -59,6 +59,7 @@ import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.EffectCategory
 import com.montajpro.core.model.EffectPreset
 import com.montajpro.core.model.EffectValue
+import com.montajpro.core.model.FilterCategory
 import com.montajpro.core.model.MAX_TRANSITION_US
 import com.montajpro.core.model.MIN_TRANSITION_US
 import com.montajpro.core.model.MotionSpec
@@ -338,12 +339,28 @@ private fun Filters(
     modifier: Modifier,
 ) {
     val color = clip.color
-    Column(modifier.verticalScroll(rememberScrollState())) {
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+    var category by rememberSaveable { mutableStateOf<FilterCategory?>(null) }
+    // "None" stays first in every category, so that a filter can always be taken off.
+    val shown = remember(category) {
+        listOf(ColorFilter.NONE) + ColorFilter.entries
+            .filter { it != ColorFilter.NONE && (category == null || it.category == category) }
+            .sortedBy { it.category }
+    }
+    Column(modifier) {
+        MpChoiceRow(
+            options = listOf<FilterCategory?>(null) + FilterCategory.entries,
+            selected = category,
+            label = { stringResource(it?.labelRes ?: R.string.fx_cat_all) },
+            onSelect = { category = it },
+            tag = { "filter-cat-${it?.name ?: "ALL"}" },
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(76.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().testTag("filter-grid"),
+            horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
+            verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
         ) {
-            ColorFilter.entries.forEach { filter ->
+            items(shown, key = { it.name }) { filter ->
                 val picture = preview(frame, thumbnailer, filter) { width, height ->
                     if (filter == ColorFilter.NONE) {
                         emptyList()

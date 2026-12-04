@@ -1,7 +1,10 @@
 import com.montajpro.core.codec.Json
+import com.montajpro.core.effects.ColorGrade
 import com.montajpro.core.effects.ShaderUniforms
 import com.montajpro.core.effects.Shaders
 import com.montajpro.core.model.ClipEffect
+import com.montajpro.core.model.ColorFilter
+import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.EffectOption
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.VisualEffect
@@ -44,6 +47,10 @@ fun main() {
                 "motion" to Shaders.motion,
                 "transitions" to TransitionKind.entries.drop(1).associate { it.name to Shaders.transition(it) },
                 "effects" to effects,
+                "filters" to ColorFilter.entries.drop(1).associate { filter ->
+                    val uniforms = ShaderUniforms.color(ColorGrade.uniforms(ColorSpec(filter)), WIDTH, HEIGHT)
+                    filter.name to uniforms.mapValues { it.value.toList() }
+                },
             ),
         ),
     )

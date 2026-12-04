@@ -59,6 +59,12 @@ object ShaderUniforms {
         "uSepia" to one(colors.sepia),
         "uFade" to one(colors.fade),
         "uTeal" to one(colors.teal),
+        "uGamma" to one(colors.gamma),
+        "uHue" to one(Math.toRadians(colors.hue.toDouble()).toFloat()),
+        "uMono" to one(colors.mono),
+        "uMonoWeights" to three(colors.monoWeights),
+        "uShadowTint" to three(colors.shadowTint),
+        "uHighlightTint" to three(colors.highlightTint),
     )
 
     /** [Pose] counts downwards and in degrees; textures count upwards and the shader in radians. */
@@ -78,6 +84,8 @@ object ShaderUniforms {
     )
 
     private fun one(value: Float) = floatArrayOf(value)
+
+    private fun three(value: Rgb) = floatArrayOf(value.red, value.green, value.blue)
 
     private fun size(width: Int, height: Int) = floatArrayOf(width.toFloat(), height.toFloat())
 }

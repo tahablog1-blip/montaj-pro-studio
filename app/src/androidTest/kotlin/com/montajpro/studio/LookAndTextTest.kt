@@ -137,7 +137,9 @@ class LookAndTextTest {
     private fun filterAndEffect() {
         app.click("clip-VIDEO-0")
         app.tool("filters")
-        scrollAndClick("filter-${ColorFilter.MONO.name}")
+        app.awaitTag("filter-grid")
+        compose.onNodeWithTag("filter-grid").performScrollToNode(hasTestTag("filter-${ColorFilter.MONO.name}"))
+        app.click("filter-${ColorFilter.MONO.name}")
         app.await("the filter to be marked") { app.isSelected("filter-MONO") }
         app.screenshot("panel-filters")
 
