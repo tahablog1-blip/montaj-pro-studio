@@ -145,6 +145,8 @@ class PreviewController(
             recoveries++
             Log.w(TAG, "The preview timed out; building it again", error)
             build()
+            // A movement that was being shown when the player failed is still wanted.
+            if (stopAtUs != null) mutablePlayer.value?.play()
         } else {
             Log.e(TAG, "Preview failed", error)
             mutableError.value = error.errorCodeName

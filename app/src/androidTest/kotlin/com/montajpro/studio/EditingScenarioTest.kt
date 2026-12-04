@@ -151,13 +151,13 @@ class EditingScenarioTest {
         // lets a slow device open the keyboard after it was asked to close.
         app.await("the keyboard to open") { app.keyboardVisible() }
         compose.onNodeWithTag("text-add").performScrollTo().performClick()
-        app.await("the caption on the timeline") { app.clips("TEXT").size == 1 }
-        assertEquals(CAPTION, app.clips("TEXT").single().name)
         app.await("the keyboard to close") { !app.keyboardVisible() }
         app.awaitFilledPreview("after the keyboard closed")
-        // The panel stays on the new caption until it is closed.
+        // The panel stays on the new caption, in the timeline's place, until it is closed.
         app.screenshot("caption-added")
         app.click("panel-close")
+        app.await("the caption on the timeline") { app.clips("TEXT").size == 1 }
+        assertEquals(CAPTION, app.clips("TEXT").single().name)
     }
 
     private fun addMusic() {

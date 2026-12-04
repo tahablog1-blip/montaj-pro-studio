@@ -187,6 +187,9 @@ class LookAndTextTest {
         app.tool("transition")
         app.click("transition-FADE_BLACK")
         app.await("the transition to be marked") { app.isSelected("transition-FADE_BLACK") }
+        // Choosing it plays the change once, ending on the second clip.
+        app.await("the change to be played", 60_000) { app.playheadMs() >= 3_900 }
+        app.await("the second clip after the change", 60_000) { app.previewPixel(0.5f, 0.3f).isGreen() }
         app.screenshot("panel-transitions")
         app.awaitSaved(projectId, "the transition") {
             it.mainTrack.clips[1].transition.kind == TransitionKind.FADE_BLACK
