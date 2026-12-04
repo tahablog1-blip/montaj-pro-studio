@@ -65,10 +65,12 @@ internal fun lookEffects(video: List<VideoSegment>): List<Effect> {
             )
         }
         if (stage.hasTransitions) {
+            val fragments = stage.transitionKinds.associateWith(Shaders::transition)
             add(
-                single(Shaders.transition) { timeUs, width, height ->
+                ShaderPassEffect(fragments.values.toList()) { timeUs, width, height ->
                     stage.transition(timeUs)?.let {
-                        ShaderUniforms.transition(it, width, height, stage.localSeconds(timeUs))
+                        val uniforms = ShaderUniforms.transition(it, width, height, stage.localSeconds(timeUs))
+                        FrameDraw(fragments.getValue(it.kind), uniforms)
                     }
                 },
             )

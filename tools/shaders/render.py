@@ -16,6 +16,8 @@ from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 
 WIDTH, HEIGHT = 270, 480
+# The way out of one clip, then the way into the next: (side, progress).
+TRANSITION_MOMENTS = ((1, 0.0), (1, 0.3), (1, 0.55), (1, 0.8), (1, 1.0), (-1, 1.0), (-1, 0.55))
 
 PAGE = """
 <canvas id="c" width="%d" height="%d"></canvas>
@@ -146,11 +148,10 @@ def main():
         ("turn 20 cw", [one(shaders["motion"], uOffset=[0, 0], uScale=0.8, uAngle=0.349, uAlpha=1)]),
         ("alpha 0.4", [one(shaders["motion"], uOffset=[0, 0], uScale=1, uAngle=0, uAlpha=0.4)]),
     ]
-    for name, code in shaders["transitions"].items():
-        sheets["transition_" + name] = [
-            (f"{name} {'out' if side > 0 else 'in'} {p}",
-             [one(shaders["transition"], uKind=code, uProgress=p, uSide=side)])
-            for side, p in ((1, 0.0), (1, 0.45), (1, 0.8), (1, 1.0), (-1, 0.8), (-1, 0.45))
+    for name, fragment in shaders["transitions"].items():
+        sheets["transition|" + name] = [
+            (f"{name} {'out' if side > 0 else 'in'} {p}", [one(fragment, uProgress=p, uSide=side)])
+            for side, p in TRANSITION_MOMENTS
         ]
 
     with sync_playwright() as playwright:
@@ -182,11 +183,46 @@ def main():
             draw.text((x + 4, y + 4), label, fill=(255, 255, 0))
         sheet.save(out / f"{name}.png")
 
-    check_effects(images, shaders["effects"], out, save_sheet=save)
+    failures = check_effects(images, shaders["effects"], out, save_sheet=save)
     save("colour", images.pop("colour"), 6)
     save("motion", images.pop("motion"), 4)
-    save("transitions", [entry for entries in images.values() for entry in entries], 6)
+    failures += check_transitions(images, out)
+    if failures:
+        sys.exit("\n".join(failures))
     print("All shaders compiled; sheets are in", out)
+
+
+def check_transitions(images, out, per_sheet=10):
+    """Each change must leave the picture alone at its ends, alter it in between, and look like no
+    other. The two halves should meet in the middle; those that do not are listed to be looked at."""
+    changes = {key.split("|")[1]: [image for _, image in images.pop(key)]
+               for key in [key for key in images if key.startswith("transition|")]}
+    original = next(iter(changes.values()))[0]
+    failures, apart = [], []
+    names = list(changes)
+    for name, frames in changes.items():
+        if differs(original, frames[0]) > 0.001:
+            failures.append(f"{name} alters the picture before it has started")
+        if differs(original, frames[2]) < 0.1:
+            failures.append(f"{name} hardly changes the picture half way")
+        middle = differs(frames[4], frames[5])
+        if middle > 0.1:
+            apart.append(f"{name} {middle:.2f}")
+    for index, first in enumerate(names):
+        for second in names[index + 1:]:
+            if max(differs(changes[first][m], changes[second][m]) for m in (1, 2, 3)) < 0.05:
+                failures.append(f"{first} and {second} look the same")
+    for page in range(0, len(names), per_sheet):
+        part = names[page:page + per_sheet]
+        sheet = Image.new("RGB", (len(TRANSITION_MOMENTS) * 138, len(part) * 258), (40, 40, 40))
+        draw = ImageDraw.Draw(sheet)
+        for row, name in enumerate(part):
+            draw.text((4, row * 258 + 3), name, fill=(255, 255, 0))
+            for column, frame in enumerate(changes[name]):
+                sheet.paste(frame.resize((135, 240)), (column * 138, row * 258 + 16))
+        sheet.save(out / f"transitions-{page // per_sheet + 1}.png")
+    print(f"{len(names)} transitions. Halves that differ in the middle: {', '.join(apart) or 'none'}")
+    return failures
 
 
 def differs(first, second):
@@ -217,8 +253,7 @@ def check_effects(images, effects, out, save_sheet):
             if max(differs(a, b) for a, b in zip(plain, changed)) < 0.005:
                 failures.append(f"{name}: the {variant} setting changes nothing")
     save_sheet("effects", sheet, 8)
-    if failures:
-        sys.exit("\n".join(failures))
+    return failures
 
 
 if __name__ == "__main__":

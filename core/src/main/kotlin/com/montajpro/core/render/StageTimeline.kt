@@ -52,7 +52,10 @@ class StageTimeline(private val segments: List<VideoSegment>) {
     val hasMotion: Boolean = segments.any {
         !it.motion.isStill || it.transform.isNotEmpty() || it.transformKeys.isNotEmpty()
     }
-    val hasTransitions: Boolean = segments.drop(1).any { it.transition.kind != TransitionKind.NONE }
+    /** The changes between clips that the film uses; the first clip has nothing to change from. */
+    val transitionKinds: Set<TransitionKind> =
+        segments.drop(1).mapTo(LinkedHashSet()) { it.transition.kind } - TransitionKind.NONE
+    val hasTransitions: Boolean = transitionKinds.isNotEmpty()
 
     private val colors: List<ColorUniforms> = segments.map { ColorGrade.uniforms(it.color) }
 

@@ -242,6 +242,11 @@ class StageTimelineTest {
         assertFalse(stage.hasMotion || stage.hasTransitions)
     }
 
+    @Test fun `a film names the changes it needs and no more`() {
+        val stage = stage { e.setTransition(it, it.id(1), TransitionSpec(TransitionKind.STAR, S)).ok() }
+        assertEquals(setOf(TransitionKind.STAR), stage.transitionKinds)
+    }
+
     @Test fun `a transition spans the cut, half on each side`() {
         val stage = stage { e.setTransition(it, it.id(1), TransitionSpec(TransitionKind.SLIDE, S)).ok() }
         val cut = 4 * S
@@ -303,8 +308,12 @@ class LookMathTest {
     @Test fun `every effect and transition has a shader of its own`() {
         val sources = VisualEffect.entries.map(Shaders::effect)
         assertEquals(VisualEffect.entries.size, sources.toSet().size)
-        val codes = (TransitionKind.entries - TransitionKind.NONE).map(Shaders::transitionCode)
-        assertEquals(codes.indices.map { it + 1 }, codes)
+        val changes = TransitionKind.entries.map(Shaders::transition)
+        assertEquals(TransitionKind.entries.size, changes.toSet().size)
+    }
+
+    @Test fun `every change but none has a category`() {
+        assertEquals(listOf(TransitionKind.NONE), TransitionKind.entries.filter { it.category == null })
     }
 
     @Test fun `arabic is recognised among other letters`() {

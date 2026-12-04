@@ -212,7 +212,79 @@ data class MotionSpec(
  * A change from the previous clip into this one. The first half plays on the end of the previous
  * clip and the second half on the start of this one; the two pictures are never mixed.
  */
-enum class TransitionKind { NONE, FADE_BLACK, FLASH, ZOOM, SLIDE, SPIN, BLUR, GLITCH, WIPE, CIRCLE }
+enum class TransitionCategory { FADE, SHAPE, MOVE, STYLE }
+
+/** Stored by name in saved projects: entries may be added, never renamed. */
+enum class TransitionKind(val category: TransitionCategory?) {
+    NONE(null),
+
+    FADE_BLACK(TransitionCategory.FADE),
+    FLASH(TransitionCategory.FADE),
+    ZOOM(TransitionCategory.MOVE),
+    SLIDE(TransitionCategory.MOVE),
+    SPIN(TransitionCategory.MOVE),
+    BLUR(TransitionCategory.STYLE),
+    GLITCH(TransitionCategory.STYLE),
+    WIPE(TransitionCategory.SHAPE),
+    CIRCLE(TransitionCategory.SHAPE),
+
+    FADE_GREY(TransitionCategory.FADE),
+    NEGATIVE(TransitionCategory.FADE),
+    FILM_BURN(TransitionCategory.FADE),
+    NOISE_DISSOLVE(TransitionCategory.FADE),
+    LUMA_FADE(TransitionCategory.FADE),
+    LIGHT_SWEEP(TransitionCategory.FADE),
+
+    WIPE_DOWN(TransitionCategory.SHAPE),
+    WIPE_DIAGONAL(TransitionCategory.SHAPE),
+    BARN_DOORS(TransitionCategory.SHAPE),
+    SHUTTER(TransitionCategory.SHAPE),
+    BLINDS(TransitionCategory.SHAPE),
+    BLINDS_VERTICAL(TransitionCategory.SHAPE),
+    CHECKERBOARD(TransitionCategory.SHAPE),
+    BLOCKS(TransitionCategory.SHAPE),
+    STRIPES(TransitionCategory.SHAPE),
+    DIAMOND(TransitionCategory.SHAPE),
+    SQUARE(TransitionCategory.SHAPE),
+    STAR(TransitionCategory.SHAPE),
+    HEART(TransitionCategory.SHAPE),
+    CLOCK(TransitionCategory.SHAPE),
+    DOTS(TransitionCategory.SHAPE),
+    HEXAGONS(TransitionCategory.SHAPE),
+    SPIRAL(TransitionCategory.SHAPE),
+    RINGS(TransitionCategory.SHAPE),
+    ZIGZAG(TransitionCategory.SHAPE),
+    INK(TransitionCategory.SHAPE),
+    CURTAIN(TransitionCategory.SHAPE),
+
+    SLIDE_UP(TransitionCategory.MOVE),
+    SLIDE_DOWN(TransitionCategory.MOVE),
+    ZOOM_OUT(TransitionCategory.MOVE),
+    SWIRL(TransitionCategory.MOVE),
+    FLIP(TransitionCategory.MOVE),
+    FLIP_VERTICAL(TransitionCategory.MOVE),
+    DOOR(TransitionCategory.MOVE),
+    SHAKE(TransitionCategory.MOVE),
+    WHIP_PAN(TransitionCategory.MOVE),
+    STRETCH(TransitionCategory.MOVE),
+    TV_OFF(TransitionCategory.MOVE),
+    DROP(TransitionCategory.MOVE),
+    SPLIT_SLIDE(TransitionCategory.MOVE),
+    SLICES(TransitionCategory.MOVE),
+
+    PIXELATE(TransitionCategory.STYLE),
+    RIPPLE(TransitionCategory.STYLE),
+    WAVE(TransitionCategory.STYLE),
+    RGB_SPLIT(TransitionCategory.STYLE),
+    SCANLINES(TransitionCategory.STYLE),
+    STATIC(TransitionCategory.STYLE),
+    KALEIDOSCOPE(TransitionCategory.STYLE),
+    FISHEYE(TransitionCategory.STYLE),
+    MELT(TransitionCategory.STYLE),
+    FILM_ROLL(TransitionCategory.STYLE),
+    CRYSTAL(TransitionCategory.STYLE),
+    FROSTED(TransitionCategory.STYLE),
+}
 
 data class TransitionSpec(
     val kind: TransitionKind = TransitionKind.NONE,

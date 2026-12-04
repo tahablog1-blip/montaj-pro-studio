@@ -21,7 +21,7 @@ void main() {
 }
 """
 
-    private const val HEADER = """
+    internal const val HEADER = """
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -45,7 +45,7 @@ vec3 pick(vec2 uv) { return texture2D(uTexSampler, clamp(uv, 0.0, 1.0)).rgb; }
 vec3 screenBlend(vec3 a, vec3 b) { return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }
 """
 
-    private const val DISK_BLUR = """
+    internal const val DISK_BLUR = """
 vec3 disk(vec2 uv, float radius) {
   vec3 sum = pick(uv);
   vec2 unit = shortSide() * radius;
@@ -471,78 +471,6 @@ void main() {
 }
 """
 
-    /**
-     * One side of a change of clips. uProgress runs from 0 (untouched) to 1 (at the cut), and uSide
-     * is 1 on the outgoing clip and -1 on the incoming one. uKind is [transitionCode].
-     */
-    val transition: String = HEADER + DISK_BLUR + """
-uniform float uKind;
-uniform float uProgress;
-uniform float uSide;
-bool kind(float code) { return abs(uKind - code) < 0.5; }
-void main() {
-  vec2 uv = vTexSamplingCoord;
-  float p = clamp(uProgress, 0.0, 1.0);
-  vec3 c = pick(uv);
-  if (p <= 0.0) {
-    gl_FragColor = vec4(c, 1.0);
-    return;
-  }
-  if (kind(1.0)) {
-    c *= 1.0 - p;
-  } else if (kind(2.0)) {
-    c = mix(c, vec3(1.0), p * p);
-  } else if (kind(3.0)) {
-    float zoom = 1.0 + 1.6 * p * p;
-    vec3 sum = vec3(0.0);
-    for (int i = 0; i < 12; i++) {
-      float z = zoom * (1.0 + float(i) * 0.012 * p);
-      sum += pick((uv - 0.5) / z + 0.5);
-    }
-    c = sum / 12.0 * (1.0 - smoothstep(0.7, 1.0, p));
-  } else if (kind(4.0)) {
-    float x = uv.x + uSide * p;
-    c = (x < 0.0 || x > 1.0) ? vec3(0.0) : pick(vec2(x, uv.y));
-  } else if (kind(5.0)) {
-    float angle = uSide * p * 3.14159;
-    vec2 q = (uv - 0.5) * uResolution;
-    q = vec2(cos(angle) * q.x - sin(angle) * q.y, sin(angle) * q.x + cos(angle) * q.y) / (1.0 - 0.85 * p);
-    vec2 source = q / uResolution + 0.5;
-    float inside = step(0.0, source.x) * step(source.x, 1.0) * step(0.0, source.y) * step(source.y, 1.0);
-    c = pick(source) * inside * (1.0 - smoothstep(0.6, 1.0, p));
-  } else if (kind(6.0)) {
-    c = disk(uv, 0.12 * p) * (1.0 - 0.7 * smoothstep(0.6, 1.0, p));
-  } else if (kind(7.0)) {
-    float tick = floor(mod(uTime, 60.0) * 20.0);
-    float band = floor(uv.y * 14.0);
-    float shift = (hash(vec2(band, tick)) - 0.5) * 0.5 * p;
-    vec2 moved = vec2(fract(uv.x + shift), uv.y);
-    float split = 0.04 * p;
-    c = vec3(pick(moved + vec2(split, 0.0)).r, pick(moved).g, pick(moved - vec2(split, 0.0)).b);
-    c *= 1.0 - smoothstep(0.75, 1.0, p);
-  } else if (kind(8.0)) {
-    // Black sweeps in from the right, then leaves towards the left.
-    float covered = uSide > 0.0 ? step(1.0 - p, uv.x) : step(uv.x, p);
-    c *= 1.0 - covered;
-  } else if (kind(9.0)) {
-    vec2 d = (uv - 0.5) * uResolution;
-    float reach = length(uResolution) * 0.5;
-    c *= 1.0 - smoothstep((1.0 - p) * reach - 2.0, (1.0 - p) * reach, length(d));
-  }
-  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
-}
-"""
-
-    fun transitionCode(kind: TransitionKind): Int = when (kind) {
-        TransitionKind.NONE -> 0
-        TransitionKind.FADE_BLACK -> 1
-        TransitionKind.FLASH -> 2
-        TransitionKind.ZOOM -> 3
-        TransitionKind.SLIDE -> 4
-        TransitionKind.SPIN -> 5
-        TransitionKind.BLUR -> 6
-        TransitionKind.GLITCH -> 7
-        TransitionKind.WIPE -> 8
-        TransitionKind.CIRCLE -> 9
-    }
+    /** The fragment shader of a change between clips; each kind has its own. */
+    fun transition(kind: TransitionKind): String = TransitionShaders.fragment(kind)
 }

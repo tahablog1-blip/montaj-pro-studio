@@ -95,7 +95,7 @@ class ShaderTest {
         }
         TransitionKind.entries.filter { it != TransitionKind.NONE }.forEach { kind ->
             val uniforms = ShaderUniforms.transition(TransitionMoment(kind, 0.55f, 1), WIDTH, HEIGHT, 0.6f)
-            expectChange(kind.name, 0.1, listOf(ThumbnailPass(Shaders.transition, uniforms)))
+            expectChange(kind.name, 0.1, listOf(ThumbnailPass(Shaders.transition(kind), uniforms)))
         }
 
         // A quarter of the height downwards: the top must be empty and the bottom must not.
@@ -172,7 +172,7 @@ class ShaderTest {
     }
 
     private fun saveSheet() {
-        val columns = 6
+        val columns = 10
         val label = 18
         val rows = (drawn.size + columns - 1) / columns
         val sheet = Bitmap.createBitmap(columns * (WIDTH + 6), rows * (HEIGHT + label + 6), Bitmap.Config.ARGB_8888)

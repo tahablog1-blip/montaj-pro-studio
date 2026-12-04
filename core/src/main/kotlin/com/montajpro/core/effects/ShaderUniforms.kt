@@ -73,7 +73,6 @@ object ShaderUniforms {
     fun transition(moment: TransitionMoment, width: Int, height: Int, seconds: Float): Map<String, FloatArray> = mapOf(
         "uResolution" to size(width, height),
         "uTime" to one(seconds),
-        "uKind" to one(Shaders.transitionCode(moment.kind).toFloat()),
         "uProgress" to one(moment.progress),
         "uSide" to one(moment.side.toFloat()),
     )

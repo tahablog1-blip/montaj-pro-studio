@@ -6,6 +6,7 @@ import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.EdgeMotion
 import com.montajpro.core.model.EffectCategory
 import com.montajpro.core.model.LoopMotion
+import com.montajpro.core.model.TransitionCategory
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.VisualEffect
 
@@ -122,4 +123,66 @@ val TransitionKind.labelRes: Int
         TransitionKind.GLITCH -> R.string.transition_glitch
         TransitionKind.WIPE -> R.string.transition_wipe
         TransitionKind.CIRCLE -> R.string.transition_circle
+        TransitionKind.FADE_GREY -> R.string.transition_fade_grey
+        TransitionKind.NEGATIVE -> R.string.transition_negative
+        TransitionKind.FILM_BURN -> R.string.transition_film_burn
+        TransitionKind.NOISE_DISSOLVE -> R.string.transition_noise_dissolve
+        TransitionKind.LUMA_FADE -> R.string.transition_luma_fade
+        TransitionKind.LIGHT_SWEEP -> R.string.transition_light_sweep
+        TransitionKind.WIPE_DOWN -> R.string.transition_wipe_down
+        TransitionKind.WIPE_DIAGONAL -> R.string.transition_wipe_diagonal
+        TransitionKind.BARN_DOORS -> R.string.transition_barn_doors
+        TransitionKind.SHUTTER -> R.string.transition_shutter
+        TransitionKind.BLINDS -> R.string.transition_blinds
+        TransitionKind.BLINDS_VERTICAL -> R.string.transition_blinds_vertical
+        TransitionKind.CHECKERBOARD -> R.string.transition_checkerboard
+        TransitionKind.BLOCKS -> R.string.transition_blocks
+        TransitionKind.STRIPES -> R.string.transition_stripes
+        TransitionKind.DIAMOND -> R.string.transition_diamond
+        TransitionKind.SQUARE -> R.string.transition_square
+        TransitionKind.STAR -> R.string.transition_star
+        TransitionKind.HEART -> R.string.transition_heart
+        TransitionKind.CLOCK -> R.string.transition_clock
+        TransitionKind.DOTS -> R.string.transition_dots
+        TransitionKind.HEXAGONS -> R.string.transition_hexagons
+        TransitionKind.SPIRAL -> R.string.transition_spiral
+        TransitionKind.RINGS -> R.string.transition_rings
+        TransitionKind.ZIGZAG -> R.string.transition_zigzag
+        TransitionKind.INK -> R.string.transition_ink
+        TransitionKind.CURTAIN -> R.string.transition_curtain
+        TransitionKind.SLIDE_UP -> R.string.transition_slide_up
+        TransitionKind.SLIDE_DOWN -> R.string.transition_slide_down
+        TransitionKind.ZOOM_OUT -> R.string.transition_zoom_out
+        TransitionKind.SWIRL -> R.string.transition_swirl
+        TransitionKind.FLIP -> R.string.transition_flip
+        TransitionKind.FLIP_VERTICAL -> R.string.transition_flip_vertical
+        TransitionKind.DOOR -> R.string.transition_door
+        TransitionKind.SHAKE -> R.string.transition_shake
+        TransitionKind.WHIP_PAN -> R.string.transition_whip_pan
+        TransitionKind.STRETCH -> R.string.transition_stretch
+        TransitionKind.TV_OFF -> R.string.transition_tv_off
+        TransitionKind.DROP -> R.string.transition_drop
+        TransitionKind.SPLIT_SLIDE -> R.string.transition_split_slide
+        TransitionKind.SLICES -> R.string.transition_slices
+        TransitionKind.PIXELATE -> R.string.transition_pixelate
+        TransitionKind.RIPPLE -> R.string.transition_ripple
+        TransitionKind.WAVE -> R.string.transition_wave
+        TransitionKind.RGB_SPLIT -> R.string.transition_rgb_split
+        TransitionKind.SCANLINES -> R.string.transition_scanlines
+        TransitionKind.STATIC -> R.string.transition_static
+        TransitionKind.KALEIDOSCOPE -> R.string.transition_kaleidoscope
+        TransitionKind.FISHEYE -> R.string.transition_fisheye
+        TransitionKind.MELT -> R.string.transition_melt
+        TransitionKind.FILM_ROLL -> R.string.transition_film_roll
+        TransitionKind.CRYSTAL -> R.string.transition_crystal
+        TransitionKind.FROSTED -> R.string.transition_frosted
+    }
+
+@get:StringRes
+val TransitionCategory.labelRes: Int
+    get() = when (this) {
+        TransitionCategory.FADE -> R.string.transition_cat_fade
+        TransitionCategory.SHAPE -> R.string.transition_cat_shape
+        TransitionCategory.MOVE -> R.string.transition_cat_move
+        TransitionCategory.STYLE -> R.string.transition_cat_style
     }

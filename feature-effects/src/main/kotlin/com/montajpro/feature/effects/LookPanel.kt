@@ -62,6 +62,7 @@ import com.montajpro.core.model.EffectValue
 import com.montajpro.core.model.MAX_TRANSITION_US
 import com.montajpro.core.model.MIN_TRANSITION_US
 import com.montajpro.core.model.MotionSpec
+import com.montajpro.core.model.TransitionCategory
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.VisualEffect
@@ -410,23 +411,39 @@ private fun Transitions(
     modifier: Modifier,
 ) {
     val transition = clip.transition
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    var category by rememberSaveable { mutableStateOf<TransitionCategory?>(null) }
+    // "None" stays first in every category, so that a change can always be taken off.
+    val shown = remember(category) {
+        listOf(TransitionKind.NONE) + TransitionKind.entries
+            .filter { it != TransitionKind.NONE && (category == null || it.category == category) }
+            .sortedBy { it.category }
+    }
+    Column(modifier) {
         if (isFirstClip) {
             Hint(stringResource(R.string.look_first_clip))
             return@Column
         }
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+        MpChoiceRow(
+            options = listOf<TransitionCategory?>(null) + TransitionCategory.entries,
+            selected = category,
+            label = { stringResource(it?.labelRes ?: R.string.fx_cat_all) },
+            onSelect = { category = it },
+            tag = { "transition-cat-${it?.name ?: "ALL"}" },
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(76.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().testTag("transition-grid"),
+            horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
+            verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
         ) {
-            TransitionKind.entries.forEach { kind ->
+            items(shown, key = { it.name }) { kind ->
                 val picture = preview(frame, thumbnailer, kind) { width, height ->
                     if (kind == TransitionKind.NONE) {
                         emptyList()
                     } else {
                         val moment = TransitionMoment(kind, SAMPLE_PROGRESS, 1)
                         val uniforms = ShaderUniforms.transition(moment, width, height, SAMPLE_SECONDS)
-                        listOf(ThumbnailPass(Shaders.transition, uniforms))
+                        listOf(ThumbnailPass(Shaders.transition(kind), uniforms))
                     }
                 }
                 Tile(
@@ -448,8 +465,10 @@ private fun Transitions(
                 actions::gestureEnd,
             )
         }
-        Hint(stringResource(R.string.look_transition_note))
-        ApplyAll { actions.applyToAll(LookTab.TRANSITION) }
+        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            ApplyAll { actions.applyToAll(LookTab.TRANSITION) }
+            Hint(stringResource(R.string.look_transition_note))
+        }
     }
 }
 
