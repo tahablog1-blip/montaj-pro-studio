@@ -150,6 +150,7 @@ class EditingScenarioTest {
         compose.onNodeWithTag("text-add").performScrollTo().performClick()
         app.await("the caption on the timeline") { app.clips("TEXT").size == 1 }
         assertEquals(CAPTION, app.clips("TEXT").single().name)
+        app.await("the keyboard to close") { !app.keyboardVisible() }
         app.awaitFilledPreview("after the keyboard closed")
     }
 

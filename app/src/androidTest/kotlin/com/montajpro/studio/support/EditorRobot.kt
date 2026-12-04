@@ -2,7 +2,9 @@ package com.montajpro.studio.support
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Build
 import android.util.Log
+import android.view.WindowInsets
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -97,6 +99,11 @@ class EditorRobot(private val rule: MontajRule) {
             await("${item.file} to be selected") { isSelected(tag) }
         }
         click("picker-confirm")
+    }
+
+    fun keyboardVisible(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        return rule.activity.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
     }
 
     // endregion

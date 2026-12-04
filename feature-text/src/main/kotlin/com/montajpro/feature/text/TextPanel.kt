@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -81,6 +83,14 @@ fun TextPanel(
         onGestureEnd()
     }
 
+    // Removing a focused field does not always take the keyboard with it, so it is closed by hand.
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val dismissKeyboard = {
+        keyboard?.hide()
+        focus.clearFocus()
+    }
+
     Column(modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceL)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -88,7 +98,15 @@ fun TextPanel(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
-            MpIconButton(MpIcons.Close, stringResource(R.string.common_close), onClose, Modifier.testTag("panel-close"))
+            MpIconButton(
+                MpIcons.Close,
+                stringResource(R.string.common_close),
+                {
+                    dismissKeyboard()
+                    onClose()
+                },
+                Modifier.testTag("panel-close"),
+            )
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = MpDimens.SpaceL),
@@ -107,7 +125,10 @@ fun TextPanel(
             if (isNew) {
                 MpPrimaryButton(
                     text = stringResource(R.string.text_add_action),
-                    onClick = onAdd,
+                    onClick = {
+                        dismissKeyboard()
+                        onAdd()
+                    },
                     enabled = value.isNotBlank(),
                     icon = MpIcons.Plus,
                     modifier = Modifier.fillMaxWidth().testTag("text-add"),
