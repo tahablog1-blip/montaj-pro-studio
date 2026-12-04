@@ -1,0 +1,128 @@
+package com.montajpro.core.render
+
+import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.model.Clip
+import com.montajpro.core.model.MediaKind
+import com.montajpro.core.model.MediaRef
+import com.montajpro.core.model.Project
+import com.montajpro.core.model.TextStyleSpec
+import com.montajpro.core.model.TrackType
+import com.montajpro.core.model.US_PER_MS
+
+/**
+ * A flat, engine-independent description of what must be rendered. Preview and export are both
+ * built from this, so they cannot disagree.
+ */
+data class RenderPlan(
+    val durationUs: Long,
+    val aspect: AspectRatio,
+    val video: List<VideoSegment>,
+    val audioLanes: List<AudioLane>,
+    val texts: List<TextCue>,
+)
+
+data class VideoSegment(
+    val clipId: String,
+    val media: MediaRef,
+    val inUs: Long,
+    val outUs: Long,
+    val volumePercent: Int,
+    val fadeInUs: Long,
+    val fadeOutUs: Long,
+    val rotationDegrees: Int,
+    val mirrored: Boolean,
+) {
+    val durationUs: Long get() = outUs - inUs
+}
+
+data class AudioSegment(
+    val clipId: String,
+    val media: MediaRef,
+    val gapBeforeUs: Long,
+    val inUs: Long,
+    val outUs: Long,
+    val volumePercent: Int,
+    val fadeInUs: Long,
+    val fadeOutUs: Long,
+)
+
+data class AudioLane(val type: TrackType, val segments: List<AudioSegment>)
+
+data class TextCue(
+    val clipId: String,
+    val text: String,
+    val style: TextStyleSpec,
+    val startUs: Long,
+    val endUs: Long,
+)
+
+object RenderPlanner {
+    /** Gaps shorter than this are rounding noise and are dropped. */
+    private const val MIN_GAP_US = US_PER_MS
+
+    /** Returns null when there is nothing on the main video track. */
+    fun plan(project: Project): RenderPlan? {
+        val main = project.mainTrack
+        val duration = project.durationUs
+        if (main.clips.isEmpty() || duration <= 0) return null
+
+        val video = main.clips.map { clip ->
+            val media = requireNotNull(clip.media) { "Video track clip without media: ${clip.id}" }
+            VideoSegment(
+                clipId = clip.id,
+                media = media,
+                inUs = clip.sourceInUs,
+                outUs = clip.sourceOutUs,
+                volumePercent = if (main.muted || media.kind == MediaKind.IMAGE) 0 else clip.volumePercent,
+                fadeInUs = clip.fadeInUs,
+                fadeOutUs = clip.fadeOutUs,
+                rotationDegrees = clip.rotationDegrees,
+                mirrored = clip.mirrored,
+            )
+        }
+
+        val audioLanes = project.tracks
+            .filter { it.type.isAudio && !it.muted }
+            .mapNotNull { track ->
+                val segments = audioSegments(track.clips, duration)
+                if (segments.isEmpty()) null else AudioLane(track.type, segments)
+            }
+
+        // Lower tracks in the list are drawn on top of earlier ones.
+        val texts = project.tracks
+            .filter { it.type == TrackType.TEXT && !it.muted }
+            .flatMap { it.clips }
+            .filter { it.startUs < duration && it.text != null }
+            .map {
+                TextCue(it.id, it.text!!, it.textStyle ?: TextStyleSpec(), it.startUs, minOf(it.endUs, duration))
+            }
+
+        return RenderPlan(duration, project.aspect, video, audioLanes, texts)
+    }
+
+    private fun audioSegments(clips: List<Clip>, totalUs: Long): List<AudioSegment> {
+        val result = mutableListOf<AudioSegment>()
+        var cursor = 0L
+        for (clip in clips.sortedBy { it.startUs }) {
+            val media = clip.media ?: continue
+            if (clip.startUs >= totalUs) break
+            val audible = minOf(clip.endUs, totalUs) - clip.startUs
+            if (audible < MIN_GAP_US) continue
+            var gap = clip.startUs - cursor
+            if (gap < MIN_GAP_US) gap = 0
+            result += AudioSegment(
+                clipId = clip.id,
+                media = media,
+                gapBeforeUs = gap,
+                inUs = clip.sourceInUs,
+                outUs = clip.sourceInUs + audible,
+                volumePercent = clip.volumePercent,
+                fadeInUs = clip.fadeInUs,
+                // A fade-out cut off by the end of the film still has to reach silence.
+                fadeOutUs = minOf(clip.fadeOutUs, audible),
+            )
+            cursor = clip.startUs + audible
+        }
+        return result
+    }
+}

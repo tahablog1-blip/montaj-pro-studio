@@ -1,0 +1,361 @@
+package com.montajpro.core.engine
+
+import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.model.Clip
+import com.montajpro.core.model.DEFAULT_IMAGE_US
+import com.montajpro.core.model.DEFAULT_TEXT_US
+import com.montajpro.core.model.MAIN_TRACK_ID
+import com.montajpro.core.model.MAX_STILL_US
+import com.montajpro.core.model.MAX_VOLUME_PERCENT
+import com.montajpro.core.model.MIN_CLIP_US
+import com.montajpro.core.model.MediaKind
+import com.montajpro.core.model.MediaRef
+import com.montajpro.core.model.Project
+import com.montajpro.core.model.TextStyleSpec
+import com.montajpro.core.model.Track
+import com.montajpro.core.model.TrackType
+
+enum class RejectReason { TRACK_LOCKED, TOO_SHORT, NOT_FOUND, WRONG_KIND, NO_CHANGE }
+
+sealed interface EditResult {
+    data class Success(val project: Project, val selectedClipId: String? = null) : EditResult
+    data class Rejected(val reason: RejectReason) : EditResult
+}
+
+/**
+ * Pure, immutable timeline operations.
+ *
+ * Rules:
+ *  - The main video track is magnetic: its clips are always contiguous from zero.
+ *  - Other tracks are free: clips keep their own start time and never overlap on one track.
+ *    When something would overlap, another track of the same type is used.
+ */
+class TimelineEditor(private val newId: () -> String) {
+
+    // region adding
+
+    fun appendToMain(project: Project, media: List<MediaRef>, atIndex: Int? = null): EditResult {
+        val main = project.mainTrack
+        if (main.locked) return reject(RejectReason.TRACK_LOCKED)
+        val clips = media.mapNotNull { ref ->
+            when {
+                ref.kind == MediaKind.AUDIO -> null
+                ref.kind == MediaKind.IMAGE -> Clip(newId(), 0, 0, DEFAULT_IMAGE_US, media = ref)
+                ref.durationUs < MIN_CLIP_US -> null
+                else -> Clip(newId(), 0, 0, ref.durationUs, media = ref)
+            }
+        }
+        if (clips.isEmpty()) return reject(RejectReason.WRONG_KIND)
+        val index = (atIndex ?: main.clips.size).coerceIn(0, main.clips.size)
+        val updated = main.clips.toMutableList().apply { addAll(index, clips) }
+        return success(project.withTrack(main.copy(clips = ripple(updated))), clips.first().id)
+    }
+
+    fun addAudio(project: Project, media: MediaRef, type: TrackType, atUs: Long): EditResult {
+        if (!type.isAudio) return reject(RejectReason.WRONG_KIND)
+        val usable = media.kind == MediaKind.AUDIO || (media.kind == MediaKind.VIDEO && media.hasAudio)
+        if (!usable) return reject(RejectReason.WRONG_KIND)
+        if (media.durationUs < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        val clip = Clip(newId(), atUs.coerceAtLeast(0), 0, media.durationUs, media = media)
+        return placeOnFreeTrack(project, clip, type)
+    }
+
+    fun addText(
+        project: Project,
+        text: String,
+        atUs: Long,
+        style: TextStyleSpec = TextStyleSpec(),
+        durationUs: Long = DEFAULT_TEXT_US,
+    ): EditResult {
+        if (text.isBlank()) return reject(RejectReason.NO_CHANGE)
+        val clip = Clip(
+            id = newId(),
+            startUs = atUs.coerceAtLeast(0),
+            sourceInUs = 0,
+            sourceOutUs = durationUs.coerceIn(MIN_CLIP_US, MAX_STILL_US),
+            text = text,
+            textStyle = style,
+        )
+        return placeOnFreeTrack(project, clip, TrackType.TEXT)
+    }
+
+    private fun placeOnFreeTrack(project: Project, clip: Clip, type: TrackType): EditResult {
+        val existing = project.tracks.firstOrNull { track ->
+            track.type == type && !track.locked && track.clips.none { overlaps(it, clip) }
+        }
+        val updated = if (existing != null) {
+            project.withTrack(existing.copy(clips = (existing.clips + clip).sortedBy { it.startUs }))
+        } else {
+            project.copy(tracks = project.tracks + Track(newId(), type, listOf(clip)))
+        }
+        return success(updated, clip.id)
+    }
+
+    // endregion
+
+    // region moving
+
+    fun moveMainClip(project: Project, clipId: String, toIndex: Int): EditResult {
+        val main = project.mainTrack
+        if (main.locked) return reject(RejectReason.TRACK_LOCKED)
+        val from = main.clips.indexOfFirst { it.id == clipId }
+        if (from < 0) return reject(RejectReason.NOT_FOUND)
+        val to = toIndex.coerceIn(0, main.clips.lastIndex)
+        if (from == to) return reject(RejectReason.NO_CHANGE)
+        val clips = main.clips.toMutableList()
+        clips.add(to, clips.removeAt(from))
+        return success(project.withTrack(main.copy(clips = ripple(clips))), clipId)
+    }
+
+    /** Moves a clip on a free track to the legal position nearest to [newStartUs]. */
+    fun moveClip(project: Project, clipId: String, newStartUs: Long): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.id == MAIN_TRACK_ID) return reject(RejectReason.WRONG_KIND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        val others = track.clips.filter { it.id != clipId }
+        val target = nearestFreeStart(others, newStartUs.coerceAtLeast(0), clip.durationUs)
+        if (target == clip.startUs) return reject(RejectReason.NO_CHANGE)
+        val clips = (others + clip.copy(startUs = target)).sortedBy { it.startUs }
+        return success(project.withTrack(track.copy(clips = clips)), clipId)
+    }
+
+    private fun nearestFreeStart(others: List<Clip>, wanted: Long, duration: Long): Long {
+        val sorted = others.sortedBy { it.startUs }
+        var best: Long? = null
+        var gapStart = 0L
+        fun consider(from: Long, until: Long) {
+            if (until - from < duration) return
+            val candidate = wanted.coerceIn(from, until - duration)
+            val current = best
+            if (current == null || distance(candidate, wanted) < distance(current, wanted)) best = candidate
+        }
+        for (other in sorted) {
+            consider(gapStart, other.startUs)
+            gapStart = maxOf(gapStart, other.endUs)
+        }
+        consider(gapStart, Long.MAX_VALUE / 4)
+        return best ?: gapStart
+    }
+
+    // endregion
+
+    // region trimming
+
+    /** Positive [deltaUs] removes material from the start; negative reveals more. */
+    fun trimStart(project: Project, clipId: String, deltaUs: Long): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        val isMain = track.id == MAIN_TRACK_ID
+
+        val maxShrink = clip.durationUs - MIN_CLIP_US
+        var maxGrow = if (clip.isStill) MAX_STILL_US - clip.durationUs else clip.sourceInUs
+        if (!isMain) {
+            val previousEnd = track.clips.filter { it.id != clipId && it.endUs <= clip.startUs }
+                .maxOfOrNull { it.endUs } ?: 0L
+            maxGrow = minOf(maxGrow, clip.startUs - previousEnd)
+        }
+        val delta = deltaUs.coerceIn(-maxGrow.coerceAtLeast(0), maxShrink.coerceAtLeast(0))
+        if (delta == 0L) return reject(RejectReason.NO_CHANGE)
+
+        val trimmed = if (clip.isStill) {
+            clip.copy(sourceOutUs = clip.sourceOutUs - delta, startUs = clip.startUs + delta)
+        } else {
+            clip.copy(sourceInUs = clip.sourceInUs + delta, startUs = clip.startUs + delta)
+        }.clampFades()
+        return success(project.withClipReplaced(track, trimmed), clipId)
+    }
+
+    /** Positive [deltaUs] lengthens the clip at its end; negative shortens it. */
+    fun trimEnd(project: Project, clipId: String, deltaUs: Long): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+
+        val maxShrink = clip.durationUs - MIN_CLIP_US
+        var maxGrow = if (clip.isStill) {
+            MAX_STILL_US - clip.durationUs
+        } else {
+            clip.media!!.durationUs - clip.sourceOutUs
+        }
+        if (track.id != MAIN_TRACK_ID) {
+            val nextStart = track.clips.filter { it.id != clipId && it.startUs >= clip.endUs }
+                .minOfOrNull { it.startUs }
+            if (nextStart != null) maxGrow = minOf(maxGrow, nextStart - clip.endUs)
+        }
+        val delta = deltaUs.coerceIn(-maxShrink.coerceAtLeast(0), maxGrow.coerceAtLeast(0))
+        if (delta == 0L) return reject(RejectReason.NO_CHANGE)
+        val trimmed = clip.copy(sourceOutUs = clip.sourceOutUs + delta).clampFades()
+        return success(project.withClipReplaced(track, trimmed), clipId)
+    }
+
+    // endregion
+
+    // region split, delete, duplicate, replace
+
+    fun split(project: Project, clipId: String, atUs: Long): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        val offset = atUs - clip.startUs
+        if (offset < MIN_CLIP_US || clip.durationUs - offset < MIN_CLIP_US) {
+            return reject(RejectReason.TOO_SHORT)
+        }
+        val left: Clip
+        val right: Clip
+        if (clip.isStill) {
+            left = clip.copy(sourceOutUs = clip.sourceInUs + offset, fadeOutUs = 0)
+            right = clip.copy(
+                id = newId(), startUs = atUs,
+                sourceInUs = 0, sourceOutUs = clip.durationUs - offset, fadeInUs = 0,
+            )
+        } else {
+            val cut = clip.sourceInUs + offset
+            left = clip.copy(sourceOutUs = cut, fadeOutUs = 0)
+            right = clip.copy(id = newId(), startUs = atUs, sourceInUs = cut, fadeInUs = 0)
+        }
+        val clips = track.clips.toMutableList()
+        val index = clips.indexOfFirst { it.id == clipId }
+        clips[index] = left.clampFades()
+        clips.add(index + 1, right.clampFades())
+        return success(project.withTrack(track.copy(clips = arrange(track, clips))), right.id)
+    }
+
+    /** The main track always closes the hole. On free tracks only when [rippleEnabled]. */
+    fun delete(project: Project, clipId: String, rippleEnabled: Boolean = false): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        var clips = track.clips.filter { it.id != clipId }
+        if (track.id != MAIN_TRACK_ID && rippleEnabled) {
+            clips = clips.map {
+                if (it.startUs >= clip.endUs) it.copy(startUs = it.startUs - clip.durationUs) else it
+            }
+        }
+        val updated = project.withTrack(track.copy(clips = arrange(track, clips)))
+        return success(updated.withoutEmptyExtraTracks(), null)
+    }
+
+    fun duplicate(project: Project, clipId: String): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        val copy = clip.copy(id = newId())
+        return if (track.id == MAIN_TRACK_ID) {
+            val clips = track.clips.toMutableList()
+            clips.add(clips.indexOfFirst { it.id == clipId } + 1, copy)
+            success(project.withTrack(track.copy(clips = ripple(clips))), copy.id)
+        } else {
+            val start = nextFreeStart(track.clips, clip.endUs, clip.durationUs)
+            val clips = (track.clips + copy.copy(startUs = start)).sortedBy { it.startUs }
+            success(project.withTrack(track.copy(clips = clips)), copy.id)
+        }
+    }
+
+    private fun nextFreeStart(clips: List<Clip>, from: Long, duration: Long): Long {
+        var position = from
+        for (clip in clips.sortedBy { it.startUs }) {
+            if (clip.endUs <= position) continue
+            if (clip.startUs - position >= duration) break
+            position = clip.endUs
+        }
+        return position
+    }
+
+    /** Swaps the media of a clip, keeping its length when the new source is long enough. */
+    fun replace(project: Project, clipId: String, media: MediaRef): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (clip.isText) return reject(RejectReason.WRONG_KIND)
+        val accepted = if (track.type == TrackType.VIDEO) {
+            media.kind != MediaKind.AUDIO
+        } else {
+            media.kind == MediaKind.AUDIO || media.hasAudio
+        }
+        if (!accepted) return reject(RejectReason.WRONG_KIND)
+        val still = media.kind == MediaKind.IMAGE
+        if (!still && media.durationUs < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        val length = if (still) clip.durationUs else minOf(clip.durationUs, media.durationUs)
+        val replaced = clip.copy(media = media, sourceInUs = 0, sourceOutUs = length).clampFades()
+        return success(project.withClipReplaced(track, replaced), clipId)
+    }
+
+    // endregion
+
+    // region properties
+
+    fun setVolume(project: Project, clipId: String, percent: Int): EditResult =
+        edit(project, clipId) { it.copy(volumePercent = percent.coerceIn(0, MAX_VOLUME_PERCENT)) }
+
+    fun setFades(project: Project, clipId: String, fadeInUs: Long, fadeOutUs: Long): EditResult =
+        edit(project, clipId) {
+            it.copy(fadeInUs = fadeInUs.coerceAtLeast(0), fadeOutUs = fadeOutUs.coerceAtLeast(0)).clampFades()
+        }
+
+    fun rotate(project: Project, clipId: String): EditResult =
+        edit(project, clipId) { it.copy(rotationDegrees = (it.rotationDegrees + 90) % 360) }
+
+    fun toggleMirror(project: Project, clipId: String): EditResult =
+        edit(project, clipId) { it.copy(mirrored = !it.mirrored) }
+
+    fun updateText(project: Project, clipId: String, text: String, style: TextStyleSpec): EditResult {
+        val (_, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (!clip.isText) return reject(RejectReason.WRONG_KIND)
+        if (text.isBlank()) return reject(RejectReason.NO_CHANGE)
+        return edit(project, clipId) { it.copy(text = text, textStyle = style) }
+    }
+
+    fun setTrackMuted(project: Project, trackId: String, muted: Boolean): EditResult {
+        val track = project.tracks.firstOrNull { it.id == trackId } ?: return reject(RejectReason.NOT_FOUND)
+        if (track.muted == muted) return reject(RejectReason.NO_CHANGE)
+        return success(project.withTrack(track.copy(muted = muted)), null)
+    }
+
+    fun setTrackLocked(project: Project, trackId: String, locked: Boolean): EditResult {
+        val track = project.tracks.firstOrNull { it.id == trackId } ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked == locked) return reject(RejectReason.NO_CHANGE)
+        return success(project.withTrack(track.copy(locked = locked)), null)
+    }
+
+    fun setAspect(project: Project, aspect: AspectRatio): EditResult =
+        if (project.aspect == aspect) reject(RejectReason.NO_CHANGE) else success(project.copy(aspect = aspect), null)
+
+    // endregion
+
+    private fun edit(project: Project, clipId: String, change: (Clip) -> Clip): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        val changed = change(clip)
+        if (changed == clip) return reject(RejectReason.NO_CHANGE)
+        return success(project.withClipReplaced(track, changed), clipId)
+    }
+
+    private fun success(project: Project, selected: String?) = EditResult.Success(project, selected)
+    private fun reject(reason: RejectReason) = EditResult.Rejected(reason)
+
+    private fun arrange(track: Track, clips: List<Clip>): List<Clip> =
+        if (track.id == MAIN_TRACK_ID) ripple(clips) else clips.sortedBy { it.startUs }
+
+    private fun Project.withClipReplaced(track: Track, clip: Clip): Project =
+        withTrack(track.copy(clips = arrange(track, track.clips.map { if (it.id == clip.id) clip else it })))
+
+    private fun Project.withTrack(track: Track): Project =
+        copy(tracks = tracks.map { if (it.id == track.id) track else it })
+
+    private fun Project.withoutEmptyExtraTracks(): Project =
+        copy(tracks = tracks.filter { it.id == MAIN_TRACK_ID || it.clips.isNotEmpty() })
+
+    private fun ripple(clips: List<Clip>): List<Clip> {
+        var cursor = 0L
+        return clips.map { clip ->
+            val placed = if (clip.startUs == cursor) clip else clip.copy(startUs = cursor)
+            cursor += clip.durationUs
+            placed
+        }
+    }
+
+    private fun Clip.clampFades(): Clip {
+        val fadeIn = fadeInUs.coerceIn(0, durationUs)
+        val fadeOut = fadeOutUs.coerceIn(0, durationUs - fadeIn)
+        return if (fadeIn == fadeInUs && fadeOut == fadeOutUs) this else copy(fadeInUs = fadeIn, fadeOutUs = fadeOut)
+    }
+
+    private fun overlaps(a: Clip, b: Clip) = a.startUs < b.endUs && b.startUs < a.endUs
+
+    private fun distance(a: Long, b: Long) = if (a > b) a - b else b - a
+}

@@ -1,0 +1,100 @@
+package com.montajpro.core.export
+
+import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.model.Project
+import com.montajpro.core.model.US_PER_SECOND
+
+enum class Resolution(val shortSide: Int, val label: String) {
+    P480(480, "480p"),
+    P720(720, "720p"),
+    P1080(1080, "1080p"),
+    P1440(1440, "1440p"),
+    P2160(2160, "4K"),
+}
+
+enum class VideoCodecChoice(val mimeType: String, val label: String) {
+    H264("video/avc", "H.264"),
+    H265("video/hevc", "H.265"),
+}
+
+enum class Quality { LOW, MEDIUM, HIGH }
+
+val FRAME_RATES = listOf(24, 25, 30, 50, 60)
+val AUDIO_BITRATES = listOf(128_000, 192_000, 256_000)
+val SAMPLE_RATES = listOf(44_100, 48_000)
+
+data class ExportSettings(
+    val resolution: Resolution = Resolution.P1080,
+    val frameRate: Int = 30,
+    val codec: VideoCodecChoice = VideoCodecChoice.H264,
+    val quality: Quality = Quality.MEDIUM,
+    val audioBitrate: Int = 192_000,
+    val sampleRate: Int = 48_000,
+)
+
+data class FrameSize(val width: Int, val height: Int)
+
+data class PlatformPreset(
+    val id: String,
+    val label: String,
+    val aspect: AspectRatio,
+    val resolution: Resolution,
+    val frameRate: Int,
+)
+
+val PLATFORM_PRESETS = listOf(
+    PlatformPreset("tiktok", "TikTok", AspectRatio.R9_16, Resolution.P1080, 30),
+    PlatformPreset("youtube", "YouTube", AspectRatio.R16_9, Resolution.P1080, 30),
+    PlatformPreset("shorts", "YouTube Shorts", AspectRatio.R9_16, Resolution.P1080, 30),
+    PlatformPreset("reels", "Instagram Reels", AspectRatio.R9_16, Resolution.P1080, 30),
+    PlatformPreset("stories", "Instagram Stories", AspectRatio.R9_16, Resolution.P1080, 30),
+    PlatformPreset("feed", "Instagram Feed", AspectRatio.R4_5, Resolution.P1080, 30),
+)
+
+object ExportMath {
+
+    /** Output dimensions. Both sides are even, as video encoders require. */
+    fun frameSize(project: Project, resolution: Resolution): FrameSize =
+        frameSize(project, resolution.shortSide)
+
+    fun frameSize(project: Project, shortSide: Int): FrameSize {
+        val (ratioW, ratioH) = ratioOf(project)
+        return if (ratioW >= ratioH) {
+            FrameSize(even(shortSide.toLong() * ratioW / ratioH), even(shortSide.toLong()))
+        } else {
+            FrameSize(even(shortSide.toLong()), even(shortSide.toLong() * ratioH / ratioW))
+        }
+    }
+
+    /** The project's aspect, or that of the first clip when set to "original". */
+    fun ratioOf(project: Project): Pair<Int, Int> {
+        if (project.aspect != AspectRatio.ORIGINAL) return project.aspect.w to project.aspect.h
+        val first = project.mainTrack.clips.firstOrNull()
+        val media = first?.media
+        if (media == null || media.width <= 0 || media.height <= 0) return 9 to 16
+        val sideways = first.rotationDegrees % 180 != 0
+        return if (sideways) media.height to media.width else media.width to media.height
+    }
+
+    private fun even(value: Long): Int = ((value + 1) / 2 * 2).toInt()
+
+    /** Bits per second, scaled from bits-per-pixel targets that suit H.264 delivery. */
+    fun videoBitrate(size: FrameSize, frameRate: Int, codec: VideoCodecChoice, quality: Quality): Int {
+        // Thousandths of a bit per pixel per frame.
+        val milliBpp = when (quality) {
+            Quality.LOW -> 70L
+            Quality.MEDIUM -> 130L
+            Quality.HIGH -> 200L
+        }
+        var bitrate = size.width.toLong() * size.height * frameRate * milliBpp / 1000
+        if (codec == VideoCodecChoice.H265) bitrate = bitrate * 65 / 100
+        return bitrate.coerceIn(500_000, 100_000_000).toInt()
+    }
+
+    fun estimateBytes(durationUs: Long, videoBitrate: Int, audioBitrate: Int): Long {
+        val bitsPerSecond = videoBitrate.toLong() + audioBitrate
+        val raw = bitsPerSecond * (durationUs / 1000) / (US_PER_SECOND / 1000) / 8
+        // About 2% for the MP4 container.
+        return raw + raw / 50
+    }
+}

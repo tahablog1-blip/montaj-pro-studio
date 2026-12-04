@@ -1,0 +1,82 @@
+package com.montajpro.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.dp
+
+/**
+ * Original line icons: 24 grid, 1.8 stroke, round caps. Navigation arrows mirror in RTL;
+ * playback and timeline icons never do, because time runs left to right.
+ */
+object MpIcons {
+    val Back by icon("M15 5l-7 7 7 7", mirror = true)
+    val Close by icon("M6 6l12 12M18 6L6 18")
+    val Plus by icon("M12 5v14M5 12h14")
+    val Play by icon("M8 5.5v13l11-6.5z")
+    val Pause by icon("M8 5v14M16 5v14")
+    val ToStart by icon("M6 5v14M19 5.5v13L9 12z")
+    val ToEnd by icon("M18 5v14M5 5.5v13L15 12z")
+    val PrevFrame by icon("M14 7l-5 5 5 5M18 7v10")
+    val NextFrame by icon("M10 7l5 5-5 5M6 7v10")
+    val Undo by icon("M4 9h11a5 5 0 0 1 0 10h-4M8 5L4 9l4 4")
+    val Redo by icon("M20 9H9a5 5 0 0 0 0 10h4M16 5l4 4-4 4")
+    val Export by icon("M12 16V4M7 9l5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4")
+    val Import by icon("M12 4v12M7 11l5 5 5-5M5 20h14")
+    val Settings by icon("M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4")
+    val More by icon("M12 5.5h.01M12 12h.01M12 18.5h.01")
+    val Split by icon("M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4")
+    val Trash by icon("M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3")
+    val Duplicate by icon("M9 9h10v11H9zM5 15V4h10")
+    val Replace by icon("M4 8h13l-3-3M20 16H7l3 3")
+    val Rotate by icon("M19 12a7 7 0 1 1-2.1-5M19 4v4h-4")
+    val Mirror by icon("M12 3v18M9 7L4 17h5zM15 7l5 10h-5z")
+    val Volume by icon("M4 9.5h4l5-4v13l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11")
+    val Mute by icon("M4 9.5h4l5-4v13l-5-4H4zM16 9.5l5 5M21 9.5l-5 5")
+    val Lock by icon("M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3")
+    val Unlock by icon("M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 6.9-.9")
+    val Music by icon("M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM19 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z")
+    val Text by icon("M5 7V5h14v2M12 5v14M9 19h6")
+    val Video by icon("M4 6h12v12H4zM16 10l4-2.5v9L16 14")
+    val Image by icon("M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01")
+    val Folder by icon("M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z")
+    val Search by icon("M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4")
+    val Sort by icon("M7 4v16M4 17l3 3 3-3M13 6h7M13 11h5M13 16h3")
+    val Check by icon("M5 12.5l4.5 4.5L19 7")
+    val Magnet by icon("M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 8h4M15 8h4")
+    val Ripple by icon("M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0")
+    val ZoomIn by icon("M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4M11 8v6M8 11h6")
+    val ZoomOut by icon("M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4M8 11h6")
+    val Fullscreen by icon("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5")
+    val ExitFullscreen by icon("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5")
+    val Aspect by icon("M3 6h18v12H3zM7 12v-3h3M17 12v3h-3")
+    val Share by icon("M16 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M3 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M16 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M8 11l8-4M8 13l8 4")
+    val Projects by icon("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z")
+    val TrimStart by icon("M7 4v16M7 4h3M7 20h3M20 12h-9M14 9l-3 3 3 3")
+    val TrimEnd by icon("M17 4v16M17 4h-3M17 20h-3M4 12h9M10 9l3 3-3 3")
+    val Earlier by icon("M19 12H5M11 6l-6 6 6 6")
+    val Later by icon("M5 12h14M13 6l6 6-6 6")
+    val Warning by icon("M12 4l9 16H3zM12 10v4M12 17h.01")
+    val Mic by icon("M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3")
+    val Sfx by icon("M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4")
+
+    private fun icon(path: String, mirror: Boolean = false): Lazy<ImageVector> = lazy {
+        ImageVector.Builder(
+            name = "mp",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+            autoMirror = mirror,
+        ).addPath(
+            pathData = PathParser().parsePathString(path).toNodes(),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ).build()
+    }
+}

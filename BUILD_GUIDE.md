@@ -1,0 +1,62 @@
+# دليل البناء
+
+## المتطلبات
+
+- JDK 17 أو أحدث.
+- Android SDK: منصة `compileSdk 37`. أدنى إصدار للتشغيل Android 8 (API 26)، والهدف API 36.
+- Android Studio يدعم AGP 9.4، أو سطر الأوامر. Gradle 9.6.0 عبر `./gradlew`.
+- اتصال بالإنترنت في أول بناء لتنزيل المكتبات.
+
+كل الإصدارات في `gradle/libs.versions.toml`.
+
+## الأوامر
+
+```bash
+./gradlew :core:test                 # اختبارات المحرك
+./gradlew :app:assembleDebug         # APK التجريبي
+./gradlew lintDebug                  # الفحص الساكن
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+## البناء السحابي (GitHub Actions)
+
+الملف `.github/workflows/android.yml` يعمل عند الدفع إلى `main` أو يدوياً. يبني التطبيق، ويتأكد أن الـ APK لا يطلب الإنترنت، ويشغل اختبارات القبول على محاكي API 34 بالعربية، ثم ينشر النتائج:
+
+- ملف مرفق باسم `montaj-results` في صفحة التشغيل.
+- فرع `ci-results` (يُستبدل كل مرة): الـ APK، السجلات، لقطات الشاشة، والفيديو المصدَّر.
+
+## نسخة الإصدار (Release)
+
+التوقيع يُقرأ من `keystore.properties` (غير متتبَّع) أو من متغيرات البيئة. **لا تضف المفتاح أو كلمات المرور إلى Git.**
+
+```bash
+keytool -genkeypair -v -keystore montaj-release.jks -alias montaj -keyalg RSA -keysize 4096 -validity 10000
+```
+
+`keystore.properties`:
+
+```properties
+storeFile=montaj-release.jks
+storePassword=...
+keyAlias=montaj
+keyPassword=...
+```
+
+أو المتغيرات: `MONTAJ_KEYSTORE`، `MONTAJ_KEYSTORE_PASSWORD`، `MONTAJ_KEY_ALIAS`، `MONTAJ_KEY_PASSWORD`.
+
+```bash
+./gradlew :app:assembleRelease      # APK
+./gradlew :app:bundleRelease        # AAB لمتجر Google Play
+```
+
+احتفظ بنسخة احتياطية من المفتاح خارج الجهاز؛ فقدانه يمنع تحديث التطبيق إن كنت توقّع بنفسك.
+
+## أدوات مساعدة
+
+| الأداة | الغرض |
+|---|---|
+| `tools/gen_strings.py` | مصدر نصوص الواجهة؛ عدّله ثم شغّله |
+| `tools/check_resources.py` | يتأكد أن كل نص مستعمل معرَّف |
+| `tools/test-core.sh` | اختبار `core` دون Android SDK |
+| `tools/make_test_media.sh` | يولد وسائط الاختبار (يحتاج ffmpeg) |
+| `tools/ci-acceptance.sh` | يشغل اختبارات المحاكي ويجمع الأدلة |

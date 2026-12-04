@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MontajPro" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/mp_background</item>
+        <item name="colorPrimary">@color/mp_violet</item>
+        <item name="colorAccent">@color/mp_violet_light</item>
+    </style>
+</resources>

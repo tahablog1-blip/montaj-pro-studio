@@ -1,0 +1,108 @@
+package com.montajpro.feature.editor
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.montajpro.core.model.Clip
+import com.montajpro.core.model.MAIN_TRACK_ID
+import com.montajpro.core.model.Track
+import com.montajpro.core.model.TrackType
+import com.montajpro.ui.MpColors
+import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpToolButton
+import com.montajpro.ui.R
+
+private class Tool(
+    val id: String,
+    val icon: ImageVector,
+    val label: Int,
+    val enabled: Boolean = true,
+    val action: () -> Unit,
+)
+
+/** The bottom toolbar. It only offers what applies to the current selection. */
+@Composable
+fun EditorToolbar(
+    selection: Pair<Track, Clip>?,
+    viewModel: EditorViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val tools = if (selection == null) projectTools(viewModel) else clipTools(selection.first, selection.second, viewModel)
+    Surface(color = MpColors.Surface, modifier = modifier.fillMaxWidth()) {
+        // A new scroll position for each kind of selection, starting at the first tool.
+        key(selection?.first?.type) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceXs)) {
+                tools.forEach { tool ->
+                    MpToolButton(
+                        icon = tool.icon,
+                        label = stringResource(tool.label),
+                        onClick = tool.action,
+                        enabled = tool.enabled,
+                        modifier = Modifier.testTag("tool-${tool.id}"),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun projectTools(vm: EditorViewModel): List<Tool> = listOf(
+    Tool("add", MpIcons.Plus, R.string.tool_add) { vm.openPicker(PickTarget.Main) },
+    Tool("text", MpIcons.Text, R.string.tool_text) { vm.newText() },
+    Tool("music", MpIcons.Music, R.string.tool_music) { vm.openPicker(PickTarget.Audio(TrackType.MUSIC)) },
+    Tool("sfx", MpIcons.Sfx, R.string.tool_sfx) { vm.openPicker(PickTarget.Audio(TrackType.SFX)) },
+    Tool("voice", MpIcons.Mic, R.string.tool_voice) { vm.openPicker(PickTarget.Audio(TrackType.VOICE)) },
+    Tool("split", MpIcons.Split, R.string.tool_split) { vm.split() },
+    Tool("aspect", MpIcons.Aspect, R.string.tool_aspect) { vm.openPanel(EditorPanel.PROJECT) },
+)
+
+private fun clipTools(track: Track, clip: Clip, vm: EditorViewModel): List<Tool> {
+    val free = !track.locked
+    val common = listOf(
+        Tool("split", MpIcons.Split, R.string.tool_split, free) { vm.split() },
+        Tool("trim-start", MpIcons.TrimStart, R.string.tool_trim_start, free) { vm.trimStartToPlayhead() },
+        Tool("trim-end", MpIcons.TrimEnd, R.string.tool_trim_end, free) { vm.trimEndToPlayhead() },
+        Tool("delete", MpIcons.Trash, R.string.tool_delete, free) { vm.delete() },
+        Tool("duplicate", MpIcons.Duplicate, R.string.tool_duplicate, free) { vm.duplicate() },
+    )
+    val deselect = Tool("deselect", MpIcons.Close, R.string.tool_deselect) { vm.onSelect(null) }
+    val specific = when {
+        track.id == MAIN_TRACK_ID -> {
+            val index = track.clips.indexOfFirst { it.id == clip.id }
+            common + listOf(
+                Tool("earlier", MpIcons.Earlier, R.string.tool_earlier, free && index > 0) { vm.shift(-1) },
+                Tool("later", MpIcons.Later, R.string.tool_later, free && index < track.clips.lastIndex) {
+                    vm.shift(1)
+                },
+                Tool("replace", MpIcons.Replace, R.string.tool_replace, free) {
+                    vm.openPicker(PickTarget.Replace(clip.id, audioOnly = false))
+                },
+                Tool("volume", MpIcons.Volume, R.string.tool_volume, free && clip.media?.hasAudio == true) {
+                    vm.openPanel(EditorPanel.VOLUME)
+                },
+                Tool("rotate", MpIcons.Rotate, R.string.tool_rotate, free) { vm.rotate() },
+                Tool("mirror", MpIcons.Mirror, R.string.tool_mirror, free) { vm.mirror() },
+            )
+        }
+
+        track.type == TrackType.TEXT ->
+            listOf(Tool("edit-text", MpIcons.Text, R.string.tool_edit, free) { vm.editSelectedText() }) + common
+
+        else -> listOf(Tool("volume", MpIcons.Volume, R.string.tool_volume, free) { vm.openPanel(EditorPanel.VOLUME) }) +
+            common +
+            Tool("replace", MpIcons.Replace, R.string.tool_replace, free) {
+                vm.openPicker(PickTarget.Replace(clip.id, audioOnly = true))
+            }
+    }
+    return listOf(deselect) + specific
+}

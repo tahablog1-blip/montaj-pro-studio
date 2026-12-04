@@ -1,0 +1,165 @@
+@file:androidx.annotation.OptIn(
+    androidx.media3.common.util.UnstableApi::class,
+    androidx.media3.common.util.ExperimentalApi::class,
+)
+
+package com.montajpro.rendering
+
+import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.common.Effect
+import androidx.media3.common.MediaItem
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.SonicAudioProcessor
+import androidx.media3.effect.FrameDropEffect
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.Presentation
+import androidx.media3.effect.ScaleAndRotateTransformation
+import androidx.media3.effect.TextureOverlay
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Effects
+import com.montajpro.audio.VolumeEnvelopeProcessor
+import com.montajpro.core.export.FrameSize
+import com.montajpro.core.model.MediaKind
+import com.montajpro.core.render.AudioLane
+import com.montajpro.core.render.AudioSegment
+import com.montajpro.core.render.RenderPlan
+import com.montajpro.core.render.VideoSegment
+
+/**
+ * Turns a [RenderPlan] into a Media3 [Composition]. The preview player and the exporter both call
+ * this, with only the frame size and output limits differing.
+ */
+class CompositionFactory(private val textRenderer: TextRenderer) {
+
+    /**
+     * @param maxFrameRate frames above this rate are dropped; no frames are ever invented.
+     * @param sampleRate resample the final mix, or null to keep the source rate.
+     */
+    fun create(
+        plan: RenderPlan,
+        size: FrameSize,
+        maxFrameRate: Int? = null,
+        sampleRate: Int? = null,
+    ): Composition {
+        val stillFrameRate = maxFrameRate ?: PREVIEW_STILL_FRAME_RATE
+        val mainHasAudio = plan.video.any { it.media.kind == MediaKind.VIDEO && it.media.hasAudio }
+
+        val videoItems = plan.video.map { videoItem(it, mainHasAudio, stillFrameRate) }
+        val sequences = mutableListOf(
+            if (mainHasAudio) {
+                EditedMediaItemSequence.withAudioAndVideoFrom(videoItems)
+            } else {
+                EditedMediaItemSequence.withVideoFrom(videoItems)
+            },
+        )
+        plan.audioLanes.forEach { sequences.add(audioSequence(it)) }
+
+        val videoEffects = mutableListOf<Effect>()
+        if (maxFrameRate != null) {
+            videoEffects.add(FrameDropEffect.createDefaultFrameDropEffect(maxFrameRate.toFloat()))
+        }
+        videoEffects.add(Presentation.createForWidthAndHeight(size.width, size.height, Presentation.LAYOUT_SCALE_TO_FIT))
+        if (plan.texts.isNotEmpty()) {
+            val overlays: List<TextureOverlay> = listOf(TextTrackOverlay(plan.texts, textRenderer))
+            videoEffects.add(OverlayEffect(overlays))
+        }
+        val audioEffects = mutableListOf<AudioProcessor>()
+        if (sampleRate != null) {
+            audioEffects.add(SonicAudioProcessor().apply { setOutputSampleRateHz(sampleRate) })
+        }
+
+        return Composition.Builder(sequences)
+            .setEffects(Effects(audioEffects, videoEffects))
+            // Captions are drawn in SDR; HDR footage is tone mapped so colours stay correct.
+            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+            .build()
+    }
+
+    private fun videoItem(segment: VideoSegment, keepAudio: Boolean, stillFrameRate: Int): EditedMediaItem {
+        val media = segment.media
+        val isImage = media.kind == MediaKind.IMAGE
+        val mediaItem = MediaItem.Builder()
+            .setUri(Uri.parse(media.uri))
+            .apply {
+                if (isImage) {
+                    setImageDurationMs((segment.durationUs + 500) / 1000)
+                } else {
+                    setClippingConfiguration(clipping(segment.inUs, segment.outUs))
+                }
+            }
+            .build()
+
+        val videoEffects = mutableListOf<Effect>()
+        if (segment.rotationDegrees != 0 || segment.mirrored) {
+            videoEffects.add(
+                ScaleAndRotateTransformation.Builder()
+                    .setScale(if (segment.mirrored) -1f else 1f, 1f)
+                    // Media3 rotates counter-clockwise; the editor's button turns clockwise.
+                    .setRotationDegrees(((360 - segment.rotationDegrees) % 360).toFloat())
+                    .build(),
+            )
+        }
+        val audible = keepAudio && !isImage && media.hasAudio
+        val audioProcessors: List<AudioProcessor> = if (audible) {
+            listOfNotNull(
+                VolumeEnvelopeProcessor.createIfNeeded(
+                    segment.durationUs,
+                    segment.volumePercent,
+                    segment.fadeInUs,
+                    segment.fadeOutUs,
+                ),
+            )
+        } else {
+            emptyList()
+        }
+
+        val builder = EditedMediaItem.Builder(mediaItem)
+            .setDurationUs(if (isImage) segment.durationUs else media.durationUs)
+            .setRemoveAudio(!audible)
+            .setEffects(Effects(audioProcessors, videoEffects))
+        if (isImage) builder.setFrameRate(stillFrameRate)
+        return builder.build()
+    }
+
+    private fun audioSequence(lane: AudioLane): EditedMediaItemSequence {
+        val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+        lane.segments.forEach { segment ->
+            if (segment.gapBeforeUs > 0) builder.addGap(segment.gapBeforeUs)
+            builder.addItem(audioItem(segment))
+        }
+        return builder.build()
+    }
+
+    private fun audioItem(segment: AudioSegment): EditedMediaItem {
+        val mediaItem = MediaItem.Builder()
+            .setUri(Uri.parse(segment.media.uri))
+            .setClippingConfiguration(clipping(segment.inUs, segment.outUs))
+            .build()
+        val processors: List<AudioProcessor> = listOfNotNull(
+            VolumeEnvelopeProcessor.createIfNeeded(
+                segment.outUs - segment.inUs,
+                segment.volumePercent,
+                segment.fadeInUs,
+                segment.fadeOutUs,
+            ),
+        )
+        return EditedMediaItem.Builder(mediaItem)
+            .setDurationUs(segment.media.durationUs)
+            .setRemoveVideo(true)
+            .setEffects(Effects(processors, emptyList()))
+            .build()
+    }
+
+    private fun clipping(inUs: Long, outUs: Long): MediaItem.ClippingConfiguration =
+        MediaItem.ClippingConfiguration.Builder()
+            .setStartPositionUs(inUs)
+            .setEndPositionUs(outUs)
+            .build()
+
+    private companion object {
+        const val PREVIEW_STILL_FRAME_RATE = 30
+    }
+}

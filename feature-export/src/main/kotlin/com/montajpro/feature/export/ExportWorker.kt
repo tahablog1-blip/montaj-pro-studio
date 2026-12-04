@@ -1,0 +1,155 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package com.montajpro.feature.export
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.hilt.work.HiltWorker
+import androidx.media3.transformer.ExportException
+import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import com.montajpro.core.domain.ProjectRepository
+import com.montajpro.core.export.ExportMath
+import com.montajpro.core.render.RenderPlanner
+import com.montajpro.media.GalleryExporter
+import com.montajpro.rendering.ExportEngine
+import com.montajpro.ui.R
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
+
+/** Renders a saved project to an MP4 and puts it in the gallery. Survives leaving the screen. */
+@HiltWorker
+class ExportWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted parameters: WorkerParameters,
+    private val projects: ProjectRepository,
+    private val engine: ExportEngine,
+    private val gallery: GalleryExporter,
+) : CoroutineWorker(context, parameters) {
+
+    override suspend fun doWork(): Result {
+        val request = ExportRequest.from(inputData) ?: return failure("missing request")
+        val output = File(File(applicationContext.cacheDir, "exports"), "$id.mp4")
+        return try {
+            val stored = projects.load(request.projectId) ?: return failure("project not found")
+            val project = request.aspect?.let { stored.copy(aspect = it) } ?: stored
+            val plan = RenderPlanner.plan(project) ?: return failure("nothing to export")
+            val size = ExportMath.frameSize(project, request.settings.resolution)
+
+            output.parentFile?.mkdirs()
+            // Files left behind if the process was killed during an earlier export.
+            output.parentFile?.listFiles()?.forEach { it.delete() }
+            enterForeground(project.name)
+
+            var reported = -1
+            val outcome = engine.export(plan, size, request.settings, output) { percent ->
+                if (percent != reported) {
+                    reported = percent
+                    setProgress(workDataOf(ExportKeys.PERCENT to percent))
+                    notifications().notify(NOTIFICATION_ID, notification(project.name, percent))
+                }
+            }
+            val uri = gallery.saveVideo(output, fileName(project.name))
+            Result.success(
+                workDataOf(
+                    ExportKeys.URI to uri.toString(),
+                    ExportKeys.WIDTH to outcome.width,
+                    ExportKeys.HEIGHT to outcome.height,
+                    ExportKeys.DURATION_MS to outcome.durationMs,
+                    ExportKeys.SIZE_BYTES to outcome.sizeBytes,
+                ),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ExportException) {
+            Log.e(TAG, "Export failed: ${e.errorCodeName}", e)
+            failure(e.errorCodeName)
+        } catch (e: Exception) {
+            // Anything else (full disk, revoked permission, damaged file) must reach the user too.
+            Log.e(TAG, "Export failed", e)
+            failure(e.message ?: e.javaClass.simpleName)
+        } finally {
+            output.delete()
+        }
+    }
+
+    private fun failure(reason: String): Result = Result.failure(workDataOf(ExportKeys.ERROR to reason))
+
+    private suspend fun enterForeground(projectName: String) {
+        val notification = notification(projectName, 0)
+        val info = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM ->
+                ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
+
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
+                ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+
+            else -> ForegroundInfo(NOTIFICATION_ID, notification)
+        }
+        try {
+            setForeground(info)
+        } catch (e: IllegalStateException) {
+            // Android refuses a foreground service if the app is already in the background.
+            // The export still runs as ordinary work.
+            Log.w(TAG, "Exporting without a foreground service", e)
+        }
+    }
+
+    private fun notifications(): NotificationManager =
+        applicationContext.getSystemService(NotificationManager::class.java)
+
+    private fun notification(projectName: String, percent: Int): Notification {
+        val context = applicationContext
+        notifications().createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.export_channel),
+                NotificationManager.IMPORTANCE_LOW,
+            ),
+        )
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
+        }
+        return NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.export_notification_title, projectName))
+            .setContentText("$percent%")
+            .setProgress(100, percent, percent == 0)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(open)
+            .addAction(
+                0,
+                context.getString(R.string.common_cancel),
+                WorkManager.getInstance(context).createCancelPendingIntent(id),
+            )
+            .build()
+    }
+
+    private fun fileName(projectName: String): String {
+        val safe = projectName.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().take(60).ifEmpty { "video" }
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        return "$safe-$stamp.mp4"
+    }
+
+    private companion object {
+        const val TAG = "MontajExport"
+        const val CHANNEL_ID = "export"
+        const val NOTIFICATION_ID = 41
+    }
+}

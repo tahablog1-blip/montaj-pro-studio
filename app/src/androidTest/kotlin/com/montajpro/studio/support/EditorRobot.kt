@@ -1,0 +1,201 @@
+package com.montajpro.studio.support
+
+import android.graphics.Bitmap
+import android.util.Log
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.rules.ActivityScenarioRule
+import androidx.test.platform.app.InstrumentationRegistry
+import com.montajpro.core.domain.ProjectRepository
+import com.montajpro.core.model.Project
+import com.montajpro.studio.InspectionEntryPoint
+import com.montajpro.studio.MainActivity
+import com.montajpro.ui.R
+import dagger.hilt.android.EntryPointAccessors
+import java.io.File
+import kotlin.math.min
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+
+typealias MontajRule = AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
+
+/** A clip as the timeline announces it. Only clips on screen exist. */
+data class UiClip(val name: String, val seconds: Double)
+
+private val TIME = Regex("""(\d{2}):(\d{2})\.(\d)""")
+
+private fun milliseconds(match: MatchResult): Long {
+    val (minutes, seconds, tenths) = match.destructured
+    return minutes.toLong() * 60_000 + seconds.toLong() * 1_000 + tenths.toLong() * 100
+}
+
+fun repository(): ProjectRepository = EntryPointAccessors.fromApplication(
+    InstrumentationRegistry.getInstrumentation().targetContext.applicationContext,
+    InspectionEntryPoint::class.java,
+).projects()
+
+/** Drives the app the way a person would and reports what it shows and what it saved. */
+class EditorRobot(private val rule: MontajRule) {
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val projects = repository()
+
+    // region waiting and clicking
+
+    fun exists(tag: String): Boolean = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    fun await(what: String, timeoutMs: Long = 30_000, condition: () -> Boolean) {
+        try {
+            rule.waitUntil(timeoutMs) { condition() }
+        } catch (e: Exception) {
+            throw AssertionError("Timed out waiting for $what", e)
+        }
+    }
+
+    fun awaitTag(tag: String, timeoutMs: Long = 30_000) = await("'$tag'", timeoutMs) { exists(tag) }
+
+    fun click(tag: String) {
+        awaitTag(tag)
+        rule.onNodeWithTag(tag).performClick()
+    }
+
+    fun tool(id: String) {
+        awaitTag("tool-$id")
+        rule.onNodeWithTag("tool-$id").performScrollTo().assertIsEnabled().performClick()
+    }
+
+    fun back() {
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    fun isSelected(tag: String): Boolean = rule.onAllNodesWithTag(tag).fetchSemanticsNodes()
+        .firstOrNull()?.config?.getOrNull(SemanticsProperties.Selected) == true
+
+    /** Picks files in the order given, waiting for each one to pass the decoder check. */
+    fun pick(vararg media: TestMedia) {
+        for (item in media) {
+            val tag = "media-${item.file}"
+            click(tag)
+            await("${item.file} to be selected") { isSelected(tag) }
+        }
+        click("picker-confirm")
+    }
+
+    // endregion
+
+    // region timeline
+
+    fun clips(type: String): List<UiClip> {
+        val prefix = "clip-$type-"
+        val matcher = SemanticsMatcher("test tag starts with $prefix") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
+        }
+        return rule.onAllNodes(matcher).fetchSemanticsNodes()
+            .sortedBy { it.config[SemanticsProperties.TestTag].removePrefix(prefix).toInt() }
+            .map { node ->
+                val description = node.config[SemanticsProperties.ContentDescription].joinToString()
+                val time = checkNotNull(TIME.findAll(description).lastOrNull()) { "No duration in $description" }
+                UiClip(description.substringBefore('،').substringBefore(',').trim(), milliseconds(time) / 1000.0)
+            }
+    }
+
+    fun videoNames(): List<String> = clips("VIDEO").map { it.name }
+
+    private fun times(): List<Long> {
+        val node = rule.onNodeWithTag("editor-time").fetchSemanticsNode()
+        val text = node.config[SemanticsProperties.Text].joinToString { it.text }
+        return TIME.findAll(text).map(::milliseconds).toList()
+    }
+
+    fun playheadMs(): Long = times()[0]
+
+    fun totalMs(): Long = times()[1]
+
+    private fun clickDescription(id: Int) =
+        rule.onNodeWithContentDescription(rule.activity.getString(id)).performClick()
+
+    fun goToStart() {
+        clickDescription(R.string.editor_to_start)
+        await("the playhead at the start") { playheadMs() == 0L }
+    }
+
+    fun goToEnd() {
+        await("the playhead at the end") {
+            clickDescription(R.string.editor_to_end)
+            rule.waitForIdle()
+            playheadMs() == totalMs()
+        }
+    }
+
+    fun stepFrames(count: Int, forward: Boolean = true) {
+        val tag = if (forward) "editor-next-frame" else "editor-prev-frame"
+        repeat(count) { rule.onNodeWithTag(tag).performClick() }
+        rule.waitForIdle()
+    }
+
+    /** Seeking only works once the player holds the composition. */
+    fun awaitPreview() {
+        awaitTag("editor-time")
+        await("the preview to accept seeking", 60_000) {
+            stepFrames(3)
+            playheadMs() >= 100
+        }
+        goToStart()
+    }
+
+    fun zoomOut(times: Int) = repeat(times) { click("editor-zoom-out") }
+
+    /** Colour on screen at a point of the 9:16 picture inside the preview, as fractions. */
+    fun previewPixel(x: Float, y: Float): Int {
+        val bounds = rule.onNodeWithTag("preview").fetchSemanticsNode().boundsInWindow
+        val height = min(bounds.height, bounds.width * 16f / 9f)
+        val width = height * 9f / 16f
+        val screen = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        return screen.getPixel(
+            (bounds.center.x + (x - 0.5f) * width).toInt(),
+            (bounds.center.y + (y - 0.5f) * height).toInt(),
+        )
+    }
+
+    // endregion
+
+    // region storage
+
+    fun projectIds(): Set<String> = runBlocking { projects.observeProjects().first() }.map { it.id }.toSet()
+
+    fun load(id: String): Project = runBlocking { checkNotNull(projects.load(id)) { "Project $id is not stored" } }
+
+    /** Waits for the app's own autosave: the test never saves anything itself. */
+    fun awaitSaved(id: String, what: String, condition: (Project) -> Boolean): Project {
+        var latest = load(id)
+        await("autosave of $what", 30_000) {
+            latest = load(id)
+            condition(latest)
+        }
+        return latest
+    }
+
+    // endregion
+
+    /** Best effort: a missing picture must not hide the real result of a test. */
+    fun screenshot(name: String) {
+        runCatching {
+            val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+            save(name, bitmap)
+        }.onFailure { Log.w("Acceptance", "No screenshot for $name", it) }
+    }
+
+    fun save(name: String, bitmap: Bitmap) {
+        val folder = File(instrumentation.targetContext.filesDir, "screenshots").apply { mkdirs() }
+        File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

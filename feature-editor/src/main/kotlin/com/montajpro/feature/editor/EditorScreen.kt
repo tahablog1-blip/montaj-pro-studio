@@ -1,0 +1,617 @@
+@file:androidx.annotation.OptIn(
+    androidx.media3.common.util.UnstableApi::class,
+    androidx.media3.common.util.ExperimentalApi::class,
+)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
+package com.montajpro.feature.editor
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.ui.compose.PlayerSurface
+import com.montajpro.core.engine.RejectReason
+import com.montajpro.core.export.ExportMath
+import com.montajpro.core.export.Resolution
+import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.model.MediaKind
+import com.montajpro.core.model.Project
+import com.montajpro.core.time.TimeFormat
+import com.montajpro.feature.audio.AudioPanel
+import com.montajpro.feature.importer.MediaPickerScreen
+import com.montajpro.feature.importer.PickerRequest
+import com.montajpro.feature.text.TextPanel
+import com.montajpro.feature.timeline.TimelineState
+import com.montajpro.feature.timeline.TimelineView
+import com.montajpro.feature.timeline.rememberTimelineState
+import com.montajpro.ui.MpBanner
+import com.montajpro.ui.MpChoiceRow
+import com.montajpro.ui.MpColors
+import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpEmptyState
+import com.montajpro.ui.MpIconButton
+import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpPrimaryButton
+import com.montajpro.ui.MpTextDialog
+import com.montajpro.ui.R
+import com.montajpro.ui.ltr
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private const val MESSAGE_MS = 4_000L
+private const val TIMELINE_THUMB_PX = 160
+
+@Composable
+fun EditorScreen(
+    onBack: () -> Unit,
+    onExport: (projectId: String) -> Unit,
+    viewModel: EditorViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
+    val timeline = rememberTimelineState()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onStart() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onStop() }
+
+    val leave: () -> Unit = {
+        scope.launch {
+            viewModel.save()
+            onBack()
+        }
+    }
+    BackHandler {
+        when {
+            state.panel != EditorPanel.NONE -> viewModel.closePanel()
+            fullscreen -> fullscreen = false
+            else -> leave()
+        }
+    }
+
+    val subtitleImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::importSubtitles)
+    }
+    val subtitleExport = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/x-subrip"),
+    ) { uri -> uri?.let(viewModel::exportSubtitles) }
+
+    Surface(Modifier.fillMaxSize(), color = MpColors.Background) {
+        val project = state.project
+        when {
+            state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            project == null -> LoadFailure(state.loadError, viewModel::restoreBackup, onBack)
+            // Orientation is judged without the keyboard: otherwise opening it on a short screen
+            // would switch layouts and recreate the very text field that asked for it.
+            else -> BoxWithConstraints(Modifier.systemBarsPadding()) {
+                val wide = maxWidth > maxHeight
+                BoxWithConstraints(Modifier.imePadding()) {
+                    val short = maxHeight < 640.dp
+                    val writing = state.panel == EditorPanel.TEXT
+                    val controlsHeight = when {
+                        writing -> maxHeight * 0.55f
+                        short -> 228.dp
+                        else -> 280.dp
+                    }
+
+                    val topBar: @Composable () -> Unit = {
+                        TopBar(
+                            project = project,
+                            state = state,
+                            viewModel = viewModel,
+                            compact = writing,
+                            onBack = leave,
+                            onExport = {
+                                scope.launch {
+                                    viewModel.preview.pause()
+                                    if (viewModel.save()) onExport(project.id)
+                                }
+                            },
+                        )
+                    }
+                    val stage: @Composable (Modifier) -> Unit = { modifier ->
+                        Column(modifier) {
+                            Messages(state, viewModel)
+                            PreviewArea(
+                                project = project,
+                                viewModel = viewModel,
+                                fullscreen = fullscreen,
+                                onToggleFullscreen = { fullscreen = !fullscreen },
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                            )
+                            if (!writing) Transport(viewModel, timeline)
+                        }
+                    }
+                    val controls: @Composable (Modifier) -> Unit = { modifier ->
+                        Controls(
+                            project = project,
+                            state = state,
+                            viewModel = viewModel,
+                            timeline = timeline,
+                            onImportSubtitles = { subtitleImport.launch(arrayOf("*/*")) },
+                            onExportSubtitles = { subtitleExport.launch("${project.name}.srt") },
+                            modifier = modifier,
+                        )
+                    }
+
+                    when {
+                        fullscreen -> stage(Modifier.fillMaxSize())
+                        wide -> Column {
+                            topBar()
+                            Row(Modifier.weight(1f)) {
+                                stage(Modifier.weight(1f).fillMaxHeight())
+                                controls(Modifier.weight(1.2f).fillMaxHeight())
+                            }
+                        }
+
+                        else -> Column {
+                            topBar()
+                            stage(Modifier.weight(1f))
+                            controls(Modifier.fillMaxWidth().height(controlsHeight))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    state.pickTarget?.let { target ->
+        val request = when (target) {
+            PickTarget.Main -> PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE))
+            is PickTarget.Audio -> PickerRequest(setOf(MediaKind.AUDIO))
+            is PickTarget.Replace -> PickerRequest(
+                if (target.audioOnly) setOf(MediaKind.AUDIO) else setOf(MediaKind.VIDEO, MediaKind.IMAGE),
+                multiple = false,
+            )
+        }
+        MediaPickerScreen(
+            request = request,
+            title = stringResource(R.string.picker_title),
+            onConfirm = { media ->
+                viewModel.closePicker()
+                viewModel.addPicked(target, media)
+            },
+            onClose = viewModel::closePicker,
+        )
+    }
+}
+
+@Composable
+private fun LoadFailure(error: LoadError?, onRestore: () -> Unit, onBack: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        MpEmptyState(
+            icon = MpIcons.Warning,
+            title = stringResource(
+                if (error == LoadError.CORRUPT) R.string.editor_corrupt_title else R.string.editor_missing_title,
+            ),
+            body = stringResource(
+                if (error == LoadError.CORRUPT) R.string.editor_corrupt_body else R.string.editor_missing_body,
+            ),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (error == LoadError.CORRUPT) {
+                    MpPrimaryButton(stringResource(R.string.editor_restore_backup), onRestore)
+                }
+                TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopBar(
+    project: Project,
+    state: EditorUiState,
+    viewModel: EditorViewModel,
+    compact: Boolean,
+    onBack: () -> Unit,
+    onExport: () -> Unit,
+) {
+    var resolutionOpen by remember { mutableStateOf(false) }
+    Column {
+        Row(Modifier.fillMaxWidth().padding(end = MpDimens.SpaceS), verticalAlignment = Alignment.CenterVertically) {
+            MpIconButton(MpIcons.Back, stringResource(R.string.common_back), onBack, Modifier.testTag("editor-back"))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    project.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(if (state.unsaved) R.string.editor_unsaved else R.string.editor_saved),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MpColors.Muted,
+                )
+            }
+            Box {
+                TextButton(onClick = { resolutionOpen = true }, modifier = Modifier.testTag("editor-resolution")) {
+                    Text(ltr(state.exportResolution.label))
+                }
+                DropdownMenu(expanded = resolutionOpen, onDismissRequest = { resolutionOpen = false }) {
+                    Resolution.entries.forEach { resolution ->
+                        DropdownMenuItem(
+                            text = { Text(ltr(resolution.label)) },
+                            onClick = {
+                                resolutionOpen = false
+                                viewModel.setExportResolution(resolution)
+                            },
+                        )
+                    }
+                }
+            }
+            MpPrimaryButton(
+                text = stringResource(R.string.editor_export),
+                onClick = onExport,
+                enabled = project.durationUs > 0,
+                icon = MpIcons.Export,
+                modifier = Modifier.testTag("editor-export"),
+            )
+        }
+        if (!compact) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                MpIconButton(
+                    MpIcons.Undo,
+                    stringResource(R.string.editor_undo),
+                    viewModel::undo,
+                    Modifier.testTag("editor-undo"),
+                    enabled = state.canUndo,
+                )
+                MpIconButton(
+                    MpIcons.Redo,
+                    stringResource(R.string.editor_redo),
+                    viewModel::redo,
+                    Modifier.testTag("editor-redo"),
+                    enabled = state.canRedo,
+                )
+                Spacer(Modifier.weight(1f))
+                MpIconButton(
+                    MpIcons.Magnet,
+                    stringResource(if (state.snapping) R.string.editor_snap_on else R.string.editor_snap_off),
+                    viewModel::toggleSnapping,
+                    tint = if (state.snapping) MpColors.VioletLight else MpColors.Muted,
+                )
+                MpIconButton(
+                    MpIcons.Ripple,
+                    stringResource(if (state.rippleEdit) R.string.editor_ripple_on else R.string.editor_ripple_off),
+                    viewModel::toggleRipple,
+                    tint = if (state.rippleEdit) MpColors.VioletLight else MpColors.Muted,
+                )
+                MpIconButton(
+                    MpIcons.Settings,
+                    stringResource(R.string.editor_project_settings),
+                    { viewModel.openPanel(EditorPanel.PROJECT) },
+                    Modifier.testTag("editor-project-settings"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Messages(state: EditorUiState, viewModel: EditorViewModel) {
+    val previewError by viewModel.preview.error.collectAsStateWithLifecycle()
+    var missingDismissed by rememberSaveable(state.missingMedia.joinToString()) { mutableStateOf(false) }
+
+    state.message?.let { message ->
+        LaunchedEffect(message) {
+            if (message != EditorMessage.SaveFailed) {
+                delay(MESSAGE_MS)
+                viewModel.dismissMessage()
+            }
+        }
+        val success = message is EditorMessage.SubtitlesImported || message == EditorMessage.SubtitlesExported
+        MpBanner(
+            message = messageText(message),
+            onDismiss = viewModel::dismissMessage,
+            isError = !success,
+            modifier = Modifier.padding(horizontal = MpDimens.SpaceS),
+        )
+    }
+    if (state.missingMedia.isNotEmpty() && !missingDismissed) {
+        MpBanner(
+            message = stringResource(R.string.editor_missing_media, state.missingMedia.joinToString("، ")),
+            onDismiss = { missingDismissed = true },
+            isError = true,
+            modifier = Modifier.padding(horizontal = MpDimens.SpaceS),
+        )
+    }
+    previewError?.let { error ->
+        var hidden by remember(error) { mutableStateOf(false) }
+        if (!hidden) {
+            MpBanner(
+                message = stringResource(R.string.editor_preview_error, error),
+                onDismiss = { hidden = true },
+                isError = true,
+                modifier = Modifier.padding(horizontal = MpDimens.SpaceS),
+            )
+        }
+    }
+}
+
+@Composable
+private fun messageText(message: EditorMessage): String = when (message) {
+    is EditorMessage.Rejected -> stringResource(
+        when (message.reason) {
+            RejectReason.TRACK_LOCKED -> R.string.edit_locked
+            RejectReason.TOO_SHORT -> R.string.edit_too_short
+            RejectReason.NOT_FOUND -> R.string.edit_not_found
+            RejectReason.WRONG_KIND -> R.string.edit_wrong_kind
+            RejectReason.NO_CHANGE -> R.string.edit_no_change
+        },
+    )
+
+    is EditorMessage.SubtitlesImported -> stringResource(R.string.srt_imported, message.count)
+    EditorMessage.SubtitlesExported -> stringResource(R.string.srt_exported)
+    EditorMessage.SubtitlesFailed -> stringResource(R.string.srt_failed)
+    EditorMessage.NoCaptions -> stringResource(R.string.srt_none)
+    is EditorMessage.Unsupported -> stringResource(R.string.error_file_type, message.names)
+    EditorMessage.SaveFailed -> stringResource(R.string.editor_save_failed)
+    EditorMessage.NothingToSplit -> stringResource(R.string.edit_nothing_to_split)
+}
+
+@Composable
+private fun PreviewArea(
+    project: Project,
+    viewModel: EditorViewModel,
+    fullscreen: Boolean,
+    onToggleFullscreen: () -> Unit,
+    modifier: Modifier,
+) {
+    val player by viewModel.preview.player.collectAsStateWithLifecycle()
+    Box(modifier.background(Color.Black).testTag("preview"), contentAlignment = Alignment.Center) {
+        if (project.durationUs <= 0) {
+            MpEmptyState(
+                icon = MpIcons.Video,
+                title = stringResource(R.string.editor_empty_title),
+                body = stringResource(R.string.editor_empty_body),
+            ) {
+                MpPrimaryButton(
+                    text = stringResource(R.string.tool_add),
+                    onClick = { viewModel.openPicker(PickTarget.Main) },
+                    icon = MpIcons.Plus,
+                )
+            }
+        } else {
+            val (ratioWidth, ratioHeight) = ExportMath.ratioOf(project)
+            PlayerSurface(
+                player = player,
+                modifier = Modifier.aspectRatio(ratioWidth.toFloat() / ratioHeight),
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClickLabel = stringResource(R.string.common_play),
+                        onClick = viewModel::togglePlay,
+                    ),
+            )
+            TimeLabel(project.durationUs, viewModel, Modifier.align(Alignment.BottomStart))
+            MpIconButton(
+                icon = if (fullscreen) MpIcons.ExitFullscreen else MpIcons.Fullscreen,
+                description = stringResource(R.string.editor_fullscreen),
+                onClick = onToggleFullscreen,
+                tint = Color.White,
+                modifier = Modifier.align(Alignment.BottomEnd),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeLabel(durationUs: Long, viewModel: EditorViewModel, modifier: Modifier) {
+    val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+    Text(
+        text = ltr("${TimeFormat.precise(position)} / ${TimeFormat.precise(durationUs)}"),
+        style = MaterialTheme.typography.labelMedium,
+        color = Color.White,
+        modifier = modifier
+            .padding(MpDimens.SpaceS)
+            .background(Color(0x99000000), RoundedCornerShape(6.dp))
+            .padding(horizontal = MpDimens.SpaceS, vertical = MpDimens.SpaceXs)
+            .testTag("editor-time"),
+    )
+}
+
+/** Playback controls keep their left-to-right order in Arabic, like every media player. */
+@Composable
+private fun Transport(viewModel: EditorViewModel, timeline: TimelineState) {
+    val playing by viewModel.preview.isPlaying.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            MpIconButton(MpIcons.ToStart, stringResource(R.string.editor_to_start), viewModel::goToStart)
+            MpIconButton(
+                MpIcons.PrevFrame,
+                stringResource(R.string.editor_previous_frame),
+                { viewModel.stepFrame(false) },
+                Modifier.testTag("editor-prev-frame"),
+            )
+            MpIconButton(
+                if (playing) MpIcons.Pause else MpIcons.Play,
+                stringResource(if (playing) R.string.common_pause else R.string.common_play),
+                viewModel::togglePlay,
+                Modifier.testTag("editor-play"),
+                tint = MpColors.VioletLight,
+            )
+            MpIconButton(
+                MpIcons.NextFrame,
+                stringResource(R.string.editor_next_frame),
+                { viewModel.stepFrame(true) },
+                Modifier.testTag("editor-next-frame"),
+            )
+            MpIconButton(MpIcons.ToEnd, stringResource(R.string.editor_to_end), viewModel::goToEnd)
+            MpIconButton(
+                MpIcons.ZoomOut,
+                stringResource(R.string.editor_zoom_out),
+                { timeline.zoomBy(0.66f) },
+                Modifier.testTag("editor-zoom-out"),
+            )
+            MpIconButton(
+                MpIcons.ZoomIn,
+                stringResource(R.string.editor_zoom_in),
+                { timeline.zoomBy(1.5f) },
+                Modifier.testTag("editor-zoom-in"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Controls(
+    project: Project,
+    state: EditorUiState,
+    viewModel: EditorViewModel,
+    timeline: TimelineState,
+    onImportSubtitles: () -> Unit,
+    onExportSubtitles: () -> Unit,
+    modifier: Modifier,
+) {
+    val selection = state.selectedClipId?.let(project::findClip)
+    Column(modifier.background(MpColors.Background)) {
+        when {
+            state.panel == EditorPanel.TEXT && state.textDraft != null -> {
+                val draft = state.textDraft
+                TextPanel(
+                    clipId = draft.clipId,
+                    text = draft.text,
+                    style = draft.style,
+                    onTextChange = viewModel::setDraftText,
+                    onStyleChange = viewModel::setDraftStyle,
+                    onAdd = viewModel::addDraftText,
+                    onGestureEnd = viewModel::onGestureEnd,
+                    onClose = viewModel::closePanel,
+                    onImportSubtitles = onImportSubtitles,
+                    onExportSubtitles = onExportSubtitles,
+                )
+            }
+
+            state.panel == EditorPanel.VOLUME && selection != null -> AudioPanel(
+                clip = selection.second,
+                onVolume = viewModel::setVolume,
+                onFades = viewModel::setFades,
+                onGestureEnd = viewModel::onGestureEnd,
+                onClose = viewModel::closePanel,
+            )
+
+            state.panel == EditorPanel.PROJECT -> ProjectPanel(project, viewModel)
+
+            else -> {
+                val waveforms by viewModel.waveforms.collectAsStateWithLifecycle()
+                val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+                TimelineView(
+                    project = project,
+                    positionUs = position,
+                    selectedClipId = state.selectedClipId,
+                    state = timeline,
+                    waveforms = waveforms,
+                    loadThumbnail = { uri, isImage, atUs ->
+                        viewModel.thumbnails.load(uri, isImage, atUs, TIMELINE_THUMB_PX)
+                    },
+                    actions = viewModel,
+                    modifier = Modifier.weight(1f),
+                )
+                EditorToolbar(selection, viewModel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProjectPanel(project: Project, viewModel: EditorViewModel) {
+    var renaming by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL),
+        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.editor_project_settings),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            MpIconButton(MpIcons.Close, stringResource(R.string.common_close), viewModel::closePanel)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(project.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.common_rename)) }
+        }
+        Text(stringResource(R.string.editor_aspect), style = MaterialTheme.typography.labelMedium)
+        MpChoiceRow(
+            options = AspectRatio.entries,
+            selected = project.aspect,
+            label = {
+                if (it == AspectRatio.ORIGINAL) stringResource(R.string.aspect_original) else ltr("${it.w}:${it.h}")
+            },
+            onSelect = viewModel::setAspect,
+        )
+        Text(
+            stringResource(R.string.editor_aspect_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MpColors.Muted,
+        )
+        Spacer(Modifier.width(MpDimens.SpaceL))
+    }
+    if (renaming) {
+        MpTextDialog(
+            title = stringResource(R.string.common_rename),
+            initial = project.name,
+            onConfirm = {
+                renaming = false
+                viewModel.rename(it)
+            },
+            onDismiss = { renaming = false },
+        )
+    }
+}

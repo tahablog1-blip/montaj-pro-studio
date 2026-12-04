@@ -1,0 +1,382 @@
+package com.montajpro.feature.export
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.montajpro.core.export.AUDIO_BITRATES
+import com.montajpro.core.export.FRAME_RATES
+import com.montajpro.core.export.PLATFORM_PRESETS
+import com.montajpro.core.export.Quality
+import com.montajpro.core.export.Resolution
+import com.montajpro.core.export.SAMPLE_RATES
+import com.montajpro.core.export.VideoCodecChoice
+import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.time.TimeFormat
+import com.montajpro.ui.MpBanner
+import com.montajpro.ui.MpChoiceRow
+import com.montajpro.ui.MpColors
+import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpEmptyState
+import com.montajpro.ui.MpIconButton
+import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpPrimaryButton
+import com.montajpro.ui.R
+import com.montajpro.ui.formatBytes
+import com.montajpro.ui.ltr
+
+private const val MP4 = "video/mp4"
+
+@Composable
+fun ExportScreen(onBack: () -> Unit, viewModel: ExportViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Surface(Modifier.fillMaxSize(), color = MpColors.Background) {
+        Column(Modifier.systemBarsPadding()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MpIconButton(MpIcons.Back, stringResource(R.string.common_back), onBack)
+                Text(stringResource(R.string.export_title), style = MaterialTheme.typography.titleLarge)
+            }
+            when {
+                state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+
+                state.missing -> MpEmptyState(
+                    icon = MpIcons.Warning,
+                    title = stringResource(R.string.editor_missing_title),
+                    body = stringResource(R.string.editor_missing_body),
+                )
+
+                else -> when (val job = state.job) {
+                    is ExportJob.Running -> Progress(job, viewModel::cancel)
+                    is ExportJob.Done -> Finished(job, viewModel::dismissResult)
+                    else -> Options(state, viewModel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
+    val context = LocalContext.current
+    var permissionDenied by remember { mutableStateOf(false) }
+    // Several presets share the same values, so remember which one was tapped.
+    var presetId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // Notifications only show progress, so refusing them does not block the export.
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.start()
+    }
+    // Android 9 and older need this to write the video into the shared Movies folder.
+    val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionDenied = !granted
+        if (granted) viewModel.start()
+    }
+    val start: () -> Unit = {
+        when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                !context.has(Manifest.permission.WRITE_EXTERNAL_STORAGE) ->
+                storage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                !context.has(Manifest.permission.POST_NOTIFICATIONS) ->
+                notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+
+            else -> viewModel.start()
+        }
+    }
+
+    val settings = state.settings
+    val lowSpace = state.freeBytes < state.estimateBytes * 2
+
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL),
+            verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceM),
+        ) {
+            val job = state.job
+            if (job is ExportJob.Failed) {
+                MpBanner(
+                    message = stringResource(R.string.export_failed, ltr(job.reason)),
+                    onDismiss = viewModel::dismissResult,
+                    isError = true,
+                    modifier = Modifier.testTag("export-error"),
+                )
+            }
+            if (job == ExportJob.Cancelled) {
+                MpBanner(stringResource(R.string.export_cancelled), viewModel::dismissResult)
+            }
+            if (permissionDenied) {
+                MpBanner(
+                    message = stringResource(R.string.export_permission_denied),
+                    onDismiss = { permissionDenied = false },
+                    isError = true,
+                )
+            }
+
+            Section(R.string.export_presets) {
+                MpChoiceRow(
+                    options = PLATFORM_PRESETS,
+                    selected = PLATFORM_PRESETS.firstOrNull {
+                        it.id == presetId && it.aspect == state.aspect &&
+                            it.resolution == settings.resolution && it.frameRate == settings.frameRate
+                    },
+                    label = { ltr(it.label) },
+                    onSelect = {
+                        presetId = it.id
+                        viewModel.applyPreset(it)
+                    },
+                )
+            }
+            Section(R.string.editor_aspect) {
+                MpChoiceRow<AspectRatio?>(
+                    options = listOf<AspectRatio?>(null) + AspectRatio.entries.filter { it != AspectRatio.ORIGINAL },
+                    selected = state.aspect,
+                    label = { if (it == null) stringResource(R.string.export_aspect_project) else ltr("${it.w}:${it.h}") },
+                    onSelect = viewModel::setAspect,
+                )
+                if (state.aspect != null) Hint(stringResource(R.string.export_aspect_hint))
+            }
+            Section(R.string.export_resolution) {
+                MpChoiceRow(
+                    options = Resolution.entries,
+                    selected = settings.resolution,
+                    label = { ltr(it.label) },
+                    onSelect = { value -> viewModel.setSettings { it.copy(resolution = value) } },
+                    enabled = { it !in state.unsupportedResolutions },
+                    modifier = Modifier.testTag("export-resolution"),
+                )
+            }
+            Section(R.string.export_frame_rate) {
+                MpChoiceRow(
+                    options = FRAME_RATES,
+                    selected = settings.frameRate,
+                    label = { ltr("$it") },
+                    onSelect = { value -> viewModel.setSettings { it.copy(frameRate = value) } },
+                    enabled = { it !in state.unsupportedFrameRates },
+                )
+                Hint(stringResource(R.string.export_frame_rate_hint))
+            }
+            Section(R.string.export_codec) {
+                MpChoiceRow(
+                    options = VideoCodecChoice.entries,
+                    selected = settings.codec,
+                    label = { ltr(it.label) },
+                    onSelect = { value -> viewModel.setSettings { it.copy(codec = value) } },
+                    enabled = { it == VideoCodecChoice.H264 || state.h265Supported },
+                )
+                if (!state.h265Supported) Hint(stringResource(R.string.export_h265_unavailable))
+            }
+            Section(R.string.export_quality) {
+                MpChoiceRow(
+                    options = Quality.entries,
+                    selected = settings.quality,
+                    label = {
+                        stringResource(
+                            when (it) {
+                                Quality.LOW -> R.string.quality_low
+                                Quality.MEDIUM -> R.string.quality_medium
+                                Quality.HIGH -> R.string.quality_high
+                            },
+                        )
+                    },
+                    onSelect = { value -> viewModel.setSettings { it.copy(quality = value) } },
+                )
+            }
+            Section(R.string.export_audio_bitrate) {
+                MpChoiceRow(
+                    options = AUDIO_BITRATES,
+                    selected = settings.audioBitrate,
+                    label = { ltr("${it / 1000} kbps") },
+                    onSelect = { value -> viewModel.setSettings { it.copy(audioBitrate = value) } },
+                )
+            }
+            Section(R.string.export_sample_rate) {
+                MpChoiceRow(
+                    options = SAMPLE_RATES,
+                    selected = settings.sampleRate,
+                    label = { ltr(if (it == 44_100) "44.1 kHz" else "48 kHz") },
+                    onSelect = { value -> viewModel.setSettings { it.copy(sampleRate = value) } },
+                )
+            }
+        }
+
+        Surface(color = MpColors.Surface) {
+            Column(Modifier.fillMaxWidth().padding(MpDimens.SpaceL), verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                Text(
+                    ltr(
+                        "MP4 · ${state.size.width}×${state.size.height} · " +
+                            "${TimeFormat.short(state.durationUs)} · ≈ ${formatBytes(state.estimateBytes)}",
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Hint(stringResource(R.string.export_free_note))
+                val problem = when {
+                    state.durationUs <= 0 -> R.string.export_empty
+                    state.busyElsewhere -> R.string.export_busy
+                    !state.supported -> R.string.export_unsupported
+                    lowSpace -> R.string.export_low_space
+                    else -> null
+                }
+                if (problem != null) {
+                    Text(stringResource(problem), color = MpColors.Warning, style = MaterialTheme.typography.bodySmall)
+                }
+                MpPrimaryButton(
+                    text = stringResource(R.string.export_start),
+                    onClick = start,
+                    icon = MpIcons.Export,
+                    enabled = state.durationUs > 0 && state.supported && !state.busyElsewhere,
+                    modifier = Modifier.fillMaxWidth().testTag("export-start"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs)) {
+        Text(stringResource(title), style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
+        content()
+    }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+}
+
+@Composable
+private fun Progress(job: ExportJob.Running, onCancel: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(MpDimens.SpaceXl),
+        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceL, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            stringResource(if (job.queued) R.string.export_queued else R.string.export_running),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(ltr("${job.percent}%"), style = MaterialTheme.typography.displaySmall)
+        LinearProgressIndicator(
+            progress = { job.percent / 100f },
+            modifier = Modifier.fillMaxWidth().testTag("export-progress"),
+            color = MpColors.VioletLight,
+        )
+        Hint(stringResource(R.string.export_background_hint))
+        OutlinedButton(onClick = onCancel, modifier = Modifier.testTag("export-cancel")) {
+            Text(stringResource(R.string.common_cancel), color = MpColors.Danger)
+        }
+    }
+}
+
+@Composable
+private fun Finished(job: ExportJob.Done, onAgain: () -> Unit) {
+    val context = LocalContext.current
+    var noApp by remember { mutableStateOf(false) }
+    val uri = Uri.parse(job.uri)
+    val shareTitle = stringResource(R.string.export_share)
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(MpDimens.SpaceXl)
+            .testTag("export-done"),
+        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceM),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.background(MpColors.SurfaceHigh, MaterialTheme.shapes.large).padding(MpDimens.SpaceL),
+        ) {
+            MpEmptyState(
+                icon = MpIcons.Check,
+                title = stringResource(R.string.export_done),
+                body = stringResource(R.string.export_saved_to, ltr("Movies/MontajPro")),
+            )
+        }
+        Text(
+            ltr(
+                "${job.width}×${job.height} · ${TimeFormat.precise(job.durationMs * 1000)} · " +
+                    formatBytes(job.sizeBytes),
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (noApp) {
+            MpBanner(stringResource(R.string.export_no_player), { noApp = false }, isError = true)
+        }
+        MpPrimaryButton(
+            text = stringResource(R.string.export_open),
+            onClick = {
+                val view = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, MP4)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                noApp = !context.tryStart(view)
+            },
+            icon = MpIcons.Play,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedButton(
+            onClick = {
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType(MP4)
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                noApp = !context.tryStart(Intent.createChooser(send, shareTitle))
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        ) { Text(shareTitle) }
+        OutlinedButton(onClick = onAgain, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.export_again))
+        }
+    }
+}
+
+private fun Context.has(permission: String): Boolean =
+    ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+private fun Context.tryStart(intent: Intent): Boolean = try {
+    startActivity(intent)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+}

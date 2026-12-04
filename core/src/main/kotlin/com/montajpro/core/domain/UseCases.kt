@@ -1,0 +1,67 @@
+package com.montajpro.core.domain
+
+import com.montajpro.core.engine.EditResult
+import com.montajpro.core.engine.TimelineEditor
+import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.model.MediaRef
+import com.montajpro.core.model.Project
+import com.montajpro.core.model.TrackType
+import com.montajpro.core.subtitle.Srt
+import com.montajpro.core.subtitle.SubtitleCue
+
+/** Creates a project and places the chosen media on the right tracks. */
+class CreateProjectWithMedia(
+    private val repository: ProjectRepository,
+    private val editor: TimelineEditor,
+) {
+    suspend operator fun invoke(name: String, media: List<MediaRef>): Project {
+        val empty = repository.create(name, AspectRatio.ORIGINAL)
+        val filled = AddMedia(editor)(empty, media, atUs = 0)
+        repository.save(filled)
+        return filled
+    }
+}
+
+/** Pictures go to the main track in selection order; sounds go to the music track. */
+class AddMedia(private val editor: TimelineEditor) {
+    operator fun invoke(project: Project, media: List<MediaRef>, atUs: Long): Project {
+        var result = project
+        val pictures = media.filter { it.kind != com.montajpro.core.model.MediaKind.AUDIO }
+        if (pictures.isNotEmpty()) {
+            (editor.appendToMain(result, pictures) as? EditResult.Success)?.let { result = it.project }
+        }
+        var cursor = atUs
+        for (sound in media.filter { it.kind == com.montajpro.core.model.MediaKind.AUDIO }) {
+            val added = editor.addAudio(result, sound, TrackType.MUSIC, cursor) as? EditResult.Success ?: continue
+            result = added.project
+            cursor += sound.durationUs
+        }
+        return result
+    }
+}
+
+class SubtitleExchange(private val editor: TimelineEditor) {
+    fun export(project: Project): String = Srt.write(
+        project.tracks.filter { it.type == TrackType.TEXT }
+            .flatMap { it.clips }
+            .mapNotNull { clip -> clip.text?.let { SubtitleCue(clip.startUs, clip.endUs, it) } },
+    )
+
+    /** Returns the updated project and how many cues were added. */
+    fun import(project: Project, srt: String): Pair<Project, Int> {
+        var result = project
+        var count = 0
+        for (cue in Srt.parse(srt)) {
+            val added = editor.addText(
+                result,
+                cue.text,
+                cue.startUs,
+                style = com.montajpro.core.model.TextStyleSpec(sizePermille = 55, posYPermille = 850),
+                durationUs = cue.endUs - cue.startUs,
+            ) as? EditResult.Success ?: continue
+            result = added.project
+            count++
+        }
+        return result to count
+    }
+}

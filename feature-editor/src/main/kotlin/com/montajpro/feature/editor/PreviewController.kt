@@ -1,0 +1,163 @@
+@file:androidx.annotation.OptIn(
+    androidx.media3.common.util.UnstableApi::class,
+    androidx.media3.common.util.ExperimentalApi::class,
+)
+
+package com.montajpro.feature.editor
+
+import android.content.Context
+import android.util.Log
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.transformer.CompositionPlayer
+import com.montajpro.core.export.FrameSize
+import com.montajpro.core.render.RenderPlan
+import com.montajpro.rendering.CompositionFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Owns the real preview player. It plays the same composition the exporter writes, so what is seen
+ * is what is rendered. All calls must come from the main thread.
+ */
+class PreviewController(
+    private val context: Context,
+    private val compositions: CompositionFactory,
+    private val scope: CoroutineScope,
+) {
+    private val mutablePlayer = MutableStateFlow<CompositionPlayer?>(null)
+    val player: StateFlow<CompositionPlayer?> = mutablePlayer.asStateFlow()
+
+    private val mutablePosition = MutableStateFlow(0L)
+    val positionUs: StateFlow<Long> = mutablePosition.asStateFlow()
+
+    private val mutablePlaying = MutableStateFlow(false)
+    val isPlaying: StateFlow<Boolean> = mutablePlaying.asStateFlow()
+
+    private val mutableError = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = mutableError.asStateFlow()
+
+    private var plan: RenderPlan? = null
+    private var size: FrameSize? = null
+    private var ticker: Job? = null
+    private var pendingSeek: Job? = null
+
+    private val listener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            mutablePlaying.value = isPlaying
+            ticker?.cancel()
+            if (isPlaying) ticker = scope.launch { followPlayback() }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED) {
+                mutablePosition.value = plan?.durationUs ?: 0L
+                mutablePlayer.value?.pause()
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            Log.e(TAG, "Preview failed", error)
+            mutableError.value = error.errorCodeName
+            // A failed composition player cannot be reused; the next edit builds a new one.
+            discardPlayer()
+        }
+    }
+
+    /** Rebuilds the composition when the picture or sound actually changed. */
+    fun show(newPlan: RenderPlan?, newSize: FrameSize) {
+        if (newPlan == plan && newSize == size && mutablePlayer.value != null) return
+        plan = newPlan
+        size = newSize
+        mutableError.value = null
+        if (newPlan == null) {
+            discardPlayer()
+            mutablePosition.value = 0
+            return
+        }
+        mutablePosition.value = mutablePosition.value.coerceIn(0, newPlan.durationUs)
+        try {
+            val current = mutablePlayer.value ?: CompositionPlayer.Builder(context).build().also {
+                it.addListener(listener)
+                mutablePlayer.value = it
+            }
+            current.pause()
+            current.setComposition(compositions.create(newPlan, newSize), toMs(mutablePosition.value))
+            if (current.playbackState == Player.STATE_IDLE) current.prepare()
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Could not build the preview", e)
+            mutableError.value = e.message ?: e.javaClass.simpleName
+            discardPlayer()
+        }
+    }
+
+    fun play() {
+        val current = mutablePlayer.value ?: return
+        val duration = plan?.durationUs ?: return
+        if (mutablePosition.value >= duration - END_TOLERANCE_US) seekTo(0)
+        // A throttled seek may still be waiting; send what is on screen before playing.
+        if (pendingSeek?.isActive == true) {
+            pendingSeek?.cancel()
+            current.seekTo(toMs(mutablePosition.value))
+        }
+        current.play()
+    }
+
+    fun pause() {
+        mutablePlayer.value?.pause()
+    }
+
+    /** The shown position moves at once; decoder seeks are throttled while scrubbing. */
+    fun seekTo(positionUs: Long) {
+        mutablePosition.value = positionUs.coerceIn(0, plan?.durationUs ?: 0)
+        if (pendingSeek?.isActive == true) return
+        pendingSeek = scope.launch {
+            var sent = -1L
+            while (sent != mutablePosition.value) {
+                sent = mutablePosition.value
+                mutablePlayer.value?.seekTo(toMs(sent))
+                delay(SEEK_INTERVAL_MS)
+                if (mutablePlaying.value) break
+            }
+        }
+    }
+
+    fun release() {
+        discardPlayer()
+        plan = null
+    }
+
+    private suspend fun followPlayback() {
+        while (true) {
+            val current = mutablePlayer.value ?: return
+            mutablePosition.value = (current.currentPosition * 1000).coerceIn(0, plan?.durationUs ?: 0)
+            delay(FRAME_MS)
+        }
+    }
+
+    private fun discardPlayer() {
+        ticker?.cancel()
+        pendingSeek?.cancel()
+        mutablePlaying.value = false
+        mutablePlayer.value?.let {
+            it.removeListener(listener)
+            it.release()
+        }
+        mutablePlayer.value = null
+    }
+
+    // Rounded up, so that stepping one frame forward really reaches that frame.
+    private fun toMs(us: Long): Long = (us + 999) / 1000
+
+    private companion object {
+        const val TAG = "Preview"
+        const val FRAME_MS = 33L
+        const val SEEK_INTERVAL_MS = 60L
+        const val END_TOLERANCE_US = 50_000L
+    }
+}

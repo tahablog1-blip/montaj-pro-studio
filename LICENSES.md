@@ -1,0 +1,45 @@
+# المكتبات والأصول وتراخيصها
+
+## داخل التطبيق
+
+| المكوّن | الإصدار | الترخيص |
+|---|---|---|
+| Kotlin | 2.3.21 | Apache 2.0 |
+| kotlinx.coroutines | 1.10.2 | Apache 2.0 |
+| Jetpack Compose (BOM) وMaterial 3 | 2026.12.00 | Apache 2.0 |
+| AndroidX Activity | 1.13.0 | Apache 2.0 |
+| AndroidX AppCompat | 1.8.0 | Apache 2.0 |
+| AndroidX Core | 1.19.1 | Apache 2.0 |
+| AndroidX Lifecycle | 2.11.1 | Apache 2.0 |
+| AndroidX Navigation | 2.10.2 | Apache 2.0 |
+| AndroidX Room | 2.8.5 | Apache 2.0 |
+| AndroidX DataStore | 1.3.0 | Apache 2.0 |
+| AndroidX WorkManager | 2.12.0 | Apache 2.0 |
+| AndroidX Hilt | 1.4.0 | Apache 2.0 |
+| Dagger Hilt | 2.60.1 | Apache 2.0 |
+| AndroidX Media3 (common, exoplayer, effect, transformer, ui-compose) | 1.11.1 | Apache 2.0 |
+
+## أدوات البناء والاختبار (لا تُوزَّع مع التطبيق)
+
+| المكوّن | الإصدار | الترخيص |
+|---|---|---|
+| Android Gradle Plugin | 9.4.1 | Apache 2.0 |
+| Gradle Wrapper | 9.6.0 | Apache 2.0 |
+| KSP | 2.3.13 | Apache 2.0 |
+| JUnit 4 | 4.13.2 | EPL 1.0 |
+| AndroidX Test | 1.7.0 / 1.3.0 | Apache 2.0 |
+
+## الخطوط
+
+Cairo (خط الواجهة)، وTajawal وAmiri وReem Kufi وLalezar (للنص على الفيديو): ‏SIL Open Font License 1.1. نصوص الرخص في `core-ui/src/main/assets/licenses/` وتظهر داخل التطبيق.
+
+## الأصول
+
+- الأيقونات: مرسومة خصيصاً للمشروع.
+- الشعار: قدّمه صاحب المشروع.
+- وسائط الاختبار: مولَّدة بالكود (ألوان ونغمات)، ولا تُوزَّع مع التطبيق.
+- لا موسيقى ولا قوالب ولا فلاتر مرفقة.
+
+## ملاحظة عن الترميزات
+
+H.264 وH.265 وAAC تُستخدم عبر مرمّزات الجهاز التي يوفرها النظام؛ التطبيق لا يوزع أي مرمّز.

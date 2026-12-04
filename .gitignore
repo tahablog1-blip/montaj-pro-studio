@@ -1,0 +1,16 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+*.apk
+*.aab
+# Signing material must never be committed.
+*.jks
+*.keystore
+keystore.properties
+
+# CI output
+ci-out/

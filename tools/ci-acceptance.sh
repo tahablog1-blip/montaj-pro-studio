@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Runs the instrumented tests on the booted emulator and gathers the evidence into ci-out/.
+# am instrument is used on purpose: Gradle's connected tests uninstall the app between runs,
+# which would make the "reopen after closing" test meaningless.
+set -uo pipefail
+package=com.montajpro.studio
+out=ci-out
+mkdir -p "$out"
+
+adb wait-for-device
+adb install -r -g app/build/outputs/apk/debug/app-debug.apk || exit 1
+adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
+# The product is Arabic first, so it is tested in Arabic (right to left).
+adb shell cmd locale set-app-locales "$package" --locales ar
+
+adb logcat -c
+adb logcat -v time > "$out/logcat.txt" &
+logcat_pid=$!
+
+failed=0
+run() {
+  adb shell am force-stop "$package"
+  adb shell am instrument -w -e class "$package.$1" "$package.test/androidx.test.runner.AndroidJUnitRunner" 2>&1 |
+    tee "$out/$1.txt"
+  if ! grep -q '^OK (' "$out/$1.txt"; then
+    echo "::error::$1 failed"
+    failed=1
+  fi
+}
+
+run EditingScenarioTest
+run ReopenTest
+run GestureTest
+
+adb exec-out run-as "$package" tar -c -C files screenshots > "$out/screenshots.tar" &&
+  tar -xf "$out/screenshots.tar" -C "$out"
+rm -f "$out/screenshots.tar"
+adb pull /sdcard/Movies/MontajPro "$out/exported" || true
+adb shell getprop ro.build.version.sdk > "$out/device-api.txt"
+
+kill "$logcat_pid" 2>/dev/null
+grep -E 'Acceptance|AndroidRuntime|FATAL|MontajExport|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
+  > "$out/logcat-highlights.txt" || true
+# The full log is large and mostly the system's own noise.
+tail -n 20000 "$out/logcat.txt" > "$out/logcat-tail.txt"
+rm -f "$out/logcat.txt"
+
+exit "$failed"
