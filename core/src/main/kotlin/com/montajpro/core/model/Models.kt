@@ -97,7 +97,13 @@ data class Clip(
     val motion: MotionSpec = MotionSpec(),
     /** How a main-track clip takes over from the one before it. */
     val transition: TransitionSpec = TransitionSpec(),
+    /** Fixed position, size, turn and opacity of a main-track clip; absent entries are at rest. */
+    val transform: Map<TransformValue, Int> = emptyMap(),
+    /** A value with keyframes follows them and ignores [transform]. */
+    val transformKeys: Map<TransformValue, List<Keyframe>> = emptyMap(),
 ) {
+    fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
+
     val durationUs: Long get() = sourceOutUs - sourceInUs
     val endUs: Long get() = startUs + durationUs
 

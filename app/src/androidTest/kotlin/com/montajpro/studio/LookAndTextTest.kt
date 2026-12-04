@@ -5,13 +5,16 @@ import android.graphics.Color
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -25,8 +28,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.montajpro.core.model.ColorAdjustment
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.EdgeMotion
+import com.montajpro.core.model.EffectValue
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.VisualEffect
 import com.montajpro.studio.support.DeviceSetup
@@ -44,6 +49,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val CAPTION = "أهلاً وسهلاً"
+private const val PRESET = "اختبار"
 private val FONT_NAMES = listOf("Cairo", "Tajawal", "Amiri", "Reem Kufi", "Lalezar")
 private val FONT_IDS = listOf("cairo", "tajawal", "amiri", "reemkufi", "lalezar")
 
@@ -66,8 +72,8 @@ private fun Bitmap.count(from: Float, to: Float, matches: (Int) -> Boolean): Int
 }
 
 /**
- * Filters, effects, colour, movement, a transition and a fully styled caption, chosen on the real
- * app and then looked for in the exported file.
+ * Filters, effects and their keyframes, colour, movement, a transition and a fully styled caption,
+ * chosen on the real app and then looked for in the exported file.
  */
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 29)
@@ -88,6 +94,7 @@ class LookAndTextTest {
     fun looksMotionAndText() {
         step("20-start") { createProject() }
         step("21-filter-and-effect") { filterAndEffect() }
+        step("21b-effect-keyframes-and-preset") { effectKeyframesAndPreset() }
         step("22-adjust-colour") { adjustColour() }
         step("23-clip-motion") { clipMotion() }
         step("24-transition") { transition() }
@@ -154,6 +161,56 @@ class LookAndTextTest {
         }
     }
 
+    private fun setSlider(tag: String, to: Float) {
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress) and hasAnyAncestor(hasTestTag(tag)))
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(to) }
+        compose.waitForIdle()
+    }
+
+    private fun seekInClip(ms: Int) {
+        compose.onNodeWithTag("clip-scrubber")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(ms.toFloat()) }
+        compose.waitForIdle()
+    }
+
+    private fun cornerToMiddle(): Float =
+        brightness(app.previewPixel(0.07f, 0.07f)).toFloat() / brightness(app.previewPixel(0.5f, 0.3f)).coerceAtLeast(1)
+
+    private fun near(timeUs: Long, ms: Int): Boolean = abs(timeUs - ms * 1_000L) < 60_000
+
+    /** The vignette is full until 1.6 s into the clip and gone by 2.4 s. */
+    private fun effectKeyframesAndPreset() {
+        app.click("effect-settings")
+        app.awaitTag("effect-settings-list")
+        setSlider("slider-STRENGTH", 100f)
+        setSlider("slider-OPACITY", 90f)
+        seekInClip(1_600)
+        scrollAndClick("key-STRENGTH")
+        app.await("a keyframe at the playhead") { app.isSelected("key-STRENGTH") }
+        seekInClip(2_400)
+        setSlider("slider-STRENGTH", 1f)
+        app.awaitSaved(projectId, "the keyframes") { project ->
+            val effect = project.mainTrack.clips[0].effects.single()
+            val keys = effect.keys[EffectValue.STRENGTH].orEmpty()
+            effect.opacityPercent == 90 && keys.map { it.value } == listOf(100, 1) &&
+                near(keys[0].timeUs, 1_600) && near(keys[1].timeUs, 2_400)
+        }
+        app.await("the preview to lose the vignette at the second keyframe", 60_000) { cornerToMiddle() > 0.85f }
+        scrollAndClick("key-previous")
+        app.await("the vignette back at the first keyframe", 60_000) { cornerToMiddle() < 0.75f }
+        app.screenshot("panel-effect-settings")
+
+        scrollAndClick("preset-save")
+        compose.onNode(hasSetTextAction()).performTextInput(PRESET)
+        compose.onNodeWithText(compose.activity.getString(R.string.common_save)).performClick()
+        app.await("the preset to be listed") { app.exists("preset-$PRESET") }
+        app.screenshot("panel-presets")
+        scrollAndClick("effect-settings-back")
+        app.awaitTag("effect-grid")
+    }
+
     private fun adjustColour() {
         scrollAndClick("look-tab-COLOR")
         val brightnessSlider = compose.activity.getString(R.string.adjust_brightness)
@@ -178,6 +235,19 @@ class LookAndTextTest {
         app.await("the movement to be marked") { app.isSelected("motion-enter-FADE") }
         app.screenshot("panel-motion")
         app.awaitSaved(projectId, "the movement") { it.mainTrack.clips[2].motion.enter == EdgeMotion.FADE }
+
+        // By hand: the picture rests until 1.5 s into the clip, then leaves to the right.
+        scrollAndClick("motion-manual")
+        seekInClip(1_500)
+        scrollAndClick("key-tf-X")
+        app.await("a keyframe at the playhead") { app.isSelected("key-tf-X") }
+        seekInClip(2_900)
+        setSlider("slider-tf-X", 100f)
+        app.awaitSaved(projectId, "the position keyframes") { project ->
+            val keys = project.mainTrack.clips[2].transformKeys[TransformValue.X].orEmpty()
+            keys.map { it.value } == listOf(0, 100) && near(keys[0].timeUs, 1_500) && near(keys[1].timeUs, 2_900)
+        }
+        app.screenshot("panel-transform")
         app.click("panel-close")
     }
 
@@ -314,6 +384,14 @@ class LookAndTextTest {
         assertTrue("No blue background behind the caption: $blue", blue > 100)
         assertEquals("Caption drawn in the wrong place", 0, first.count(0.1f, 0.45f, ::isYellow))
 
+        // The effect's keyframes have taken the vignette away by now.
+        val later = frame(2.6)
+        assertTrue(
+            "Vignette not animated: middle ${brightness(later.at(0.5f, 0.3f))}, " +
+                "corner ${brightness(later.at(0.05f, 0.05f))}",
+            brightness(later.at(0.05f, 0.05f)) > brightness(later.at(0.5f, 0.3f)) * 0.85,
+        )
+
         // The change between the first two clips passes through black.
         val cut = frame(3.0).at(0.5f, 0.3f)
         assertTrue("No dip to black at the cut: ${Integer.toHexString(cut)}", brightness(cut) < 45)
@@ -329,5 +407,9 @@ class LookAndTextTest {
         assertTrue("No fade at the start of the third clip: ${Integer.toHexString(fading)}", Color.blue(fading) < 170)
         val settled = frame(7.5).at(0.5f, 0.3f)
         assertTrue("Third clip altered after its fade: ${Integer.toHexString(settled)}", settled.isBlue())
+
+        // Its position keyframes then carry it off the frame.
+        val gone = frame(8.8).at(0.5f, 0.3f)
+        assertTrue("The third clip did not move: ${Integer.toHexString(gone)}", brightness(gone) < 45)
     }
 }

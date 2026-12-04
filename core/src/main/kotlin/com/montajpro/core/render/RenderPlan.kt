@@ -4,12 +4,14 @@ import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ColorSpec
+import com.montajpro.core.model.Keyframe
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
 import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.US_PER_MS
 
@@ -42,6 +44,8 @@ data class VideoSegment(
     val motion: MotionSpec = MotionSpec(),
     /** Ignored on the first segment, which has nothing before it. */
     val transition: TransitionSpec = TransitionSpec(),
+    val transform: Map<TransformValue, Int> = emptyMap(),
+    val transformKeys: Map<TransformValue, List<Keyframe>> = emptyMap(),
 ) {
     val durationUs: Long get() = outUs - inUs
 }
@@ -91,11 +95,13 @@ object RenderPlanner {
                 rotationDegrees = clip.rotationDegrees,
                 mirrored = clip.mirrored,
                 startUs = clip.startUs,
-                // One of each kind, always applied in the same order.
-                effects = clip.effects.associateBy { it.type }.values.sortedBy { it.type },
+                // One of each kind, applied in the order the user keeps them.
+                effects = clip.effects.distinctBy { it.type },
                 color = clip.color,
                 motion = clip.motion,
                 transition = clip.transition,
+                transform = clip.transform,
+                transformKeys = clip.transformKeys,
             )
         }
 

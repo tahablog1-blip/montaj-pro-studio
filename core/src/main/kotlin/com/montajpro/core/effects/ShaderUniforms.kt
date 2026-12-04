@@ -1,7 +1,11 @@
 package com.montajpro.core.effects
 
+import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.motion.Pose
+import com.montajpro.core.render.EffectState
 import com.montajpro.core.render.TransitionMoment
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * The values each shader in [Shaders] is given, keyed by the name used in the GLSL. The video
@@ -9,18 +13,38 @@ import com.montajpro.core.render.TransitionMoment
  */
 object ShaderUniforms {
 
-    fun effect(
-        pass: EffectPass,
-        width: Int,
-        height: Int,
-        seconds: Float,
-        intensity: Float,
-    ): Map<String, FloatArray> = mapOf(
-        "uResolution" to size(width, height),
-        "uTime" to one(seconds),
-        "uIntensity" to one(intensity),
-        "uDirection" to floatArrayOf(pass.directionX, pass.directionY),
+    fun effect(state: EffectState, width: Int, height: Int): Map<String, FloatArray> {
+        // Clockwise on screen; textures count upwards, so the vertical part is turned over.
+        val angle = Math.toRadians(state.angleDegrees.toDouble())
+        val color = state.colorArgb
+        return mapOf(
+            "uResolution" to size(width, height),
+            "uTime" to one(state.seconds),
+            "uIntensity" to one(state.strength),
+            "uScale" to one(state.scale),
+            "uOpacity" to one(state.opacity),
+            "uColor" to floatArrayOf(channel(color, 16), channel(color, 8), channel(color, 0)),
+            "uColored" to one(if (color ushr 24 == 0L) 0f else 1f),
+            "uDir" to floatArrayOf(cos(angle).toFloat(), -sin(angle).toFloat()),
+        )
+    }
+
+    /** An effect with its fixed settings, [seconds] into its animation. */
+    fun effect(effect: ClipEffect, width: Int, height: Int, seconds: Float): Map<String, FloatArray> = effect(
+        EffectState(
+            type = effect.type,
+            strength = effect.intensity / 100f,
+            opacity = effect.opacityPercent / 100f,
+            scale = effect.scalePercent / 100f,
+            colorArgb = effect.colorArgb,
+            angleDegrees = effect.angleDegrees.toFloat(),
+            seconds = seconds * effect.speedPercent / 100f,
+        ),
+        width,
+        height,
     )
+
+    private fun channel(argb: Long, shift: Int): Float = ((argb shr shift) and 0xFF) / 255f
 
     fun color(colors: ColorUniforms, width: Int, height: Int): Map<String, FloatArray> = mapOf(
         "uResolution" to size(width, height),

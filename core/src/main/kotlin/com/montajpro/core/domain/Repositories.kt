@@ -2,6 +2,7 @@ package com.montajpro.core.domain
 
 import com.montajpro.core.export.ExportSettings
 import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.model.EffectPreset
 import com.montajpro.core.model.Project
 import kotlinx.coroutines.flow.Flow
 
@@ -47,6 +48,13 @@ data class AppSettings(
     val rippleEdit: Boolean = false,
     val snapping: Boolean = true,
 )
+
+/** Stacks of effects the user saved by name, newest last. */
+interface PresetRepository {
+    val presets: Flow<List<EffectPreset>>
+
+    suspend fun update(transform: (List<EffectPreset>) -> List<EffectPreset>)
+}
 
 interface SettingsRepository {
     val settings: Flow<AppSettings>

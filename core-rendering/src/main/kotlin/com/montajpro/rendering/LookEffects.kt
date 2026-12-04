@@ -18,41 +18,47 @@ import com.montajpro.core.effects.Shaders
 import com.montajpro.core.render.StageTimeline
 import com.montajpro.core.render.VideoSegment
 
-/** The values for a frame at [Long] µs of the film, or null to leave that frame untouched. */
-private typealias FrameUniforms = (timeUs: Long, width: Int, height: Int) -> Map<String, FloatArray>?
+/** One frame's work: a fragment shader and the values it is given. */
+private class FrameDraw(val fragment: String, val uniforms: Map<String, FloatArray>)
+
+/** What to draw for a frame at [Long] µs of the film, or null to leave that frame untouched. */
+private typealias FrameChoice = (timeUs: Long, width: Int, height: Int) -> FrameDraw?
 
 /**
  * The passes that give the film its look, in the order they are applied: colour, effects, the
  * movement of the picture, then the changes between clips. Only what the film uses is added.
+ *
+ * There is one effect pass for each place in the longest stack, and each frame it runs whichever
+ * effect the clip on screen has in that place, so clips can stack effects in their own order.
  */
 internal fun lookEffects(video: List<VideoSegment>): List<Effect> {
     val stage = StageTimeline(video)
+    fun single(fragment: String, uniforms: (Long, Int, Int) -> Map<String, FloatArray>?): Effect =
+        ShaderPassEffect(listOf(fragment)) { timeUs, width, height ->
+            uniforms(timeUs, width, height)?.let { FrameDraw(fragment, it) }
+        }
     return buildList {
         if (stage.hasColor) {
             add(
-                ShaderPassEffect(Shaders.color) { timeUs, width, height ->
+                single(Shaders.color) { timeUs, width, height ->
                     val colors = stage.color(timeUs)
                     if (colors == ColorUniforms.NEUTRAL) null else ShaderUniforms.color(colors, width, height)
                 },
             )
         }
-        stage.usedEffects.forEach { effect ->
-            Shaders.passes(effect).forEach { pass ->
-                add(
-                    ShaderPassEffect(pass.fragment) { timeUs, width, height ->
-                        val intensity = stage.intensity(effect, timeUs)
-                        if (intensity <= 0f) {
-                            null
-                        } else {
-                            ShaderUniforms.effect(pass, width, height, stage.localSeconds(timeUs), intensity)
-                        }
-                    },
-                )
-            }
+        for (slot in 0 until stage.effectSlots) {
+            val fragments = stage.effectsInSlot(slot).associateWith(Shaders::effect)
+            add(
+                ShaderPassEffect(fragments.values.toList()) { timeUs, width, height ->
+                    stage.effect(slot, timeUs)?.let {
+                        FrameDraw(fragments.getValue(it.type), ShaderUniforms.effect(it, width, height))
+                    }
+                },
+            )
         }
         if (stage.hasMotion) {
             add(
-                ShaderPassEffect(Shaders.motion) { timeUs, width, height ->
+                single(Shaders.motion) { timeUs, width, height ->
                     val pose = stage.pose(timeUs)
                     if (pose.isRest) null else ShaderUniforms.motion(pose, width, height)
                 },
@@ -60,7 +66,7 @@ internal fun lookEffects(video: List<VideoSegment>): List<Effect> {
         }
         if (stage.hasTransitions) {
             add(
-                ShaderPassEffect(Shaders.transition) { timeUs, width, height ->
+                single(Shaders.transition) { timeUs, width, height ->
                     stage.transition(timeUs)?.let {
                         ShaderUniforms.transition(it, width, height, stage.localSeconds(timeUs))
                     }
@@ -70,16 +76,17 @@ internal fun lookEffects(video: List<VideoSegment>): List<Effect> {
     }
 }
 
-/** One draw of one fragment shader over the whole frame. */
-private class ShaderPassEffect(private val fragment: String, private val uniforms: FrameUniforms) : GlEffect {
+/** One draw over the whole frame, by one of [fragments]. */
+private class ShaderPassEffect(private val fragments: List<String>, private val choose: FrameChoice) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-        ShaderPassProgram(fragment, uniforms)
+        ShaderPassProgram(fragments, choose)
 }
 
-private class ShaderPassProgram(fragment: String, private val uniforms: FrameUniforms) :
+private class ShaderPassProgram(fragments: List<String>, private val choose: FrameChoice) :
     BaseGlShaderProgram(/* useHighPrecisionColorComponents = */ false, /* texturePoolCapacity = */ 1) {
 
-    private val effect = fullFrameProgram(fragment)
+    // All compiled up front, so that no frame waits for a compiler in the middle of playback.
+    private val programs = fragments.associateWith(::fullFrameProgram)
     private val copy = fullFrameProgram(Shaders.COPY)
     private var width = 1
     private var height = 1
@@ -92,8 +99,12 @@ private class ShaderPassProgram(fragment: String, private val uniforms: FrameUni
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
         try {
-            val values = uniforms(presentationTimeUs, width, height)
-            draw(if (values == null) copy else effect, inputTexId, values.orEmpty())
+            val chosen = choose(presentationTimeUs, width, height)
+            if (chosen == null) {
+                draw(copy, inputTexId, emptyMap())
+            } else {
+                draw(programs.getValue(chosen.fragment), inputTexId, chosen.uniforms)
+            }
         } catch (e: GlUtil.GlException) {
             throw VideoFrameProcessingException(e, presentationTimeUs)
         }
@@ -102,7 +113,7 @@ private class ShaderPassProgram(fragment: String, private val uniforms: FrameUni
     override fun release() {
         super.release()
         try {
-            effect.delete()
+            programs.values.forEach { it.delete() }
             copy.delete()
         } catch (e: GlUtil.GlException) {
             throw VideoFrameProcessingException(e)

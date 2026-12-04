@@ -230,10 +230,11 @@ class StageTimelineTest {
             val p = e.setEffect(it, it.id(1), VisualEffect.GRAIN, 80).ok()
             e.setColor(p, p.id(2), ColorSpec(ColorFilter.MONO)).ok()
         }
-        assertEquals(listOf(VisualEffect.GRAIN), stage.usedEffects)
-        assertEquals(0f, stage.intensity(VisualEffect.GRAIN, 4 * S - 1), 0f)
-        assertEquals(0.8f, stage.intensity(VisualEffect.GRAIN, 4 * S), 0f)
-        assertEquals(0f, stage.intensity(VisualEffect.GRAIN, 10 * S), 0f)
+        assertEquals(1, stage.effectSlots)
+        assertEquals(setOf(VisualEffect.GRAIN), stage.effectsInSlot(0))
+        assertNull(stage.effect(0, 4 * S - 1))
+        assertEquals(0.8f, stage.effect(0, 4 * S)!!.strength, 0f)
+        assertNull(stage.effect(0, 10 * S))
         assertEquals(1.5f, stage.localSeconds(5 * S + S / 2), 0.001f)
         assertEquals(ColorUniforms.NEUTRAL, stage.color(9 * S))
         assertEquals(0f, stage.color(11 * S).saturation, 0f)
@@ -300,7 +301,7 @@ class LookMathTest {
     }
 
     @Test fun `every effect and transition has a shader of its own`() {
-        val sources = VisualEffect.entries.map { Shaders.passes(it).first().fragment }
+        val sources = VisualEffect.entries.map(Shaders::effect)
         assertEquals(VisualEffect.entries.size, sources.toSet().size)
         val codes = (TransitionKind.entries - TransitionKind.NONE).map(Shaders::transitionCode)
         assertEquals(codes.indices.map { it + 1 }, codes)

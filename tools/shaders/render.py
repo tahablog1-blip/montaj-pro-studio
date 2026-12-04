@@ -98,7 +98,10 @@ function draw(passes) {
     for (const [name, value] of Object.entries(pass.uniforms)) {
       const where = gl.getUniformLocation(p, name);
       if (where === null) continue;
-      if (Array.isArray(value)) gl.uniform2f(where, value[0], value[1]); else gl.uniform1f(where, value);
+      if (!Array.isArray(value)) gl.uniform1f(where, value);
+      else if (value.length === 1) gl.uniform1f(where, value[0]);
+      else if (value.length === 2) gl.uniform2f(where, value[0], value[1]);
+      else gl.uniform3f(where, value[0], value[1], value[2]);
     }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!last) input = buffers[index %% 2].t;
@@ -122,8 +125,11 @@ def main():
     colour_off = dict(uExposure=0, uBrightness=0, uContrast=1, uSaturation=1, uTemperature=0, uTint=0,
                       uHighlights=0, uShadows=0, uSepia=0, uFade=0, uTeal=0)
     sheets = {"effects": [("original", [one(shaders["copy"])])]}
-    for name, passes in shaders["effects"].items():
-        sheets["effects"].append((name, [one(p["fragment"], uDirection=[p["x"], p["y"]]) for p in passes]))
+    for name, effect in shaders["effects"].items():
+        for variant, moments in effect["variants"].items():
+            for moment, uniforms in enumerate(moments):
+                passes = [{"vertex": vertex, "fragment": effect["fragment"], "uniforms": uniforms}]
+                sheets[f"effect|{name}|{variant}|{moment}"] = [(name, passes)]
 
     changes = {
         "exposure+": dict(uExposure=0.6), "brightness+": dict(uBrightness=0.2), "contrast+": dict(uContrast=1.5),
@@ -176,11 +182,43 @@ def main():
             draw.text((x + 4, y + 4), label, fill=(255, 255, 0))
         sheet.save(out / f"{name}.png")
 
-    save("effects", images.pop("effects"), 6)
+    check_effects(images, shaders["effects"], out, save_sheet=save)
     save("colour", images.pop("colour"), 6)
     save("motion", images.pop("motion"), 4)
     save("transitions", [entry for entries in images.values() for entry in entries], 6)
     print("All shaders compiled; sheets are in", out)
+
+
+def differs(first, second):
+    """The fraction of pixels whose channels differ by more than 12 in total."""
+    pairs = zip(first.getdata(), second.getdata())
+    changed = sum(1 for a, b in pairs if abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) > 12)
+    return changed / (first.width * first.height)
+
+
+def check_effects(images, effects, out, save_sheet):
+    """Every effect must change the picture, and every setting it claims must change the effect."""
+    original = images.pop("effects")[0][1]
+
+    def pictures(name, variant):
+        return [images.pop(f"effect|{name}|{variant}|{moment}")[0][1] for moment in range(3)]
+
+    failures, sheet = [], [("original", original)]
+    for name, effect in effects.items():
+        plain = pictures(name, "plain")
+        sheet.append((name, plain[0]))
+        if max(differs(original, picture) for picture in plain) < 0.005:
+            failures.append(f"{name} does not change the picture")
+        for variant in effect["variants"]:
+            if variant == "plain":
+                continue
+            changed = pictures(name, variant)
+            sheet.append((f"{name} {variant}", changed[0]))
+            if max(differs(a, b) for a, b in zip(plain, changed)) < 0.005:
+                failures.append(f"{name}: the {variant} setting changes nothing")
+    save_sheet("effects", sheet, 8)
+    if failures:
+        sys.exit("\n".join(failures))
 
 
 if __name__ == "__main__":

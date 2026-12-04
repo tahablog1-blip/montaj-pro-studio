@@ -66,34 +66,68 @@ varying vec2 vTexSamplingCoord;
 void main() { gl_FragColor = texture2D(uTexSampler, vTexSamplingCoord); }
 """
 
-    private fun shader(body: String, helpers: String = ""): String = HEADER + helpers + body
+    /*
+     * What every effect is given besides the common values. uDir points the way the user chose, in
+     * texture coordinates; uColored is 0 when the effect should keep its own colours.
+     */
+    private const val SETTINGS = """
+uniform float uScale;
+uniform float uOpacity;
+uniform vec3 uColor;
+uniform float uColored;
+uniform vec2 uDir;
+"""
 
-    /** The fragment shaders of an effect, to be run one after the other. */
-    fun passes(effect: VisualEffect): List<EffectPass> = when (effect) {
-        VisualEffect.GAUSSIAN -> listOf(EffectPass(gaussian, 1f, 0f), EffectPass(gaussian, 0f, 1f))
-        else -> listOf(EffectPass(single(effect)))
-    }
+    /** Every effect writes its result in effectMain, which is then laid over the input at uOpacity. */
+    private const val OVERLAY = """
+void main() {
+  effectMain();
+  vec3 original = texture2D(uTexSampler, vTexSamplingCoord).rgb;
+  gl_FragColor = vec4(mix(original, gl_FragColor.rgb, uOpacity), 1.0);
+}
+"""
 
-    private fun single(effect: VisualEffect): String = when (effect) {
+    private fun shader(body: String, helpers: String = ""): String = HEADER + SETTINGS + helpers + body + OVERLAY
+
+    /** The fragment shader of an effect. */
+    fun effect(effect: VisualEffect): String = when (effect) {
         VisualEffect.BLUR -> shader(
             """
-void main() {
+void effectMain() {
   gl_FragColor = vec4(disk(vTexSamplingCoord, 0.045 * uIntensity), 1.0);
 }
 """,
             DISK_BLUR,
         )
 
-        VisualEffect.GAUSSIAN -> gaussian
+        // Samples spread on a spiral and weighted by a bell curve.
+        VisualEffect.GAUSSIAN -> shader(
+            """
+void effectMain() {
+  vec2 uv = vTexSamplingCoord;
+  vec2 unit = shortSide() * 0.06 * uIntensity;
+  vec3 sum = pick(uv);
+  float total = 1.0;
+  for (int i = 1; i < 72; i++) {
+    float r = sqrt(float(i) / 72.0);
+    float a = float(i) * 2.399963;
+    float weight = exp(-3.0 * r * r);
+    sum += pick(uv + vec2(cos(a), sin(a)) * r * unit) * weight;
+    total += weight;
+  }
+  gl_FragColor = vec4(sum / total, 1.0);
+}
+""",
+        )
 
         VisualEffect.MOTION_BLUR -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
-  float span = 0.16 * uIntensity;
+  vec2 span = uDir * shortSide() * 0.16 * uIntensity;
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 32; i++) {
-    sum += pick(uv + vec2((float(i) / 31.0 - 0.5) * span, 0.0));
+    sum += pick(uv + (float(i) / 31.0 - 0.5) * span);
   }
   gl_FragColor = vec4(sum / 32.0, 1.0);
 }
@@ -102,9 +136,9 @@ void main() {
 
         VisualEffect.SHARPEN -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
-  vec2 texel = shortSide() / 540.0 * 1.5;
+  vec2 texel = shortSide() / 540.0 * 1.5 * uScale;
   vec3 c = pick(uv);
   vec3 around = pick(uv + vec2(texel.x, 0.0)) + pick(uv - vec2(texel.x, 0.0))
               + pick(uv + vec2(0.0, texel.y)) + pick(uv - vec2(0.0, texel.y));
@@ -116,7 +150,7 @@ void main() {
 
         VisualEffect.PIXELATE -> shader(
             """
-void main() {
+void effectMain() {
   float cell = max(1.0, min(uResolution.x, uResolution.y) * 0.06 * uIntensity);
   vec2 position = vTexSamplingCoord * uResolution;
   vec2 centre = (floor((position - uResolution * 0.5) / cell) + 0.5) * cell + uResolution * 0.5;
@@ -127,17 +161,17 @@ void main() {
 
         VisualEffect.GLOW -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
-  vec2 unit = shortSide() * 0.06;
+  vec2 unit = shortSide() * 0.06 * uScale;
   vec3 halo = vec3(0.0);
-  for (int i = 0; i < 40; i++) {
-    float f = (float(i) + 0.5) / 40.0;
+  for (int i = 0; i < 64; i++) {
+    float f = (float(i) + 0.5) / 64.0;
     float a = float(i) * 2.399963;
     vec3 s = pick(uv + vec2(cos(a), sin(a)) * sqrt(f) * unit);
     halo += s * smoothstep(0.35, 0.9, luma(s));
   }
-  halo /= 40.0;
+  halo *= mix(vec3(1.0), uColor, uColored) / 64.0;
   vec3 c = pick(uv);
   vec3 lit = screenBlend(c, halo * 2.4);
   lit = screenBlend(lit, c * smoothstep(0.55, 1.0, luma(c)) * 0.5);
@@ -149,9 +183,9 @@ void main() {
         VisualEffect.NEON -> shader(
             """
 float light(vec2 uv) { return luma(pick(uv)); }
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
-  vec2 s = shortSide() / 540.0 * 2.0;
+  vec2 s = shortSide() / 540.0 * 2.0 * uScale;
   float tl = light(uv + vec2(-s.x, s.y)), tc = light(uv + vec2(0.0, s.y)), tr = light(uv + s);
   float ml = light(uv + vec2(-s.x, 0.0)), mr = light(uv + vec2(s.x, 0.0));
   float bl = light(uv - s), bc = light(uv - vec2(0.0, s.y)), br = light(uv + vec2(s.x, -s.y));
@@ -159,6 +193,7 @@ void main() {
   float gy = tl + 2.0 * tc + tr - bl - 2.0 * bc - br;
   float edge = clamp(length(vec2(gx, gy)) * 1.6, 0.0, 1.0);
   vec3 hue = 0.5 + 0.5 * cos(6.2831853 * (uv.x * 0.6 + uv.y * 0.4 + uTime * 0.15) + vec3(0.0, 2.1, 4.2));
+  hue = mix(hue, uColor, uColored);
   vec3 c = pick(uv);
   vec3 neon = c * 0.22 + hue * edge * 1.4;
   gl_FragColor = vec4(clamp(mix(c, neon, uIntensity), 0.0, 1.0), 1.0);
@@ -172,12 +207,14 @@ float blob(vec2 uv, vec2 centre, float radius) {
   vec2 d = (uv - centre) / shortSide();
   return smoothstep(radius, 0.0, length(d));
 }
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
   float t = uTime;
   vec2 first = vec2(0.05 + 0.15 * sin(t * 0.9), 0.75 + 0.15 * cos(t * 0.7));
   vec2 second = vec2(0.95 + 0.12 * cos(t * 0.6), 0.25 + 0.2 * sin(t * 0.8));
-  vec3 leak = vec3(1.0, 0.45, 0.12) * blob(uv, first, 0.95) + vec3(1.0, 0.18, 0.45) * blob(uv, second, 0.8);
+  vec3 warm = mix(vec3(1.0, 0.45, 0.12), uColor, uColored);
+  vec3 cool = mix(vec3(1.0, 0.18, 0.45), uColor * 0.8, uColored);
+  vec3 leak = warm * blob(uv, first, 0.95 * uScale) + cool * blob(uv, second, 0.8 * uScale);
   gl_FragColor = vec4(screenBlend(pick(uv), leak * uIntensity), 1.0);
 }
 """,
@@ -185,16 +222,17 @@ void main() {
 
         VisualEffect.PARTICLES -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
-  vec2 p = uv / shortSide();
+  vec2 p = uv / shortSide() / uScale;
+  vec2 across = vec2(uDir.y, -uDir.x);
   float t = mod(uTime, 600.0);
   float glow = 0.0;
   for (int layer = 0; layer < 3; layer++) {
     float l = float(layer);
     float density = 6.0 + l * 4.0;
-    // Particles rise: the grid slides upwards.
-    vec2 q = p * density - vec2(sin(t * 0.4 + l) * 0.5, t * (0.5 + 0.25 * l));
+    // The grid slides the way the particles travel, swaying across it.
+    vec2 q = p * density - across * (sin(t * 0.4 + l) * 0.5) - uDir * (t * (0.5 + 0.25 * l));
     vec2 cell = floor(q);
     vec2 inside = fract(q) - 0.5;
     float seed = hash(cell + l * 17.0);
@@ -205,14 +243,15 @@ void main() {
     glow += step(0.62, seed) * smoothstep(size, 0.0, d) * twinkle;
   }
   vec3 c = pick(uv);
-  gl_FragColor = vec4(screenBlend(c, vec3(1.0, 0.92, 0.7) * glow * 1.4 * uIntensity), 1.0);
+  vec3 tone = mix(vec3(1.0, 0.92, 0.7), uColor, uColored);
+  gl_FragColor = vec4(screenBlend(c, tone * glow * 1.4 * uIntensity), 1.0);
 }
 """,
         )
 
         VisualEffect.COLOR_SHIFT -> shader(
             """
-void main() {
+void effectMain() {
   vec3 c = pick(vTexSamplingCoord);
   float angle = uTime * 2.2 + 1.6;
   float cosA = cos(angle);
@@ -226,9 +265,9 @@ void main() {
 
         VisualEffect.RGB_SPLIT -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
-  vec2 offset = vec2(0.03 * uIntensity, 0.008 * uIntensity);
+  vec2 offset = uDir * 0.031 * uIntensity;
   gl_FragColor = vec4(pick(uv + offset).r, pick(uv).g, pick(uv - offset).b, 1.0);
 }
 """,
@@ -236,7 +275,7 @@ void main() {
 
         VisualEffect.CHROMATIC -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
   vec2 away = uv - 0.5;
   vec2 offset = away * dot(away, away) * 0.22 * uIntensity + away * 0.012 * uIntensity;
@@ -247,16 +286,16 @@ void main() {
 
         VisualEffect.GLITCH -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
   float tick = floor(mod(uTime, 60.0) * 12.0);
-  float band = floor(uv.y * 18.0 + hash(vec2(tick, 1.0)) * 7.0);
+  float band = floor(uv.y * 18.0 / uScale + hash(vec2(tick, 1.0)) * 7.0);
   float chosen = step(1.0 - 0.45 * uIntensity, hash(vec2(band, tick)));
   float shift = (hash(vec2(band + 5.0, tick)) - 0.5) * 0.22 * uIntensity * chosen;
   vec2 moved = vec2(fract(uv.x + shift), uv.y);
   float split = (0.006 + 0.02 * chosen) * uIntensity;
   vec3 c = vec3(pick(moved + vec2(split, 0.0)).r, pick(moved).g, pick(moved - vec2(split, 0.0)).b);
-  float line = step(0.985, hash(vec2(floor(uv.y * 240.0), tick)));
+  float line = step(0.985, hash(vec2(floor(uv.y * 240.0 / uScale), tick)));
   c = mix(c, vec3(1.0) - c, line * uIntensity);
   gl_FragColor = vec4(c, 1.0);
 }
@@ -265,11 +304,11 @@ void main() {
 
         VisualEffect.DISTORTION -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
   float t = mod(uTime, 62.8318);
-  uv.x += sin(uv.y * 22.0 + t * 5.0) * 0.025 * uIntensity;
-  uv.y += sin(uv.x * 19.0 + t * 4.0) * 0.014 * uIntensity;
+  uv.x += sin(uv.y * 22.0 / uScale + t * 5.0) * 0.025 * uIntensity;
+  uv.y += sin(uv.x * 19.0 / uScale + t * 4.0) * 0.014 * uIntensity;
   gl_FragColor = vec4(pick(uv), 1.0);
 }
 """,
@@ -277,7 +316,7 @@ void main() {
 
         VisualEffect.SHAKE -> shader(
             """
-void main() {
+void effectMain() {
   float t = mod(uTime, 62.8318);
   vec2 offset = vec2(sin(t * 47.0) + 0.5 * sin(t * 83.0), cos(t * 53.0) + 0.5 * sin(t * 71.0));
   float zoom = 1.0 + 0.09 * uIntensity;
@@ -289,7 +328,7 @@ void main() {
 
         VisualEffect.ZOOM_PULSE -> shader(
             """
-void main() {
+void effectMain() {
   float beat = pow(abs(sin(mod(uTime, 100.0) * 4.1)), 6.0);
   float zoom = 1.0 + (0.04 + 0.22 * beat) * uIntensity;
   gl_FragColor = vec4(pick((vTexSamplingCoord - 0.5) / zoom + 0.5), 1.0);
@@ -299,19 +338,19 @@ void main() {
 
         VisualEffect.VHS -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
   float t = mod(uTime, 60.0);
   float tracking = smoothstep(0.06, 0.0, abs(uv.y - fract(1.0 - t * 0.23)));
-  uv.x += (sin(uv.y * 90.0 + t * 9.0) * 0.0025 + tracking * (hash(vec2(floor(uv.y * 300.0), t)) - 0.5) * 0.05)
+  uv.x += (sin(uv.y * 90.0 / uScale + t * 9.0) * 0.0025 + tracking * (hash(vec2(floor(uv.y * 300.0), t)) - 0.5) * 0.05)
           * uIntensity;
   float bleed = 0.012 * uIntensity;
   vec3 c = vec3(pick(uv + vec2(bleed, 0.0)).r, pick(uv).g, pick(uv - vec2(bleed * 0.6, 0.0)).b);
   c = mix(c, vec3(luma(c)), 0.25 * uIntensity);
   c = c * (1.0 - 0.12 * uIntensity) + 0.07 * uIntensity;
-  float scan = 0.5 + 0.5 * sin(uv.y * 270.0 * 6.2831853 / 2.0);
+  float scan = 0.5 + 0.5 * sin(uv.y * 270.0 / uScale * 6.2831853 / 2.0);
   c *= 1.0 - 0.22 * uIntensity * scan;
-  vec2 cell = floor(vTexSamplingCoord / (shortSide() / 360.0));
+  vec2 cell = floor(vTexSamplingCoord / (shortSide() / 360.0 * uScale));
   c += (hash(cell + floor(t * 30.0)) - 0.5) * 0.18 * uIntensity;
   c += tracking * 0.18 * uIntensity;
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
@@ -321,9 +360,9 @@ void main() {
 
         VisualEffect.NOISE -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
-  vec2 cell = floor(uv / (shortSide() / 270.0));
+  vec2 cell = floor(uv / (shortSide() / 270.0 * uScale));
   float frame = floor(mod(uTime, 60.0) * 24.0);
   vec3 n = vec3(hash(cell + frame), hash(cell + frame + 19.0), hash(cell + frame + 37.0)) - 0.5;
   gl_FragColor = vec4(clamp(pick(uv) + n * 0.7 * uIntensity, 0.0, 1.0), 1.0);
@@ -333,9 +372,9 @@ void main() {
 
         VisualEffect.GRAIN -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
-  vec2 cell = floor(uv / (shortSide() / 540.0));
+  vec2 cell = floor(uv / (shortSide() / 540.0 * uScale));
   float n = hash(cell + floor(mod(uTime, 60.0) * 24.0) * 1.7) - 0.5;
   vec3 c = pick(uv);
   float midtones = 1.0 - abs(luma(c) - 0.5) * 1.2;
@@ -346,11 +385,12 @@ void main() {
 
         VisualEffect.RETRO -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
   float t = floor(mod(uTime, 60.0) * 18.0);
   vec3 c = pick(uv);
-  vec3 old = vec3(luma(c)) * vec3(1.12, 0.96, 0.72) + vec3(0.06, 0.03, 0.0);
+  vec3 tone = mix(vec3(1.12, 0.96, 0.72), uColor * 1.15, uColored);
+  vec3 old = vec3(luma(c)) * tone + vec3(0.06, 0.03, 0.0);
   old = mix(old, floor(old * 9.0 + 0.5) / 9.0, 0.35);
   float column = floor(uv.x * 220.0);
   float scratch = step(0.992, hash(vec2(column, t))) * step(0.3, hash(vec2(floor(uv.y * 6.0), t + column)));
@@ -365,31 +405,15 @@ void main() {
 
         VisualEffect.VIGNETTE -> shader(
             """
-void main() {
+void effectMain() {
   vec2 uv = vTexSamplingCoord;
   float edge = length((uv - 0.5) * 2.0) / 1.41421;
-  vec3 c = pick(uv) * (1.0 - smoothstep(0.35, 0.95, edge) * uIntensity);
-  gl_FragColor = vec4(c, 1.0);
+  float shade = smoothstep(0.35 * uScale, 0.95 * uScale, edge) * uIntensity;
+  gl_FragColor = vec4(mix(pick(uv), uColor * uColored, shade), 1.0);
 }
 """,
         )
     }
-
-    private val gaussian: String = HEADER + """
-uniform vec2 uDirection;
-void main() {
-  vec2 spread = uDirection * shortSide() * 0.0042 * uIntensity;
-  vec3 sum = vec3(0.0);
-  float total = 0.0;
-  for (int i = -12; i <= 12; i++) {
-    float x = float(i);
-    float weight = exp(-x * x / 50.0);
-    sum += pick(vTexSamplingCoord + spread * x) * weight;
-    total += weight;
-  }
-  gl_FragColor = vec4(sum / total, 1.0);
-}
-"""
 
     /** Colour grading; its uniforms are the fields of [ColorUniforms]. */
     val color: String = HEADER + """
@@ -522,6 +546,3 @@ void main() {
         TransitionKind.CIRCLE -> 9
     }
 }
-
-/** One draw of an effect; [directionX] and [directionY] feed the uDirection uniform where used. */
-data class EffectPass(val fragment: String, val directionX: Float = 0f, val directionY: Float = 0f)

@@ -1,4 +1,4 @@
-package com.montajpro.feature.text
+package com.montajpro.ui
 
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.background
@@ -34,10 +34,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.montajpro.ui.MpColors
-import com.montajpro.ui.MpDimens
-import com.montajpro.ui.MpLabeledSlider
-import com.montajpro.ui.R
 
 private val Presets = listOf<Long>(
     0xFFFFFFFF, 0xFF000000, 0xFFA78BFA, 0xFF7C3AED, 0xFF3AA8FF, 0xFF1D4ED8, 0xFF3DD9A0,
@@ -50,10 +46,11 @@ private val Hues = List(7) { Color(AndroidColor.HSVToColor(floatArrayOf(it * 60f
  * Ready colours in a row, and any other colour by hue, saturation and lightness.
  *
  * @param current the ARGB colour in use; fully transparent means none.
+ * @param noneName what "none" is called for the screen reader.
  * @param onChoose a complete choice. [onDrag] reports a slider while it moves.
  */
 @Composable
-internal fun ColorChoice(
+fun MpColorChoice(
     tag: String,
     label: String,
     current: Long,
@@ -61,6 +58,7 @@ internal fun ColorChoice(
     onChoose: (Long) -> Unit,
     onDrag: (Long) -> Unit,
     onDragEnd: () -> Unit,
+    noneName: String = stringResource(R.string.text_none),
 ) {
     var custom by rememberSaveable(tag) { mutableStateOf(false) }
     Text(label, style = MaterialTheme.typography.labelMedium)
@@ -75,9 +73,8 @@ internal fun ColorChoice(
             Box(Modifier.size(32.dp).clip(CircleShape).background(Brush.sweepGradient(Hues)))
         }
         if (allowNone) {
-            val none = stringResource(R.string.text_none)
             val selected = current ushr 24 == 0L
-            Swatch("color-$tag-none", "$label $none", selected, { onChoose(0) }) {
+            Swatch("color-$tag-none", "$label $noneName", selected, { onChoose(0) }) {
                 Dot(MpColors.SurfaceHigh, selected) { Text("—", color = MpColors.Muted) }
             }
         }

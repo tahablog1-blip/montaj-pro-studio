@@ -649,12 +649,16 @@ private fun Look(state: EditorUiState, clip: Clip, project: Project, viewModel: 
     val frame by produceState<Bitmap?>(null, media.uri, atUs) {
         value = viewModel.thumbnails.load(media.uri, isImage, atUs, EFFECT_THUMB_PX)
     }
+    val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+    val presets by viewModel.presets.collectAsStateWithLifecycle()
     LookPanel(
         tab = state.lookTab,
         clip = clip,
         isFirstClip = project.mainTrack.clips.firstOrNull()?.id == clip.id,
         frame = frame,
         thumbnailer = viewModel.effectThumbnails,
+        playheadUs = position,
+        presets = presets,
         actions = viewModel.lookActions,
         onTab = viewModel::setLookTab,
         onClose = viewModel::closePanel,

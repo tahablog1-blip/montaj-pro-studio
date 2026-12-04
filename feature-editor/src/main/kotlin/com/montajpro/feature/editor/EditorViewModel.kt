@@ -10,6 +10,7 @@ import com.montajpro.audio.WaveformExtractor
 import com.montajpro.core.codec.ProjectFormatException
 import com.montajpro.core.domain.AddMedia
 import com.montajpro.core.domain.AppSettings
+import com.montajpro.core.domain.PresetRepository
 import com.montajpro.core.domain.ProjectRepository
 import com.montajpro.core.domain.SettingsRepository
 import com.montajpro.core.domain.SubtitleExchange
@@ -23,10 +24,13 @@ import com.montajpro.core.export.ExportMath
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
+import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.DEFAULT_EFFECT_INTENSITY
 import com.montajpro.core.model.EdgeMotion
+import com.montajpro.core.model.EffectPreset
+import com.montajpro.core.model.EffectValue
 import com.montajpro.core.model.LoopMotion
 import com.montajpro.core.model.MAIN_TRACK_ID
 import com.montajpro.core.model.MediaKind
@@ -37,6 +41,9 @@ import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.VisualEffect
+import com.montajpro.core.model.portable
+import com.montajpro.core.motion.change
+import com.montajpro.core.motion.sourceTime
 import com.montajpro.core.render.RenderPlanner
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.feature.effects.LookActions
@@ -50,6 +57,8 @@ import com.montajpro.rendering.ShaderThumbnailer
 import com.montajpro.rendering.TextRenderer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
+import java.util.UUID
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -57,10 +66,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -83,6 +94,7 @@ class EditorViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val projects: ProjectRepository,
     private val settingsRepository: SettingsRepository,
+    private val presetRepository: PresetRepository,
     private val editor: TimelineEditor,
     private val addMedia: AddMedia,
     private val subtitles: SubtitleExchange,
@@ -104,6 +116,9 @@ class EditorViewModel @Inject constructor(
     val waveforms: StateFlow<Map<String, ByteArray>> = mutableWaveforms.asStateFlow()
 
     val preview = PreviewController(context, compositions, viewModelScope)
+
+    val presets: StateFlow<List<EffectPreset>> =
+        presetRepository.presets.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val waveformExtractor = WaveformExtractor(context)
     private val requestedWaveforms = mutableSetOf<String>()
@@ -725,7 +740,49 @@ class EditorViewModel @Inject constructor(
         }
 
         override fun dragEffect(effect: VisualEffect, intensity: Int) = onLook("effect-$effect") { project, clip ->
-            editor.setEffect(project, clip.id, effect, intensity)
+            val present = clip.effects.firstOrNull { it.type == effect }
+            if (present == null) {
+                editor.setEffect(project, clip.id, effect, intensity)
+            } else {
+                val changed = present.change(EffectValue.STRENGTH, intensity, playheadIn(clip))
+                editor.updateEffect(project, clip.id, changed)
+            }
+        }
+
+        override fun dragSettings(effect: VisualEffect, change: (ClipEffect, Long) -> ClipEffect) =
+            editEffect(effect, "settings-$effect", change)
+
+        override fun changeSettings(effect: VisualEffect, change: (ClipEffect, Long) -> ClipEffect) =
+            editEffect(effect, null, change)
+
+        override fun moveEffect(effect: VisualEffect, by: Int) =
+            onLook { project, clip -> editor.moveEffect(project, clip.id, effect, by) }
+
+        override fun savePreset(name: String) {
+            val effects = selectedClip()?.effects.orEmpty().map { it.portable() }
+            if (effects.isEmpty() || name.isBlank()) return
+            val preset = EffectPreset(UUID.randomUUID().toString(), name.trim(), effects)
+            // Saving under a name already used replaces what that name held.
+            updatePresets { saved -> saved.filterNot { it.name == preset.name } + preset }
+        }
+
+        override fun applyPreset(preset: EffectPreset) =
+            onLook { project, clip -> editor.replaceEffects(project, clip.id, preset.effects) }
+
+        override fun deletePreset(preset: EffectPreset) =
+            updatePresets { saved -> saved.filterNot { it.id == preset.id } }
+
+        override fun dragTransform(change: (Clip, Long) -> Clip) = onLook("transform") { project, clip ->
+            editor.setTransform(project, clip.id, change(clip, playheadIn(clip)))
+        }
+
+        override fun changeTransform(change: (Clip, Long) -> Clip) = onLook { project, clip ->
+            editor.setTransform(project, clip.id, change(clip, playheadIn(clip)))
+        }
+
+        override fun seekInClip(offsetUs: Long) {
+            val clip = selectedClip() ?: return
+            seekTo(clip.startUs + offsetUs.coerceIn(0, clip.durationUs))
         }
 
         override fun clearEffects() = onLook { project, clip -> editor.clearEffects(project, clip.id) }
@@ -775,6 +832,35 @@ class EditorViewModel @Inject constructor(
         }
 
         override fun gestureEnd() = onGestureEnd()
+    }
+
+    private fun selectedClip(): Clip? {
+        val id = state.value.selectedClipId ?: return null
+        return project?.findClip(id)?.second
+    }
+
+    /** The moment of [clip]'s source that the playhead is on, where its keyframes are placed. */
+    private fun playheadIn(clip: Clip): Long = clip.sourceTime(preview.positionUs.value)
+
+    private fun editEffect(effect: VisualEffect, key: String?, change: (ClipEffect, Long) -> ClipEffect) =
+        onLook(key) { project, clip ->
+            val present = clip.effects.firstOrNull { it.type == effect }
+            if (present == null) {
+                EditResult.Rejected(RejectReason.NOT_FOUND)
+            } else {
+                editor.updateEffect(project, clip.id, change(present, playheadIn(clip)))
+            }
+        }
+
+    private fun updatePresets(change: (List<EffectPreset>) -> List<EffectPreset>) {
+        viewModelScope.launch {
+            try {
+                presetRepository.update(change)
+            } catch (e: IOException) {
+                Log.e(TAG, "Could not write the presets", e)
+                mutableState.update { it.copy(message = EditorMessage.SaveFailed) }
+            }
+        }
     }
 
     /** A change to the selected clip; a [key] makes a slider movement a single undo step. */

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.montajpro.core.domain.AddMedia
 import com.montajpro.core.domain.CreateProjectWithMedia
+import com.montajpro.core.domain.PresetRepository
 import com.montajpro.core.domain.ProjectRepository
 import com.montajpro.core.domain.SettingsRepository
 import com.montajpro.core.domain.SubtitleExchange
@@ -34,6 +35,11 @@ object DataModule {
     @Singleton
     fun settingsRepository(@ApplicationContext context: Context): SettingsRepository =
         DataStoreSettingsRepository(context)
+
+    @Provides
+    @Singleton
+    fun presetRepository(@ApplicationContext context: Context): PresetRepository =
+        DataStorePresetRepository(context)
 
     @Provides
     @Singleton

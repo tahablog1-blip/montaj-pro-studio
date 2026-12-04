@@ -6,7 +6,9 @@ import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.DEFAULT_IMAGE_US
 import com.montajpro.core.model.DEFAULT_TEXT_US
+import com.montajpro.core.model.EFFECT_SPEED_RANGE
 import com.montajpro.core.model.EdgeMotion
+import com.montajpro.core.model.EffectValue
 import com.montajpro.core.model.MAIN_TRACK_ID
 import com.montajpro.core.model.MAX_MOTION_US
 import com.montajpro.core.model.MAX_STILL_US
@@ -24,6 +26,9 @@ import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.VisualEffect
+import com.montajpro.core.motion.Keyframes
+import com.montajpro.core.motion.shiftPinned
+import com.montajpro.core.motion.shifted
 
 enum class RejectReason { TRACK_LOCKED, TOO_SHORT, NOT_FOUND, WRONG_KIND, NO_CHANGE }
 
@@ -215,7 +220,7 @@ class TimelineEditor(private val newId: () -> String) {
         var right: Clip
         if (clip.isStill) {
             left = clip.copy(sourceOutUs = clip.sourceInUs + offset, fadeOutUs = 0)
-            right = clip.copy(
+            right = clip.shiftPinned(-(clip.sourceInUs + offset)).copy(
                 id = newId(), startUs = atUs,
                 sourceInUs = 0, sourceOutUs = clip.durationUs - offset, fadeInUs = 0,
             )
@@ -287,7 +292,9 @@ class TimelineEditor(private val newId: () -> String) {
         val still = media.kind == MediaKind.IMAGE
         if (!still && media.durationUs < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
         val length = if (still) clip.durationUs else minOf(clip.durationUs, media.durationUs)
-        val replaced = clip.copy(media = media, sourceInUs = 0, sourceOutUs = length).clampFades()
+        val replaced = clip.shiftPinned(-clip.sourceInUs)
+            .copy(media = media, sourceInUs = 0, sourceOutUs = length)
+            .clampFades()
         return success(project.withClipReplaced(track, replaced), clipId)
     }
 
@@ -295,20 +302,68 @@ class TimelineEditor(private val newId: () -> String) {
 
     // region looks and movement
 
-    /** Adds or changes an effect on a clip of the video track; a null [intensity] removes it. */
+    /**
+     * Adds an effect to a clip of the video track or changes its strength; a null [intensity]
+     * removes it. A new one takes its natural place in the stack.
+     */
     fun setEffect(project: Project, clipId: String, effect: VisualEffect, intensity: Int?): EditResult =
         editPicture(project, clipId) { clip ->
-            val others = clip.effects.filterNot { it.type == effect }
-            val effects = if (intensity == null) {
-                others
-            } else {
-                (others + ClipEffect(effect, intensity.coerceIn(1, 100))).sortedBy { it.type }
+            val present = clip.effects.firstOrNull { it.type == effect }
+            val effects = when {
+                intensity == null -> clip.effects.filterNot { it.type == effect }
+                present != null -> clip.effects.map {
+                    if (it.type == effect) it.withFixed(EffectValue.STRENGTH, intensity) else it
+                }
+
+                else -> clip.effects.toMutableList().apply {
+                    val before = indexOfFirst { it.type > effect }
+                    add(
+                        if (before < 0) size else before,
+                        ClipEffect(effect).withFixed(EffectValue.STRENGTH, intensity),
+                    )
+                }
             }
             clip.copy(effects = effects)
         }
 
+    /** Replaces the settings of an effect the clip already has. */
+    fun updateEffect(project: Project, clipId: String, effect: ClipEffect): EditResult =
+        editPicture(project, clipId) { clip ->
+            clip.copy(effects = clip.effects.map { if (it.type == effect.type) effect.held() else it })
+        }
+
+    /** Moves an effect [by] places in the order of application. */
+    fun moveEffect(project: Project, clipId: String, effect: VisualEffect, by: Int): EditResult =
+        editPicture(project, clipId) { clip ->
+            val from = clip.effects.indexOfFirst { it.type == effect }
+            if (from < 0) return@editPicture clip
+            val effects = clip.effects.toMutableList()
+            effects.add((from + by).coerceIn(0, effects.lastIndex), effects.removeAt(from))
+            clip.copy(effects = effects)
+        }
+
+    /** Gives a clip a saved stack in place of what it has. */
+    fun replaceEffects(project: Project, clipId: String, effects: List<ClipEffect>): EditResult =
+        editPicture(project, clipId) { clip ->
+            clip.copy(effects = effects.distinctBy { it.type }.map { it.held() })
+        }
+
     fun clearEffects(project: Project, clipId: String): EditResult =
         editPicture(project, clipId) { it.copy(effects = emptyList()) }
+
+    /** Takes the position settings and their keyframes from [changed]. */
+    fun setTransform(project: Project, clipId: String, changed: Clip): EditResult =
+        editPicture(project, clipId) {
+            it.copy(transform = changed.transform, transformKeys = changed.transformKeys)
+        }
+
+    private fun ClipEffect.held(): ClipEffect = copy(
+        intensity = intensity.coerceIn(EffectValue.STRENGTH.range),
+        speedPercent = speedPercent.coerceIn(EFFECT_SPEED_RANGE),
+        scalePercent = scalePercent.coerceIn(EffectValue.SCALE.range),
+        opacityPercent = opacityPercent.coerceIn(EffectValue.OPACITY.range),
+        angleDegrees = angleDegrees.coerceIn(EffectValue.ANGLE.range),
+    )
 
     fun setColor(project: Project, clipId: String, color: ColorSpec): EditResult =
         editPicture(project, clipId) { it.copy(color = color) }
@@ -341,10 +396,16 @@ class TimelineEditor(private val newId: () -> String) {
         if (main.locked) return reject(RejectReason.TRACK_LOCKED)
         val source = main.clips.firstOrNull { it.id == sourceClipId } ?: return reject(RejectReason.NOT_FOUND)
         val clips = main.clips.mapIndexed { index, clip ->
+            // Moments are copied relative to the start of each clip.
+            val offset = clip.sourceInUs - source.sourceInUs
             when (part) {
-                LookPart.EFFECTS -> clip.copy(effects = source.effects)
+                LookPart.EFFECTS -> clip.copy(effects = source.effects.map { it.shifted(offset) })
                 LookPart.COLOR -> clip.copy(color = source.color)
-                LookPart.MOTION -> clip.copy(motion = source.motion)
+                LookPart.MOTION -> clip.copy(
+                    motion = source.motion,
+                    transform = source.transform,
+                    transformKeys = source.transformKeys.mapValues { Keyframes.shift(it.value, offset) },
+                )
                 LookPart.TRANSITION -> if (index == 0) clip else clip.copy(transition = source.transition)
             }
         }

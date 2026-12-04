@@ -1,5 +1,10 @@
 package com.montajpro.core.model
 
+import com.montajpro.core.model.EffectOption.ANGLE
+import com.montajpro.core.model.EffectOption.COLOR
+import com.montajpro.core.model.EffectOption.SCALE
+import com.montajpro.core.model.EffectOption.SPEED
+
 /*
  * Looks and movement. Every enum entry is stored by name in saved projects: entries may be added,
  * never renamed.
@@ -15,33 +20,126 @@ const val DEFAULT_EFFECT_INTENSITY = 60
 
 enum class EffectCategory { FOCUS, LIGHT, DIGITAL, FILM, MOVEMENT }
 
-/** A visual effect drawn by a GLSL shader. The order here is the order in which they are applied. */
-enum class VisualEffect(val category: EffectCategory) {
-    SHAKE(EffectCategory.MOVEMENT),
-    ZOOM_PULSE(EffectCategory.MOVEMENT),
-    DISTORTION(EffectCategory.MOVEMENT),
+/** Settings an effect may have beyond strength and opacity, which every effect has. */
+enum class EffectOption { SPEED, SCALE, COLOR, ANGLE }
+
+/**
+ * A visual effect drawn by a GLSL shader. The order here is the order in which effects are first
+ * stacked; the user may rearrange them. [options] lists only what the shader really reads.
+ */
+enum class VisualEffect(
+    val category: EffectCategory,
+    val options: Set<EffectOption> = emptySet(),
+    /** Degrees clockwise from the right, as on screen. */
+    val defaultAngle: Int = 0,
+) {
+    SHAKE(EffectCategory.MOVEMENT, setOf(SPEED)),
+    ZOOM_PULSE(EffectCategory.MOVEMENT, setOf(SPEED)),
+    DISTORTION(EffectCategory.MOVEMENT, setOf(SPEED, SCALE)),
     PIXELATE(EffectCategory.DIGITAL),
     BLUR(EffectCategory.FOCUS),
     GAUSSIAN(EffectCategory.FOCUS),
-    MOTION_BLUR(EffectCategory.FOCUS),
-    SHARPEN(EffectCategory.FOCUS),
-    NEON(EffectCategory.LIGHT),
-    GLOW(EffectCategory.LIGHT),
-    LIGHT_LEAK(EffectCategory.LIGHT),
-    PARTICLES(EffectCategory.LIGHT),
-    COLOR_SHIFT(EffectCategory.DIGITAL),
-    RGB_SPLIT(EffectCategory.DIGITAL),
+    MOTION_BLUR(EffectCategory.FOCUS, setOf(ANGLE)),
+    SHARPEN(EffectCategory.FOCUS, setOf(SCALE)),
+    NEON(EffectCategory.LIGHT, setOf(SPEED, SCALE, COLOR)),
+    GLOW(EffectCategory.LIGHT, setOf(SCALE, COLOR)),
+    LIGHT_LEAK(EffectCategory.LIGHT, setOf(SPEED, SCALE, COLOR)),
+    PARTICLES(EffectCategory.LIGHT, setOf(SPEED, SCALE, COLOR, ANGLE), defaultAngle = 270),
+    COLOR_SHIFT(EffectCategory.DIGITAL, setOf(SPEED)),
+    RGB_SPLIT(EffectCategory.DIGITAL, setOf(ANGLE), defaultAngle = 345),
     CHROMATIC(EffectCategory.DIGITAL),
-    GLITCH(EffectCategory.DIGITAL),
-    RETRO(EffectCategory.FILM),
-    VHS(EffectCategory.FILM),
-    NOISE(EffectCategory.FILM),
-    GRAIN(EffectCategory.FILM),
-    VIGNETTE(EffectCategory.FILM),
+    GLITCH(EffectCategory.DIGITAL, setOf(SPEED, SCALE)),
+    RETRO(EffectCategory.FILM, setOf(SPEED, COLOR)),
+    VHS(EffectCategory.FILM, setOf(SPEED, SCALE)),
+    NOISE(EffectCategory.FILM, setOf(SPEED, SCALE)),
+    GRAIN(EffectCategory.FILM, setOf(SPEED, SCALE)),
+    VIGNETTE(EffectCategory.FILM, setOf(SCALE, COLOR)),
 }
 
-/** One effect on a clip. [intensity] is 1..100. */
-data class ClipEffect(val type: VisualEffect, val intensity: Int = DEFAULT_EFFECT_INTENSITY)
+/** How a value travels from one keyframe to the next. */
+enum class Easing { LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, HOLD }
+
+/**
+ * A value fixed at one moment. [timeUs] is measured in the clip's source, so that trimming and
+ * splitting leave it on the same picture. [easing] describes the way to the next keyframe.
+ */
+data class Keyframe(val timeUs: Long, val value: Int, val easing: Easing = Easing.LINEAR)
+
+/** What of an effect can change over time. Speed cannot: it would make the animation jump. */
+enum class EffectValue(val range: IntRange) {
+    STRENGTH(1..100),
+    OPACITY(0..100),
+    SCALE(25..400),
+    ANGLE(0..359),
+}
+
+/** Where a clip of the video track is drawn, on top of any ready-made movement. */
+enum class TransformValue(val range: IntRange, val rest: Int) {
+    /** Percent of the frame width, positive to the right. */
+    X(-100..100, 0),
+
+    /** Percent of the frame height, positive downwards. */
+    Y(-100..100, 0),
+    SCALE(10..500, 100),
+
+    /** Degrees clockwise. */
+    ROTATION(-360..360, 0),
+    OPACITY(0..100, 100),
+}
+
+val EFFECT_SPEED_RANGE = 0..400
+
+/** A stack of effects and their settings kept by name. Keyframes and times stay with their clip. */
+data class EffectPreset(val id: String, val name: String, val effects: List<ClipEffect>)
+
+/** What of this effect can be carried to another clip. */
+fun ClipEffect.portable(): ClipEffect = copy(fromUs = 0, toUs = Long.MAX_VALUE, keys = emptyMap())
+
+/** One effect on a clip. */
+data class ClipEffect(
+    val type: VisualEffect,
+    /** 1..100. */
+    val intensity: Int = DEFAULT_EFFECT_INTENSITY,
+    val speedPercent: Int = 100,
+    val scalePercent: Int = 100,
+    val opacityPercent: Int = 100,
+    /** Fully transparent means the effect's own colours. */
+    val colorArgb: Long = 0,
+    val angleDegrees: Int = type.defaultAngle,
+    /** The part of the clip's source during which the effect shows. */
+    val fromUs: Long = 0,
+    val toUs: Long = Long.MAX_VALUE,
+    /** A value with keyframes follows them and ignores the fixed setting above. */
+    val keys: Map<EffectValue, List<Keyframe>> = emptyMap(),
+) {
+    /** The fixed setting, used while the value has no keyframes. */
+    fun fixed(value: EffectValue): Int = when (value) {
+        EffectValue.STRENGTH -> intensity
+        EffectValue.OPACITY -> opacityPercent
+        EffectValue.SCALE -> scalePercent
+        EffectValue.ANGLE -> angleDegrees
+    }
+
+    fun withFixed(value: EffectValue, to: Int): ClipEffect {
+        val held = to.coerceIn(value.range)
+        return when (value) {
+            EffectValue.STRENGTH -> copy(intensity = held)
+            EffectValue.OPACITY -> copy(opacityPercent = held)
+            EffectValue.SCALE -> copy(scalePercent = held)
+            EffectValue.ANGLE -> copy(angleDegrees = held)
+        }
+    }
+
+    /** Whether this effect has the value at all. */
+    fun has(value: EffectValue): Boolean = when (value) {
+        EffectValue.STRENGTH, EffectValue.OPACITY -> true
+        EffectValue.SCALE -> EffectOption.SCALE in type.options
+        EffectValue.ANGLE -> EffectOption.ANGLE in type.options
+    }
+
+    /** The same effect with every setting back as first added. */
+    fun reset(): ClipEffect = ClipEffect(type)
+}
 
 enum class ColorFilter { NONE, VIVID, WARM, COOL, CINEMA, MONO, NOIR, SEPIA, FADE, VINTAGE }
 

@@ -49,6 +49,7 @@ import com.montajpro.core.model.hasArabic
 import com.montajpro.ui.CaptionFont
 import com.montajpro.ui.CaptionFonts
 import com.montajpro.ui.MpChoiceRow
+import com.montajpro.ui.MpColorChoice
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpIconButton
@@ -199,7 +200,7 @@ fun TextPanel(
                         StyleSlider(R.string.text_stroke, style.strokePermille, 0..150, onGestureEnd) {
                             onStyleChange(style.copy(strokePermille = it))
                         }
-                        ColorChoice(
+                        MpColorChoice(
                             tag = "stroke",
                             label = stringResource(R.string.text_stroke_color),
                             current = style.strokeColorArgb,
@@ -317,7 +318,7 @@ private fun ColorTab(
     onStyleChange: (TextStyleSpec) -> Unit,
     onGestureEnd: () -> Unit,
 ) {
-    ColorChoice(
+    MpColorChoice(
         tag = "fill",
         label = stringResource(R.string.text_color),
         current = style.colorArgb,
@@ -331,7 +332,7 @@ private fun ColorTab(
         choose(style.copy(gradientArgb = if (it) DEFAULT_GRADIENT else 0))
     }
     if (gradient) {
-        ColorChoice(
+        MpColorChoice(
             tag = "gradient",
             label = stringResource(R.string.text_gradient),
             current = style.gradientArgb,
@@ -347,7 +348,7 @@ private fun ColorTab(
     StyleSlider(R.string.text_opacity, style.opacityPercent, 0..100, onGestureEnd, "${style.opacityPercent}%") {
         onStyleChange(style.copy(opacityPercent = it))
     }
-    ColorChoice(
+    MpColorChoice(
         tag = "glow",
         label = stringResource(R.string.text_glow),
         current = style.glowArgb,
@@ -372,7 +373,7 @@ private fun ShadowTab(
 ) {
     SwitchRow(stringResource(R.string.text_shadow), style.shadow) { choose(style.copy(shadow = it)) }
     if (!style.shadow) return
-    ColorChoice(
+    MpColorChoice(
         tag = "shadow",
         label = stringResource(R.string.text_shadow_color),
         current = style.shadowArgb,
@@ -417,7 +418,7 @@ private fun BackgroundTab(
         val kept = if (alpha == 0) DEFAULT_BACKGROUND_ALPHA else alpha
         return (color and 0x00FFFFFF) or (kept.toLong() shl 24)
     }
-    ColorChoice(
+    MpColorChoice(
         tag = "background",
         label = stringResource(R.string.text_background),
         current = if (alpha == 0) 0 else style.backgroundArgb or 0xFF000000,

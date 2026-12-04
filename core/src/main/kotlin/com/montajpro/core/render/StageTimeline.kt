@@ -2,12 +2,16 @@ package com.montajpro.core.render
 
 import com.montajpro.core.effects.ColorGrade
 import com.montajpro.core.effects.ColorUniforms
+import com.montajpro.core.model.EffectValue
+import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.US_PER_SECOND
 import com.montajpro.core.model.VisualEffect
+import com.montajpro.core.motion.Keyframes
 import com.montajpro.core.motion.MotionMath
 import com.montajpro.core.motion.MotionTarget
 import com.montajpro.core.motion.Pose
+import com.montajpro.core.motion.valueAt
 
 /**
  * One side of a change of clips. [progress] runs from 0 (untouched) to 1 (at the cut); [side] is 1
@@ -15,17 +19,39 @@ import com.montajpro.core.motion.Pose
  */
 data class TransitionMoment(val kind: TransitionKind, val progress: Float, val side: Int)
 
+/** One effect as it has to be drawn at one instant; every value is ready for its shader. */
+data class EffectState(
+    val type: VisualEffect,
+    /** 0..1. */
+    val strength: Float,
+    /** 0..1. */
+    val opacity: Float,
+    /** 1 is the effect's own size. */
+    val scale: Float,
+    val colorArgb: Long,
+    /** Degrees clockwise from the right. */
+    val angleDegrees: Float,
+    /** Time of the animation, already multiplied by the speed. */
+    val seconds: Float,
+)
+
 /**
  * Answers, for any moment of the finished film, what has to be done to the picture. The preview and
  * the exporter ask the same questions, so they draw the same thing.
  */
 class StageTimeline(private val segments: List<VideoSegment>) {
 
-    /** The effects found anywhere in the film, in the order they are applied. */
-    val usedEffects: List<VisualEffect> = segments.flatMap { it.effects }.map { it.type }.distinct().sorted()
+    /** The longest stack of effects on one clip: the number of passes the pipeline needs. */
+    val effectSlots: Int = segments.maxOfOrNull { it.effects.size } ?: 0
+
+    /** The effects that will ever be drawn in this place of a stack. */
+    fun effectsInSlot(slot: Int): Set<VisualEffect> =
+        segments.mapNotNullTo(LinkedHashSet()) { it.effects.getOrNull(slot)?.type }
 
     val hasColor: Boolean = segments.any { !it.color.isNeutral }
-    val hasMotion: Boolean = segments.any { !it.motion.isStill }
+    val hasMotion: Boolean = segments.any {
+        !it.motion.isStill || it.transform.isNotEmpty() || it.transformKeys.isNotEmpty()
+    }
     val hasTransitions: Boolean = segments.drop(1).any { it.transition.kind != TransitionKind.NONE }
 
     private val colors: List<ColorUniforms> = segments.map { ColorGrade.uniforms(it.color) }
@@ -46,17 +72,51 @@ class StageTimeline(private val segments: List<VideoSegment>) {
         return (timeUs - segment.startUs).coerceAtLeast(0).toFloat() / US_PER_SECOND
     }
 
-    /** 0..1; 0 where the clip on screen does not use the effect. */
-    fun intensity(effect: VisualEffect, timeUs: Long): Float {
-        val applied = segments[indexAt(timeUs)].effects.firstOrNull { it.type == effect } ?: return 0f
-        return applied.intensity.coerceIn(0, 100) / 100f
+    /** What to draw in this place of the stack, or null to leave the picture as it is. */
+    fun effect(slot: Int, timeUs: Long): EffectState? {
+        val segment = segments[indexAt(timeUs)]
+        val applied = segment.effects.getOrNull(slot) ?: return null
+        val sourceUs = segment.inUs + (timeUs - segment.startUs).coerceAtLeast(0)
+        if (sourceUs < applied.fromUs || sourceUs >= applied.toUs) return null
+        val opacity = applied.valueAt(EffectValue.OPACITY, sourceUs) / 100f
+        if (opacity <= 0f) return null
+        // The animation starts when the effect appears on this clip.
+        val sinceUs = sourceUs - maxOf(applied.fromUs, segment.inUs)
+        return EffectState(
+            type = applied.type,
+            strength = applied.valueAt(EffectValue.STRENGTH, sourceUs) / 100f,
+            opacity = opacity,
+            scale = applied.valueAt(EffectValue.SCALE, sourceUs) / 100f,
+            colorArgb = applied.colorArgb,
+            angleDegrees = applied.valueAt(EffectValue.ANGLE, sourceUs),
+            seconds = sinceUs.toFloat() / US_PER_SECOND * applied.speedPercent / 100f,
+        )
     }
 
     fun color(timeUs: Long): ColorUniforms = colors[indexAt(timeUs)]
 
+    /** The ready-made movement of the clip on screen, on top of where the user put it. */
     fun pose(timeUs: Long): Pose {
         val segment = segments[indexAt(timeUs)]
-        return MotionMath.pose(segment.motion, timeUs - segment.startUs, segment.durationUs, MotionTarget.PICTURE)
+        val localUs = timeUs - segment.startUs
+        val moving = MotionMath.pose(segment.motion, localUs, segment.durationUs, MotionTarget.PICTURE)
+        if (segment.transform.isEmpty() && segment.transformKeys.isEmpty()) return moving
+        val sourceUs = segment.inUs + localUs.coerceIn(0, segment.durationUs)
+        fun value(which: TransformValue): Float {
+            val keyed = segment.transformKeys[which]
+            return if (keyed.isNullOrEmpty()) {
+                (segment.transform[which] ?: which.rest).toFloat()
+            } else {
+                Keyframes.valueAt(keyed, sourceUs)
+            }
+        }
+        return moving.copy(
+            dx = moving.dx + value(TransformValue.X) / 100f,
+            dy = moving.dy + value(TransformValue.Y) / 100f,
+            scale = moving.scale * value(TransformValue.SCALE) / 100f,
+            rotationDegrees = moving.rotationDegrees + value(TransformValue.ROTATION),
+            alpha = moving.alpha * (value(TransformValue.OPACITY) / 100f).coerceIn(0f, 1f),
+        )
     }
 
     fun transition(timeUs: Long): TransitionMoment? {

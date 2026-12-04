@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.montajpro.core.effects.ColorGrade
 import com.montajpro.core.effects.ShaderUniforms
 import com.montajpro.core.effects.Shaders
+import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ColorAdjustment
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.ColorSpec
@@ -72,13 +73,19 @@ class ShaderTest {
 
         VisualEffect.entries.forEach { effect ->
             // Some effects move with time and are at rest at particular moments.
-            val moments = listOf(0.6f, 0.13f, 1.37f).map { seconds ->
-                Shaders.passes(effect).map {
-                    ThumbnailPass(it.fragment, ShaderUniforms.effect(it, WIDTH, HEIGHT, seconds, 1f))
-                }
-            }
+            val moments = listOf(0.6f, 0.13f, 1.37f).map { passes(ClipEffect(effect, intensity = 100), it) }
             expectChange(effect.name, 0.005, *moments.toTypedArray())
         }
+
+        // A setting the device's driver does not pass on would leave the effect as it was.
+        val tinted = ClipEffect(VisualEffect.VIGNETTE, intensity = 100, colorArgb = 0xFF00E5FF)
+        val corner = checkNotNull(render(passes(tinted, 0.6f))).getPixel(2, 2)
+        if (Color.blue(corner) < 150 || Color.red(corner) > 90) {
+            failures += "A chosen vignette colour did not reach the picture: ${Integer.toHexString(corner)}"
+        }
+        val faint = ClipEffect(VisualEffect.PIXELATE, intensity = 100, opacityPercent = 0)
+        val untouched = checkNotNull(render(passes(faint, 0.6f)))
+        if (changed(picture, untouched) > 0.01) failures += "An effect at no opacity still changed the picture"
 
         ColorFilter.entries.filter { it != ColorFilter.NONE }.forEach { filter ->
             expectChange(filter.name, 0.2, color(ColorSpec(filter)))
@@ -106,6 +113,10 @@ class ShaderTest {
     }
 
     private fun render(passes: List<ThumbnailPass>): Bitmap? = runBlocking { thumbnailer.render(picture, passes) }
+
+    private fun passes(effect: ClipEffect, seconds: Float): List<ThumbnailPass> = listOf(
+        ThumbnailPass(Shaders.effect(effect.type), ShaderUniforms.effect(effect, WIDTH, HEIGHT, seconds)),
+    )
 
     private fun color(spec: ColorSpec): List<ThumbnailPass> =
         listOf(ThumbnailPass(Shaders.color, ShaderUniforms.color(ColorGrade.uniforms(spec), WIDTH, HEIGHT)))

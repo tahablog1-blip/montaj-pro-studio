@@ -6,8 +6,12 @@ import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ColorAdjustment
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.ColorSpec
-import com.montajpro.core.model.DEFAULT_EFFECT_INTENSITY
 import com.montajpro.core.model.DEFAULT_TRANSITION_US
+import com.montajpro.core.model.EFFECT_SPEED_RANGE
+import com.montajpro.core.model.Easing
+import com.montajpro.core.model.EffectPreset
+import com.montajpro.core.model.EffectValue
+import com.montajpro.core.model.Keyframe
 import com.montajpro.core.model.MAIN_TRACK_ID
 import com.montajpro.core.model.MAX_MOTION_US
 import com.montajpro.core.model.MAX_TRANSITION_US
@@ -22,6 +26,7 @@ import com.montajpro.core.model.TextAlignSpec
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.VisualEffect
@@ -33,9 +38,10 @@ class ProjectFormatException(message: String, cause: Throwable? = null) : Except
  * giving what they lack its default.
  *
  * 1: the first release. 2: effects, colour, movement, transitions and the wider caption styling.
+ * 3: the settings of each effect, keyframes, and the position of clips.
  */
 object ProjectCodec {
-    const val SCHEMA_VERSION = 2
+    const val SCHEMA_VERSION = 3
 
     fun encode(project: Project): String = Json.write(
         mapOf(
@@ -48,6 +54,24 @@ object ProjectCodec {
             "tracks" to project.tracks.map(::track),
         ),
     )
+
+    /** Saved stacks of effects, as one document. */
+    fun encodePresets(presets: List<EffectPreset>): String = Json.write(
+        presets.map { preset ->
+            mapOf("id" to preset.id, "name" to preset.name, "effects" to preset.effects.map(::effect))
+        },
+    )
+
+    /** A document that cannot be read gives no presets rather than an error. */
+    fun decodePresets(json: String): List<EffectPreset> = try {
+        (Json.parse(json) as List<Any?>).mapNotNull { item ->
+            val map = item.asMap()
+            val effects = map.list("effects").mapNotNull { readEffect(it.asMap()) }.distinctBy { it.type }
+            if (effects.isEmpty()) null else EffectPreset(map.string("id"), map.string("name"), effects)
+        }
+    } catch (e: Exception) {
+        emptyList()
+    }
 
     fun decode(json: String): Project = try {
         val root = Json.parse(json).asMap()
@@ -123,9 +147,9 @@ object ProjectCodec {
         }
         clip.text?.let { put("text", it) }
         clip.textStyle?.let { put("style", style(it)) }
-        if (clip.effects.isNotEmpty()) {
-            put("effects", clip.effects.map { mapOf("type" to it.type.name, "intensity" to it.intensity) })
-        }
+        if (clip.effects.isNotEmpty()) put("effects", clip.effects.map(::effect))
+        if (clip.transform.isNotEmpty()) put("transform", clip.transform.mapKeys { it.key.name })
+        if (clip.transformKeys.isNotEmpty()) put("transformKeys", keyTracks(clip.transformKeys))
         if (clip.color != ColorSpec()) {
             put(
                 "color",
@@ -149,6 +173,24 @@ object ProjectCodec {
         if (clip.transition != TransitionSpec()) {
             put("transition", mapOf("kind" to clip.transition.kind.name, "durationUs" to clip.transition.durationUs))
         }
+    }
+
+    private fun effect(e: ClipEffect) = buildMap<String, Any?> {
+        val plain = e.reset()
+        put("type", e.type.name)
+        put("intensity", e.intensity)
+        if (e.speedPercent != plain.speedPercent) put("speed", e.speedPercent)
+        if (e.scalePercent != plain.scalePercent) put("scale", e.scalePercent)
+        if (e.opacityPercent != plain.opacityPercent) put("opacity", e.opacityPercent)
+        if (e.colorArgb != plain.colorArgb) put("color", e.colorArgb)
+        if (e.angleDegrees != plain.angleDegrees) put("angle", e.angleDegrees)
+        if (e.fromUs != plain.fromUs) put("fromUs", e.fromUs)
+        if (e.toUs != plain.toUs) put("toUs", e.toUs)
+        if (e.keys.isNotEmpty()) put("keys", keyTracks(e.keys))
+    }
+
+    private fun <K : Enum<K>> keyTracks(tracks: Map<K, List<Keyframe>>) = tracks.entries.associate { (value, keys) ->
+        value.name to keys.map { mapOf("t" to it.timeUs, "v" to it.value, "ease" to it.easing.name) }
     }
 
     private fun style(s: TextStyleSpec) = mapOf(
@@ -196,16 +238,59 @@ object ProjectCodec {
         },
         text = map["text"] as String?,
         textStyle = map["style"]?.asMap()?.let(::readStyle),
-        effects = (map["effects"] as? List<Any?>).orEmpty().mapNotNull { readEffect(it.asMap()) },
+        effects = (map["effects"] as? List<Any?>).orEmpty()
+            .mapNotNull { readEffect(it.asMap()) }
+            .distinctBy { it.type },
         color = map["color"]?.asMap()?.let(::readColor) ?: ColorSpec(),
         motion = map["motion"]?.asMap()?.let(::readMotion) ?: MotionSpec(),
         transition = map["transition"]?.asMap()?.let(::readTransition) ?: TransitionSpec(),
+        transform = map["transform"]?.asMap()?.let(::readTransform).orEmpty(),
+        transformKeys = readKeyTracks<TransformValue>(map["transformKeys"]) { it.range },
     )
+
+    private fun readTransform(map: Map<String, Any?>): Map<TransformValue, Int> =
+        enumValues<TransformValue>().mapNotNull { value ->
+            val stored = map.int(value.name, value.rest).coerceIn(value.range)
+            if (stored == value.rest) null else value to stored
+        }.toMap()
+
+    private inline fun <reified K : Enum<K>> readKeyTracks(
+        stored: Any?,
+        range: (K) -> IntRange,
+    ): Map<K, List<Keyframe>> {
+        val map = stored?.asMap() ?: return emptyMap()
+        return enumValues<K>().mapNotNull { value ->
+            val list = map[value.name] as? List<Any?> ?: return@mapNotNull null
+            val keys = list.map { item ->
+                val key = item.asMap()
+                Keyframe(
+                    timeUs = key.long("t"),
+                    value = key.int("v", range(value).first).coerceIn(range(value)),
+                    easing = enumOr(key["ease"], Easing.LINEAR),
+                )
+            }.sortedBy { it.timeUs }.distinctBy { it.timeUs }
+            if (keys.isEmpty()) null else value to keys
+        }.toMap()
+    }
 
     private fun readEffect(map: Map<String, Any?>): ClipEffect? {
         // An effect this version does not know is left out rather than refusing the whole project.
         val type = enumValues<VisualEffect>().firstOrNull { it.name == map["type"] } ?: return null
-        return ClipEffect(type, map.int("intensity", DEFAULT_EFFECT_INTENSITY).coerceIn(1, 100))
+        val plain = ClipEffect(type)
+        val fromUs = map.long("fromUs", plain.fromUs)
+        val read = ClipEffect(
+            type = type,
+            intensity = map.int("intensity", plain.intensity).coerceIn(EffectValue.STRENGTH.range),
+            speedPercent = map.int("speed", plain.speedPercent).coerceIn(EFFECT_SPEED_RANGE),
+            scalePercent = map.int("scale", plain.scalePercent).coerceIn(EffectValue.SCALE.range),
+            opacityPercent = map.int("opacity", plain.opacityPercent).coerceIn(EffectValue.OPACITY.range),
+            colorArgb = map.long("color", plain.colorArgb),
+            angleDegrees = map.int("angle", plain.angleDegrees).coerceIn(EffectValue.ANGLE.range),
+            fromUs = fromUs,
+            toUs = map.long("toUs", plain.toUs),
+        )
+        val keys = readKeyTracks<EffectValue>(map["keys"]) { it.range }
+        return read.copy(keys = keys.filterKeys(read::has))
     }
 
     private fun readColor(map: Map<String, Any?>): ColorSpec {

@@ -51,16 +51,21 @@ import com.montajpro.core.effects.ColorGrade
 import com.montajpro.core.effects.ShaderUniforms
 import com.montajpro.core.effects.Shaders
 import com.montajpro.core.model.Clip
+import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ColorAdjustment
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.EffectCategory
+import com.montajpro.core.model.EffectPreset
+import com.montajpro.core.model.EffectValue
 import com.montajpro.core.model.MAX_TRANSITION_US
 import com.montajpro.core.model.MIN_TRANSITION_US
 import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.VisualEffect
+import com.montajpro.core.motion.sourceTime
+import com.montajpro.core.motion.valueAt
 import com.montajpro.core.render.TransitionMoment
 import com.montajpro.rendering.ShaderThumbnailer
 import com.montajpro.rendering.ThumbnailPass
@@ -74,6 +79,7 @@ import com.montajpro.ui.MpLabeledSlider
 import com.montajpro.ui.MpMotionControls
 import com.montajpro.ui.R
 import com.montajpro.ui.labelRes
+import kotlin.math.roundToInt
 
 enum class LookTab { EFFECTS, FILTERS, COLOR, MOTION, TRANSITION }
 
@@ -84,7 +90,22 @@ enum class LookTab { EFFECTS, FILTERS, COLOR, MOTION, TRANSITION }
 interface LookActions {
     fun toggleEffect(effect: VisualEffect)
     fun dragEffect(effect: VisualEffect, intensity: Int)
+
+    /** [change] receives the effect as it is now and the playhead's moment of the source. */
+    fun dragSettings(effect: VisualEffect, change: (ClipEffect, Long) -> ClipEffect)
+    fun changeSettings(effect: VisualEffect, change: (ClipEffect, Long) -> ClipEffect)
+    fun moveEffect(effect: VisualEffect, by: Int)
     fun clearEffects()
+    fun savePreset(name: String)
+    fun applyPreset(preset: EffectPreset)
+    fun deletePreset(preset: EffectPreset)
+
+    /** [change] receives the clip as it is now and the playhead's moment of the source. */
+    fun dragTransform(change: (Clip, Long) -> Clip)
+    fun changeTransform(change: (Clip, Long) -> Clip)
+
+    /** Moves the playhead to [offsetUs] after the start of the clip. */
+    fun seekInClip(offsetUs: Long)
     fun chooseFilter(filter: ColorFilter)
     fun dragColor(color: ColorSpec)
     fun resetColor()
@@ -97,7 +118,7 @@ interface LookActions {
 }
 
 /** Strength and moment at which the effect previews are drawn. */
-private const val SAMPLE_INTENSITY = 0.85f
+private const val SAMPLE_INTENSITY = 85
 private const val SAMPLE_SECONDS = 0.6f
 private const val SAMPLE_PROGRESS = 0.55f
 
@@ -105,6 +126,7 @@ private const val SAMPLE_PROGRESS = 0.55f
  * Effects, filters, colour, movement and transitions of one clip of the video track.
  *
  * @param frame a frame of that clip, on which every preview is drawn.
+ * @param playheadUs the playhead on the film.
  */
 @Composable
 fun LookPanel(
@@ -113,6 +135,8 @@ fun LookPanel(
     isFirstClip: Boolean,
     frame: Bitmap?,
     thumbnailer: ShaderThumbnailer,
+    playheadUs: Long,
+    presets: List<EffectPreset>,
     actions: LookActions,
     onTab: (LookTab) -> Unit,
     onClose: () -> Unit,
@@ -146,19 +170,63 @@ fun LookPanel(
             )
         }
         val body = Modifier.weight(1f).fillMaxWidth()
+        val sourceUs = clip.sourceTime(playheadUs)
+        val offsetUs = sourceUs - clip.sourceInUs
+        var focused by remember(clip.id) { mutableStateOf<VisualEffect?>(null) }
+        var settings by rememberSaveable(clip.id) { mutableStateOf(false) }
+        var byHand by rememberSaveable(clip.id) {
+            mutableStateOf(clip.transform.isNotEmpty() || clip.transformKeys.isNotEmpty())
+        }
         when (tab) {
-            LookTab.EFFECTS -> Effects(clip, frame, thumbnailer, actions, body)
+            LookTab.EFFECTS -> if (settings) {
+                EffectSettings(
+                    clip = clip,
+                    offsetUs = offsetUs,
+                    sourceUs = sourceUs,
+                    selected = focused,
+                    onSelect = { focused = it },
+                    presets = presets,
+                    actions = actions,
+                    onBack = { settings = false },
+                    modifier = body,
+                )
+            } else {
+                Effects(
+                    clip = clip,
+                    sourceUs = sourceUs,
+                    focused = focused,
+                    onFocus = { focused = it },
+                    hasPresets = presets.isNotEmpty(),
+                    onSettings = { settings = true },
+                    frame = frame,
+                    thumbnailer = thumbnailer,
+                    actions = actions,
+                    modifier = body,
+                )
+            }
+
             LookTab.FILTERS -> Filters(clip, frame, thumbnailer, actions, body)
             LookTab.COLOR -> Colors(clip, actions, body)
             LookTab.MOTION -> Column(body.verticalScroll(rememberScrollState())) {
-                MpMotionControls(
-                    motion = clip.motion,
-                    isText = false,
-                    picture = frame,
-                    onChoose = actions::chooseMotion,
-                    onDrag = actions::dragMotion,
-                    onDragEnd = actions::gestureEnd,
+                MpChoiceRow(
+                    options = listOf(false, true),
+                    selected = byHand,
+                    label = { stringResource(if (it) R.string.motion_manual else R.string.motion_ready) },
+                    onSelect = { byHand = it },
+                    tag = { if (it) "motion-manual" else "motion-ready" },
                 )
+                if (byHand) {
+                    TransformControls(clip, offsetUs, sourceUs, actions)
+                } else {
+                    MpMotionControls(
+                        motion = clip.motion,
+                        isText = false,
+                        picture = frame,
+                        onChoose = actions::chooseMotion,
+                        onDrag = actions::dragMotion,
+                        onDragEnd = actions::gestureEnd,
+                    )
+                }
                 ApplyAll { actions.applyToAll(LookTab.MOTION) }
             }
 
@@ -170,13 +238,17 @@ fun LookPanel(
 @Composable
 private fun Effects(
     clip: Clip,
+    sourceUs: Long,
+    focused: VisualEffect?,
+    onFocus: (VisualEffect) -> Unit,
+    hasPresets: Boolean,
+    onSettings: () -> Unit,
     frame: Bitmap?,
     thumbnailer: ShaderThumbnailer,
     actions: LookActions,
     modifier: Modifier,
 ) {
     var category by rememberSaveable { mutableStateOf<EffectCategory?>(null) }
-    var focused by remember(clip.id) { mutableStateOf<VisualEffect?>(null) }
     val applied = clip.effects.associateBy { it.type }
     // The strength slider follows the effect last touched, or else the first one the clip has.
     val adjusting = focused?.let(applied::get) ?: clip.effects.firstOrNull()
@@ -200,12 +272,9 @@ private fun Effects(
             items(shown, key = { it.name }) { effect ->
                 val isApplied = effect in applied
                 val picture = preview(frame, thumbnailer, effect) { width, height ->
-                    Shaders.passes(effect).map {
-                        ThumbnailPass(
-                            it.fragment,
-                            ShaderUniforms.effect(it, width, height, SAMPLE_SECONDS, SAMPLE_INTENSITY),
-                        )
-                    }
+                    val sample = ClipEffect(effect, intensity = SAMPLE_INTENSITY)
+                    val uniforms = ShaderUniforms.effect(sample, width, height, SAMPLE_SECONDS)
+                    listOf(ThumbnailPass(Shaders.effect(effect), uniforms))
                 }
                 Tile(
                     tag = "effect-${effect.name}",
@@ -216,11 +285,11 @@ private fun Effects(
                     onClick = {
                         when {
                             !isApplied -> {
-                                focused = effect
+                                onFocus(effect)
                                 actions.toggleEffect(effect)
                             }
                             // A first tap on an effect already there only brings up its strength.
-                            adjusting?.type != effect -> focused = effect
+                            adjusting?.type != effect -> onFocus(effect)
                             else -> actions.toggleEffect(effect)
                         }
                     },
@@ -229,16 +298,23 @@ private fun Effects(
         }
         if (adjusting == null) {
             Hint(stringResource(R.string.look_effect_hint))
+            // Presets can be applied to a clip that has no effect yet.
+            if (hasPresets) SettingsButton(onSettings)
         } else {
+            val strength = adjusting.valueAt(EffectValue.STRENGTH, sourceUs).roundToInt()
             MpLabeledSlider(
                 label = stringResource(R.string.look_intensity, stringResource(adjusting.type.labelRes)),
-                value = adjusting.intensity,
-                range = 1..100,
+                value = strength,
+                range = EffectValue.STRENGTH.range,
                 onChange = { actions.dragEffect(adjusting.type, it) },
                 onChangeFinished = actions::gestureEnd,
-                valueText = "${adjusting.intensity}%",
+                valueText = "$strength%",
             )
-            Row {
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                SettingsButton {
+                    onFocus(adjusting.type)
+                    onSettings()
+                }
                 ApplyAll { actions.applyToAll(LookTab.EFFECTS) }
                 TextButton(onClick = actions::clearEffects, modifier = Modifier.testTag("look-clear")) {
                     Text(stringResource(R.string.look_clear))
@@ -471,6 +547,13 @@ private fun Hint(text: String) {
         color = MpColors.Muted,
         modifier = Modifier.padding(vertical = MpDimens.SpaceS),
     )
+}
+
+@Composable
+private fun SettingsButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.testTag("effect-settings")) {
+        Text(stringResource(R.string.look_effect_settings))
+    }
 }
 
 @Composable
