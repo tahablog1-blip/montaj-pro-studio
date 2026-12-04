@@ -364,6 +364,7 @@
     <string name="text_tab_layout">Layout</string>
     <string name="text_tab_motion">Motion</string>
     <string name="text_font_sample">Montaj Pro</string>
+    <string name="text_font_count">%1$d fonts</string>
     <string name="text_gradient">Fade into a second colour</string>
     <string name="text_gradient_vertical">Top to bottom</string>
     <string name="text_glow">Glow colour</string>

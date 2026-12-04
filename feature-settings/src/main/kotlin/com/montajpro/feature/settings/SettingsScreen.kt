@@ -69,7 +69,7 @@ private val LIBRARIES = listOf(
     "AndroidX Room, DataStore, WorkManager" to "Apache-2.0",
     "Dagger Hilt" to "Apache-2.0",
     "Kotlin & kotlinx.coroutines" to "Apache-2.0",
-    "Cairo, Tajawal, Amiri, Reem Kufi, Lalezar fonts" to "OFL-1.1",
+    "Cairo, Tajawal, Amiri, Reem Kufi, Lalezar and the other caption fonts" to "OFL-1.1",
 )
 
 @Composable

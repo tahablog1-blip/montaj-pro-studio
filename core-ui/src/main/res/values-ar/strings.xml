@@ -364,6 +364,7 @@
     <string name="text_tab_layout">التخطيط</string>
     <string name="text_tab_motion">الحركة</string>
     <string name="text_font_sample">مونتاج برو</string>
+    <string name="text_font_count">عدد الخطوط: %1$d</string>
     <string name="text_gradient">تدرّج بلون ثانٍ</string>
     <string name="text_gradient_vertical">التدرّج من الأعلى للأسفل</string>
     <string name="text_glow">لون التوهّج</string>

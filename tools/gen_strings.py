@@ -413,6 +413,7 @@ STRINGS = {
     "text_tab_layout": ("التخطيط", "Layout"),
     "text_tab_motion": ("الحركة", "Motion"),
     "text_font_sample": ("مونتاج برو", "Montaj Pro"),
+    "text_font_count": ("عدد الخطوط: %1$d", "%1$d fonts"),
     "text_gradient": ("تدرّج بلون ثانٍ", "Fade into a second colour"),
     "text_gradient_vertical": ("التدرّج من الأعلى للأسفل", "Top to bottom"),
     "text_glow": ("لون التوهّج", "Glow colour"),

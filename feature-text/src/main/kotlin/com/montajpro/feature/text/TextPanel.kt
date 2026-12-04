@@ -6,11 +6,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -36,8 +42,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.Typeface
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +54,7 @@ import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.hasArabic
 import com.montajpro.ui.CaptionFont
 import com.montajpro.ui.CaptionFonts
+import com.montajpro.ui.CaptionTypefaces
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColorChoice
 import com.montajpro.ui.MpColors
@@ -141,98 +148,101 @@ fun TextPanel(
         )
         // Each tab starts at its top.
         key(tab) {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = MpDimens.SpaceL),
-                verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
-            ) {
-                when (tab) {
-                    TextTab.TEXT -> {
-                        OutlinedTextField(
-                            value = value,
-                            onValueChange = {
-                                value = it.take(500)
-                                onTextChange(value)
-                            },
-                            label = { Text(stringResource(R.string.text_field_label)) },
-                            maxLines = 4,
-                            modifier = Modifier.fillMaxWidth().testTag("text-input"),
-                        )
-                        if (isNew) {
-                            MpPrimaryButton(
-                                text = stringResource(R.string.text_add_action),
-                                onClick = {
-                                    dismissKeyboard()
-                                    onAdd()
+            val body = Modifier.weight(1f).fillMaxWidth()
+            // The fonts have their own list, which loads only the families on screen.
+            if (tab == TextTab.FONT) {
+                FontPicker(value, style, choose, onStyleChange, onGestureEnd, body)
+            } else {
+                Column(
+                    body
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = MpDimens.SpaceL),
+                    verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+                ) {
+                    when (tab) {
+                        TextTab.TEXT -> {
+                            OutlinedTextField(
+                                value = value,
+                                onValueChange = {
+                                    value = it.take(500)
+                                    onTextChange(value)
                                 },
-                                enabled = value.isNotBlank(),
-                                icon = MpIcons.Plus,
-                                modifier = Modifier.fillMaxWidth().testTag("text-add"),
+                                label = { Text(stringResource(R.string.text_field_label)) },
+                                maxLines = 4,
+                                modifier = Modifier.fillMaxWidth().testTag("text-input"),
                             )
-                        }
-                        AlignChoice(style, choose)
-                        Note(stringResource(R.string.text_drag_hint))
-                        if (!isNew && captionCount > 1) {
-                            TextButton(onClick = onApplyToAll, modifier = Modifier.testTag("text-apply-all")) {
-                                Text(stringResource(R.string.text_apply_all))
+                            if (isNew) {
+                                MpPrimaryButton(
+                                    text = stringResource(R.string.text_add_action),
+                                    onClick = {
+                                        dismissKeyboard()
+                                        onAdd()
+                                    },
+                                    enabled = value.isNotBlank(),
+                                    icon = MpIcons.Plus,
+                                    modifier = Modifier.fillMaxWidth().testTag("text-add"),
+                                )
+                            }
+                            AlignChoice(style, choose)
+                            Note(stringResource(R.string.text_drag_hint))
+                            if (!isNew && captionCount > 1) {
+                                TextButton(onClick = onApplyToAll, modifier = Modifier.testTag("text-apply-all")) {
+                                    Text(stringResource(R.string.text_apply_all))
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                                TextButton(onClick = onImportSubtitles) {
+                                    Text(stringResource(R.string.text_import_srt))
+                                }
+                                TextButton(onClick = onExportSubtitles) {
+                                    Text(stringResource(R.string.text_export_srt))
+                                }
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
-                            TextButton(onClick = onImportSubtitles) { Text(stringResource(R.string.text_import_srt)) }
-                            TextButton(onClick = onExportSubtitles) { Text(stringResource(R.string.text_export_srt)) }
-                        }
-                    }
 
-                    TextTab.FONT -> {
-                        FontChoice(value, style, choose)
-                        SwitchRow(stringResource(R.string.text_bold), style.bold) { choose(style.copy(bold = it)) }
-                        StyleSlider(R.string.text_size, style.sizePermille, 20..250, onGestureEnd) {
-                            onStyleChange(style.copy(sizePermille = it))
-                        }
-                    }
+                        TextTab.FONT -> Unit
 
-                    TextTab.COLOR -> ColorTab(style, choose, onStyleChange, onGestureEnd)
+                        TextTab.COLOR -> ColorTab(style, choose, onStyleChange, onGestureEnd)
 
-                    TextTab.OUTLINE -> {
-                        StyleSlider(R.string.text_stroke, style.strokePermille, 0..150, onGestureEnd) {
-                            onStyleChange(style.copy(strokePermille = it))
+                        TextTab.OUTLINE -> {
+                            StyleSlider(R.string.text_stroke, style.strokePermille, 0..150, onGestureEnd) {
+                                onStyleChange(style.copy(strokePermille = it))
+                            }
+                            MpColorChoice(
+                                tag = "stroke",
+                                label = stringResource(R.string.text_stroke_color),
+                                current = style.strokeColorArgb,
+                                allowNone = false,
+                                onChoose = {
+                                    // A colour without a width would show nothing.
+                                    val width = style.strokePermille.orDefault(40)
+                                    choose(style.copy(strokeColorArgb = it, strokePermille = width))
+                                },
+                                onDrag = { onStyleChange(style.copy(strokeColorArgb = it)) },
+                                onDragEnd = onGestureEnd,
+                            )
                         }
-                        MpColorChoice(
-                            tag = "stroke",
-                            label = stringResource(R.string.text_stroke_color),
-                            current = style.strokeColorArgb,
-                            allowNone = false,
+
+                        TextTab.SHADOW -> ShadowTab(style, choose, onStyleChange, onGestureEnd)
+
+                        TextTab.BACKGROUND -> BackgroundTab(style, choose, onStyleChange, onGestureEnd)
+
+                        TextTab.LAYOUT -> LayoutTab(value, style, choose, onStyleChange, onGestureEnd)
+
+                        TextTab.MOTION -> MpMotionControls(
+                            motion = motion,
+                            isText = true,
+                            picture = null,
                             onChoose = {
-                                // A colour without a width would show nothing.
-                                choose(style.copy(strokeColorArgb = it, strokePermille = style.strokePermille.orDefault(40)))
+                                onMotionChange(it)
+                                onGestureEnd()
                             },
-                            onDrag = { onStyleChange(style.copy(strokeColorArgb = it)) },
+                            onDrag = onMotionChange,
                             onDragEnd = onGestureEnd,
                         )
                     }
-
-                    TextTab.SHADOW -> ShadowTab(style, choose, onStyleChange, onGestureEnd)
-
-                    TextTab.BACKGROUND -> BackgroundTab(style, choose, onStyleChange, onGestureEnd)
-
-                    TextTab.LAYOUT -> LayoutTab(value, style, choose, onStyleChange, onGestureEnd)
-
-                    TextTab.MOTION -> MpMotionControls(
-                        motion = motion,
-                        isText = true,
-                        picture = null,
-                        onChoose = {
-                            onMotionChange(it)
-                            onGestureEnd()
-                        },
-                        onDrag = onMotionChange,
-                        onDragEnd = onGestureEnd,
-                    )
+                    Spacer(Modifier.height(MpDimens.SpaceS))
                 }
-                Spacer(Modifier.height(MpDimens.SpaceS))
             }
         }
     }
@@ -254,18 +264,37 @@ private fun Int.orDefault(value: Int): Int = if (this == 0) value else this
 
 /** Each font is chosen by what the user's own words look like in it; no names are written. */
 @Composable
-private fun FontChoice(text: String, style: TextStyleSpec, choose: (TextStyleSpec) -> Unit) {
+private fun FontPicker(
+    text: String,
+    style: TextStyleSpec,
+    choose: (TextStyleSpec) -> Unit,
+    onStyleChange: (TextStyleSpec) -> Unit,
+    onGestureEnd: () -> Unit,
+    modifier: Modifier,
+) {
     val own = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(SAMPLE_WORDS).joinToString(" ")
     val sample = own.ifEmpty { stringResource(R.string.text_font_sample) }
     val chosen = CaptionFonts.byId(style.font)
-    CaptionFonts.all.chunked(2).forEach { pair ->
-        Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
-            pair.forEach { font ->
-                FontCard(font, sample, style.bold, font == chosen, Modifier.weight(1f)) {
-                    choose(style.copy(font = font.id))
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = modifier.testTag("font-grid"),
+        contentPadding = PaddingValues(bottom = MpDimens.SpaceL),
+        horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
+                SwitchRow(stringResource(R.string.text_bold), style.bold) { choose(style.copy(bold = it)) }
+                StyleSlider(R.string.text_size, style.sizePermille, 20..250, onGestureEnd) {
+                    onStyleChange(style.copy(sizePermille = it))
                 }
+                Note(stringResource(R.string.text_font_count, CaptionFonts.all.size))
             }
-            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+        items(CaptionFonts.all, key = { it.id }) { font ->
+            FontCard(font, sample, style.bold, font == chosen, Modifier.fillMaxWidth()) {
+                choose(style.copy(font = font.id))
+            }
         }
     }
 }
@@ -279,7 +308,8 @@ private fun FontCard(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val family = remember(font, bold) { FontFamily(Font(if (bold) font.bold else font.regular)) }
+    val context = LocalContext.current
+    val family = remember(font, bold) { FontFamily(Typeface(CaptionTypefaces.load(context, font, bold))) }
     Box(
         modifier
             .height(64.dp)

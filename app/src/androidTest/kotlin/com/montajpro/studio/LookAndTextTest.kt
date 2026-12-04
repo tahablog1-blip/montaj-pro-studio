@@ -40,6 +40,7 @@ import com.montajpro.studio.support.ExportedVideo
 import com.montajpro.studio.support.TestMedia
 import com.montajpro.studio.support.isBlue
 import com.montajpro.studio.support.isGreen
+import com.montajpro.ui.CaptionFonts
 import com.montajpro.ui.R
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -50,8 +51,7 @@ import org.junit.runner.RunWith
 
 private const val CAPTION = "أهلاً وسهلاً"
 private const val PRESET = "اختبار"
-private val FONT_NAMES = listOf("Cairo", "Tajawal", "Amiri", "Reem Kufi", "Lalezar")
-private val FONT_IDS = listOf("cairo", "tajawal", "amiri", "reemkufi", "lalezar")
+private val FONT_NAMES = listOf("Cairo", "Tajawal", "Amiri", "Reem Kufi", "Lalezar", "Vibes", "Marhey")
 
 private fun brightness(pixel: Int): Int = (Color.red(pixel) + Color.green(pixel) + Color.blue(pixel)) / 3
 
@@ -276,6 +276,12 @@ class LookAndTextTest {
         app.await("autosave of $what", 30_000) { caption()?.let(condition) == true }
     }
 
+    private fun chooseFont(id: String) {
+        compose.onNodeWithTag("font-grid").performScrollToNode(hasTestTag("font-$id"))
+        app.click("font-$id")
+        awaitCaption("the font $id") { it.font == id }
+    }
+
     private fun textTab(name: String) {
         compose.onNodeWithTag("text-tab-$name").performScrollTo().performClick()
         compose.waitForIdle()
@@ -293,14 +299,20 @@ class LookAndTextTest {
         awaitCaption("the new caption") { true }
 
         textTab("FONT")
-        FONT_IDS.forEach { app.awaitTag("font-$it") }
+        app.awaitTag("font-grid")
+        // Every family loads: each one is brought on screen, which creates its typeface.
+        CaptionFonts.all.forEach { font ->
+            compose.onNodeWithTag("font-grid").performScrollToNode(hasTestTag("font-${font.id}"))
+            app.awaitTag("font-${font.id}")
+        }
         // Fonts are chosen by their look: none of their names is written anywhere.
         FONT_NAMES.forEach { name ->
             assertTrue("$name is written", compose.onAllNodes(hasText(name)).fetchSemanticsNodes().isEmpty())
         }
+        app.screenshot("panel-text-fonts-end")
+        chooseFont("marhey")
         app.screenshot("panel-text-fonts")
-        scrollAndClick("font-amiri")
-        awaitCaption("the font") { it.font == "amiri" }
+        chooseFont("amiri")
 
         textTab("COLOR")
         scrollAndClick("color-fill-FBBF24")
