@@ -1,9 +1,11 @@
 package com.montajpro.studio.support
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.util.Log
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -32,6 +34,12 @@ data class UiClip(val name: String, val seconds: Double)
 
 private val TIME = Regex("""(\d{2}):(\d{2})\.(\d)""")
 
+private const val LAYOUT_SETTLE_MS = 1_500L
+private const val BLACK_SUM = 60
+
+/** Near the sides, in the upper part of the picture: the preview's own buttons sit at the bottom. */
+private val FRAME_EDGES = listOf(0.05f to 0.05f, 0.95f to 0.05f, 0.05f to 0.55f, 0.95f to 0.55f)
+
 private fun milliseconds(match: MatchResult): Long {
     val (minutes, seconds, tenths) = match.destructured
     return minutes.toLong() * 60_000 + seconds.toLong() * 1_000 + tenths.toLong() * 100
@@ -55,7 +63,8 @@ class EditorRobot(private val rule: MontajRule) {
     fun await(what: String, timeoutMs: Long = 30_000, condition: () -> Boolean) {
         try {
             rule.waitUntil(timeoutMs) { condition() }
-        } catch (e: Exception) {
+        } catch (e: ComposeTimeoutException) {
+            // Not an Exception: Compose's timeout derives straight from Throwable.
             throw AssertionError("Timed out waiting for $what", e)
         }
     }
@@ -155,15 +164,31 @@ class EditorRobot(private val rule: MontajRule) {
     fun zoomOut(times: Int) = repeat(times) { click("editor-zoom-out") }
 
     /** Colour on screen at a point of the 9:16 picture inside the preview, as fractions. */
-    fun previewPixel(x: Float, y: Float): Int {
+    fun previewPixel(x: Float, y: Float): Int = previewPixels(listOf(x to y)).single()
+
+    private fun previewPixels(points: List<Pair<Float, Float>>): List<Int> {
         val bounds = rule.onNodeWithTag("preview").fetchSemanticsNode().boundsInWindow
         val height = min(bounds.height, bounds.width * 16f / 9f)
         val width = height * 9f / 16f
         val screen = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-        return screen.getPixel(
-            (bounds.center.x + (x - 0.5f) * width).toInt(),
-            (bounds.center.y + (y - 0.5f) * height).toInt(),
-        )
+        return points.map { (x, y) ->
+            screen.getPixel(
+                (bounds.center.x + (x - 0.5f) * width).toInt(),
+                (bounds.center.y + (y - 0.5f) * height).toInt(),
+            )
+        }
+    }
+
+    /**
+     * Waits for the picture to reach the edges of its frame, which every test video does. The layout
+     * is given time to settle first (the keyboard closing is not something Compose waits for), and
+     * nothing is touched meanwhile, so a picture left at an old size stays that way and fails.
+     */
+    fun awaitFilledPreview(what: String, timeoutMs: Long = 20_000) {
+        Thread.sleep(LAYOUT_SETTLE_MS)
+        await("the picture to fill the preview $what", timeoutMs) {
+            previewPixels(FRAME_EDGES).all { Color.red(it) + Color.green(it) + Color.blue(it) > BLACK_SUM }
+        }
     }
 
     // endregion

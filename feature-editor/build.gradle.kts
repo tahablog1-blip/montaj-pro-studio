@@ -31,5 +31,4 @@ dependencies {
     implementation(project(":feature-text"))
     implementation(project(":feature-audio"))
     implementation(project(":feature-import"))
-    implementation(libs.media3.ui.compose)
 }

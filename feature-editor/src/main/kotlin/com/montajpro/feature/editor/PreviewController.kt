@@ -14,6 +14,7 @@ import com.montajpro.core.export.FrameSize
 import com.montajpro.core.render.RenderPlan
 import com.montajpro.rendering.CompositionFactory
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +47,7 @@ class PreviewController(
     private var size: FrameSize? = null
     private var ticker: Job? = null
     private var pendingSeek: Job? = null
+    private var recoveries = 0
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -55,6 +57,7 @@ class PreviewController(
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) recoveries = 0
             if (playbackState == Player.STATE_ENDED) {
                 mutablePosition.value = plan?.durationUs ?: 0L
                 mutablePlayer.value?.pause()
@@ -62,10 +65,10 @@ class PreviewController(
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            Log.e(TAG, "Preview failed", error)
-            mutableError.value = error.errorCodeName
-            // A failed composition player cannot be reused; the next edit builds a new one.
-            discardPlayer()
+            val failed = mutablePlayer.value ?: return
+            // This can arrive from inside setComposition, where releasing the player would leave it
+            // half built. Dispatchers.Main always posts, so it is handled once that call returns.
+            scope.launch(Dispatchers.Main) { onFailed(failed, error) }
         }
     }
 
@@ -81,18 +84,40 @@ class PreviewController(
             return
         }
         mutablePosition.value = mutablePosition.value.coerceIn(0, newPlan.durationUs)
+        build()
+    }
+
+    private fun build() {
+        val wanted = plan ?: return
+        val frame = size ?: return
         try {
             val current = mutablePlayer.value ?: CompositionPlayer.Builder(context).build().also {
                 it.addListener(listener)
                 mutablePlayer.value = it
             }
             current.pause()
-            current.setComposition(compositions.create(newPlan, newSize), toMs(mutablePosition.value))
+            current.setComposition(compositions.create(wanted, frame), toMs(mutablePosition.value))
             if (current.playbackState == Player.STATE_IDLE) current.prepare()
         } catch (e: RuntimeException) {
             Log.e(TAG, "Could not build the preview", e)
             mutableError.value = e.message ?: e.javaClass.simpleName
             discardPlayer()
+        }
+    }
+
+    /** A failed composition player cannot be reused: it is dropped, and rebuilt after a timeout. */
+    private fun onFailed(failed: CompositionPlayer, error: PlaybackException) {
+        if (mutablePlayer.value !== failed) return
+        discardPlayer()
+        // The player allows a fixed half second for releasing the previous clips' decoders, which a
+        // slow device can overrun. Nothing is wrong with the composition itself.
+        if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT && recoveries < MAX_RECOVERIES) {
+            recoveries++
+            Log.w(TAG, "The preview timed out; building it again", error)
+            build()
+        } else {
+            Log.e(TAG, "Preview failed", error)
+            mutableError.value = error.errorCodeName
         }
     }
 
@@ -159,5 +184,6 @@ class PreviewController(
         const val FRAME_MS = 33L
         const val SEEK_INTERVAL_MS = 60L
         const val END_TOLERANCE_US = 50_000L
+        const val MAX_RECOVERIES = 2
     }
 }

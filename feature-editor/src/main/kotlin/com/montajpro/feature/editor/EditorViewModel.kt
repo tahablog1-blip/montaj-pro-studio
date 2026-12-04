@@ -104,6 +104,7 @@ class EditorViewModel @Inject constructor(
                         rippleEdit = latest.rippleEdit,
                         snapping = latest.snapping,
                         exportResolution = latest.export.resolution,
+                        previewShortSide = latest.previewQuality.shortSide,
                     )
                 }
                 refreshPreview()

@@ -150,6 +150,7 @@ class EditingScenarioTest {
         compose.onNodeWithTag("text-add").performScrollTo().performClick()
         app.await("the caption on the timeline") { app.clips("TEXT").size == 1 }
         assertEquals(CAPTION, app.clips("TEXT").single().name)
+        app.awaitFilledPreview("after the keyboard closed")
     }
 
     private fun addMusic() {
@@ -160,6 +161,7 @@ class EditingScenarioTest {
         app.pick(TestMedia.MUSIC)
         app.await("the music on the timeline") { app.clips("MUSIC").size == 1 }
         assertTrue(app.clips("MUSIC").single().seconds in 11.8..12.2)
+        app.awaitFilledPreview("after the media picker closed")
     }
 
     private fun movePlayheadAndPlay() {

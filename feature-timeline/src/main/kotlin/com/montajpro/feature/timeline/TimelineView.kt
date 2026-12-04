@@ -1,6 +1,7 @@
 package com.montajpro.feature.timeline
 
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -83,6 +84,7 @@ private val HandleBar = 12.dp
 private val HeaderWidth = 44.dp
 private val SnapDistance = 8.dp
 private val OffscreenMargin = 64.dp
+private const val GESTURE_TAG = "MontajTimeline"
 
 private data class ClipDrag(val clipId: String, val offsetPx: Float)
 
@@ -176,6 +178,7 @@ fun TimelineView(
                                                         val target = track.clips.count {
                                                             it.id != clip.id && it.startUs + it.durationUs / 2 < center
                                                         }
+                                                        Log.d(GESTURE_TAG, "reorder ${clip.id} to $target of ${track.clips.size}")
                                                         currentActions.onReorder(clip.id, target)
                                                     } else if (deltaUs != 0L) {
                                                         currentActions.onMoveFree(clip.id, clip.startUs + deltaUs, snapUs)
@@ -323,6 +326,7 @@ private fun ClipBlock(
                 var total = 0f
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
+                        Log.d(GESTURE_TAG, "long press on ${clip.id}")
                         total = 0f
                         select()
                         move(0f)
@@ -332,8 +336,14 @@ private fun ClipBlock(
                         total += amount.x
                         move(total)
                     },
-                    onDragEnd = { drop(total) },
-                    onDragCancel = { cancel() },
+                    onDragEnd = {
+                        Log.d(GESTURE_TAG, "drag ended after $total px")
+                        drop(total)
+                    },
+                    onDragCancel = {
+                        Log.d(GESTURE_TAG, "drag cancelled after $total px")
+                        cancel()
+                    },
                 )
             },
     ) {

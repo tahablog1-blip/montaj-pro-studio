@@ -45,7 +45,7 @@ adb pull /sdcard/Movies/MontajPro "$out/exported" || true
 adb shell getprop ro.build.version.sdk > "$out/device-api.txt"
 
 kill "$logcat_pid" 2>/dev/null
-grep -E 'Acceptance|AndroidRuntime|FATAL|MontajExport|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
+grep -E 'Acceptance|MontajTimeline|AndroidRuntime|FATAL|MontajExport|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
   > "$out/logcat-highlights.txt" || true
 # The full log is large and mostly the system's own noise.
 tail -n 20000 "$out/logcat.txt" > "$out/logcat-tail.txt"

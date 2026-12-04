@@ -1,5 +1,6 @@
 package com.montajpro.feature.editor
 
+import com.montajpro.core.domain.PreviewQuality
 import com.montajpro.core.engine.RejectReason
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.model.Project
@@ -48,4 +49,6 @@ data class EditorUiState(
     val rippleEdit: Boolean = false,
     val snapping: Boolean = true,
     val exportResolution: Resolution = Resolution.P1080,
+    /** Shorter side, in pixels, of the preview's frame. */
+    val previewShortSide: Int = PreviewQuality.BALANCED.shortSide,
 )

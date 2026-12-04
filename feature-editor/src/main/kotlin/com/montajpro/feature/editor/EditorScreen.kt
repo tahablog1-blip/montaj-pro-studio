@@ -59,7 +59,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.ui.compose.PlayerSurface
 import com.montajpro.core.engine.RejectReason
 import com.montajpro.core.export.ExportMath
 import com.montajpro.core.export.Resolution
@@ -164,6 +163,7 @@ fun EditorScreen(
                             Messages(state, viewModel)
                             PreviewArea(
                                 project = project,
+                                previewShortSide = state.previewShortSide,
                                 viewModel = viewModel,
                                 fullscreen = fullscreen,
                                 onToggleFullscreen = { fullscreen = !fullscreen },
@@ -403,6 +403,7 @@ private fun messageText(message: EditorMessage): String = when (message) {
 @Composable
 private fun PreviewArea(
     project: Project,
+    previewShortSide: Int,
     viewModel: EditorViewModel,
     fullscreen: Boolean,
     onToggleFullscreen: () -> Unit,
@@ -424,8 +425,9 @@ private fun PreviewArea(
             }
         } else {
             val (ratioWidth, ratioHeight) = ExportMath.ratioOf(project)
-            PlayerSurface(
+            PreviewSurface(
                 player = player,
+                size = ExportMath.frameSize(project, previewShortSide),
                 modifier = Modifier.aspectRatio(ratioWidth.toFloat() / ratioHeight),
             )
             Box(
