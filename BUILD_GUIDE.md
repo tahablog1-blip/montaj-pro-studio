@@ -3,7 +3,7 @@
 ## المتطلبات
 
 - JDK 17 أو أحدث.
-- Android SDK: منصة `compileSdk 37`. أدنى إصدار للتشغيل Android 8 (API 26)، والهدف API 36.
+- Android SDK: منصة `compileSdk 37.1`. أدنى إصدار للتشغيل Android 8 (API 26)، والهدف API 36.
 - Android Studio يدعم AGP 9.4، أو سطر الأوامر. Gradle 9.6.0 عبر `./gradlew`.
 - اتصال بالإنترنت في أول بناء لتنزيل المكتبات.
 

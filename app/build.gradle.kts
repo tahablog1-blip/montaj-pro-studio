@@ -17,7 +17,11 @@ fun secret(key: String, variable: String): String? = signingFile.getProperty(key
 
 android {
     namespace = "com.montajpro.studio"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.montajpro.studio"

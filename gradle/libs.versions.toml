@@ -4,6 +4,8 @@ agp = "9.4.1"
 kotlin = "2.3.21"
 ksp = "2.3.13"
 compileSdk = "37"
+# Compose 1.13 needs API 37.1 or later.
+compileSdkMinor = "1"
 targetSdk = "36"
 minSdk = "26"
 

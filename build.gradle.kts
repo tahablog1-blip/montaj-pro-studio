@@ -10,13 +10,16 @@ plugins {
 }
 
 val sdkCompile = libs.versions.compileSdk.get().toInt()
+val sdkCompileMinor = libs.versions.compileSdkMinor.get().toInt()
 val sdkMin = libs.versions.minSdk.get().toInt()
 
 // Shared settings for every Android library module.
 subprojects {
     pluginManager.withPlugin("com.android.library") {
         extensions.configure<LibraryExtension> {
-            compileSdk = sdkCompile
+            compileSdk {
+                version = release(sdkCompile) { minorApiLevel = sdkCompileMinor }
+            }
             defaultConfig {
                 minSdk = sdkMin
                 testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
