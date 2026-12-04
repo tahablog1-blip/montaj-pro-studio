@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -126,7 +127,8 @@ private const val SAMPLE_PROGRESS = 0.55f
  * Effects, filters, colour, movement and transitions of one clip of the video track.
  *
  * @param frame a frame of that clip, on which every preview is drawn.
- * @param playheadUs the playhead on the film.
+ * @param playhead the playhead on the film. It is read only where a value that follows it is shown,
+ * so that playing does not redraw the whole panel on every tick.
  */
 @Composable
 fun LookPanel(
@@ -135,7 +137,7 @@ fun LookPanel(
     isFirstClip: Boolean,
     frame: Bitmap?,
     thumbnailer: ShaderThumbnailer,
-    playheadUs: Long,
+    playhead: () -> Long,
     presets: List<EffectPreset>,
     actions: LookActions,
     onTab: (LookTab) -> Unit,
@@ -170,8 +172,6 @@ fun LookPanel(
             )
         }
         val body = Modifier.weight(1f).fillMaxWidth()
-        val sourceUs = clip.sourceTime(playheadUs)
-        val offsetUs = sourceUs - clip.sourceInUs
         var focused by remember(clip.id) { mutableStateOf<VisualEffect?>(null) }
         var settings by rememberSaveable(clip.id) { mutableStateOf(false) }
         var byHand by rememberSaveable(clip.id) {
@@ -181,8 +181,7 @@ fun LookPanel(
             LookTab.EFFECTS -> if (settings) {
                 EffectSettings(
                     clip = clip,
-                    offsetUs = offsetUs,
-                    sourceUs = sourceUs,
+                    playhead = playhead,
                     selected = focused,
                     onSelect = { focused = it },
                     presets = presets,
@@ -193,7 +192,7 @@ fun LookPanel(
             } else {
                 Effects(
                     clip = clip,
-                    sourceUs = sourceUs,
+                    playhead = playhead,
                     focused = focused,
                     onFocus = { focused = it },
                     hasPresets = presets.isNotEmpty(),
@@ -216,7 +215,7 @@ fun LookPanel(
                     tag = { if (it) "motion-manual" else "motion-ready" },
                 )
                 if (byHand) {
-                    TransformControls(clip, offsetUs, sourceUs, actions)
+                    TransformControls(clip, playhead, actions)
                 } else {
                     MpMotionControls(
                         motion = clip.motion,
@@ -238,7 +237,7 @@ fun LookPanel(
 @Composable
 private fun Effects(
     clip: Clip,
-    sourceUs: Long,
+    playhead: () -> Long,
     focused: VisualEffect?,
     onFocus: (VisualEffect) -> Unit,
     hasPresets: Boolean,
@@ -301,7 +300,12 @@ private fun Effects(
             // Presets can be applied to a clip that has no effect yet.
             if (hasPresets) SettingsButton(onSettings)
         } else {
-            val strength = adjusting.valueAt(EffectValue.STRENGTH, sourceUs).roundToInt()
+            // Redrawn only when the strength itself changes, not on every tick of the playhead.
+            val strength by remember(clip, adjusting.type, playhead) {
+                derivedStateOf {
+                    adjusting.valueAt(EffectValue.STRENGTH, clip.sourceTime(playhead())).roundToInt()
+                }
+            }
             MpLabeledSlider(
                 label = stringResource(R.string.look_intensity, stringResource(adjusting.type.labelRes)),
                 value = strength,

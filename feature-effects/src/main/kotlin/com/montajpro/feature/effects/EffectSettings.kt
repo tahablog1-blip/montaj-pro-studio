@@ -32,6 +32,7 @@ import com.montajpro.core.model.VisualEffect
 import com.montajpro.core.motion.Keyframes
 import com.montajpro.core.motion.change
 import com.montajpro.core.motion.ease
+import com.montajpro.core.motion.sourceTime
 import com.montajpro.core.motion.toggleKey
 import com.montajpro.core.motion.valueAt
 import com.montajpro.ui.MpChoiceRow
@@ -65,14 +66,12 @@ private fun EffectValue.text(value: Int): String = if (this == EffectValue.ANGLE
 /**
  * Every setting of the effects of one clip, their keyframes and order, and saved presets.
  *
- * @param offsetUs the playhead, measured from the start of the clip.
- * @param sourceUs the same moment measured in the clip's source, where keyframes live.
+ * @param playhead the playhead on the film.
  */
 @Composable
 internal fun EffectSettings(
     clip: Clip,
-    offsetUs: Long,
-    sourceUs: Long,
+    playhead: () -> Long,
     selected: VisualEffect?,
     onSelect: (VisualEffect) -> Unit,
     presets: List<EffectPreset>,
@@ -120,15 +119,18 @@ internal fun EffectSettings(
                     tag = { "applied-${it.name}" },
                 )
             }
-            Controls(clip, effect, offsetUs, sourceUs, actions)
+            Controls(clip, effect, playhead, actions)
         }
         Presets(clip, presets, actions)
     }
 }
 
 @Composable
-private fun Controls(clip: Clip, effect: ClipEffect, offsetUs: Long, sourceUs: Long, actions: LookActions) {
+private fun Controls(clip: Clip, effect: ClipEffect, playhead: () -> Long, actions: LookActions) {
     val type = effect.type
+    // The moment of the source under the playhead, where keyframes live.
+    val sourceUs = clip.sourceTime(playhead())
+    val offsetUs = sourceUs - clip.sourceInUs
     val keyTimes = effect.keys.values.flatten().map { it.timeUs - clip.sourceInUs }.distinct()
     MpClipScrubber(clip.durationUs, offsetUs, keyTimes, actions::seekInClip)
     if (keyTimes.isEmpty()) Note(stringResource(R.string.key_hint))
@@ -180,7 +182,7 @@ private fun Controls(clip: Clip, effect: ClipEffect, offsetUs: Long, sourceUs: L
         val place = clip.effects.indexOfFirst { it.type == type }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.fx_order) + "  ⁨${place + 1}/${clip.effects.size}⁩",
+                stringResource(R.string.fx_order) + "  \u2068${place + 1}/${clip.effects.size}\u2069",
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.weight(1f),
             )

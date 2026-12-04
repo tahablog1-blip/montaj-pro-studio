@@ -47,6 +47,7 @@ class PreviewController(
     private var size: FrameSize? = null
     private var ticker: Job? = null
     private var pendingSeek: Job? = null
+    private var redraw: Job? = null
     private var recoveries = 0
 
     /** Asked for by [playWhenShown], and played once the composition shows the change. */
@@ -106,6 +107,7 @@ class PreviewController(
         val current = mutablePlayer.value ?: return
         val duration = plan?.durationUs ?: return
         pendingSeek?.cancel()
+        redraw?.cancel()
         mutablePosition.value = range.first.coerceIn(0, duration)
         stopAtUs = range.last.coerceAtMost(duration)
         current.seekTo(toMs(mutablePosition.value))
@@ -115,6 +117,7 @@ class PreviewController(
     private fun forgetRange() {
         requested = null
         stopAtUs = null
+        redraw?.cancel()
     }
 
     private fun build() {
@@ -201,16 +204,31 @@ class PreviewController(
             if (stop != null && mutablePosition.value >= stop) {
                 stopAtUs = null
                 current.pause()
-                // A device that fell behind is left showing an earlier frame; seeking draws this one.
-                current.seekTo(toMs(mutablePosition.value))
+                redrawWhenSettled(current)
             }
             delay(FRAME_MS)
+        }
+    }
+
+    /**
+     * A device that fell behind is left showing an earlier frame after an automatic stop; seeking
+     * draws the right one. The player ignores a seek to the millisecond it is already on, so this
+     * waits for the pause to take effect and then goes one millisecond back. It runs outside the
+     * ticker, which the pause cancels.
+     */
+    private fun redrawWhenSettled(stopped: CompositionPlayer) {
+        redraw = scope.launch {
+            delay(SETTLE_MS)
+            if (mutablePlayer.value === stopped) {
+                stopped.seekTo((stopped.currentPosition - 1).coerceAtLeast(0))
+            }
         }
     }
 
     private fun discardPlayer() {
         ticker?.cancel()
         pendingSeek?.cancel()
+        redraw?.cancel()
         mutablePlaying.value = false
         mutablePlayer.value?.let {
             it.removeListener(listener)
@@ -226,6 +244,7 @@ class PreviewController(
         const val TAG = "Preview"
         const val FRAME_MS = 33L
         const val SEEK_INTERVAL_MS = 60L
+        const val SETTLE_MS = 120L
         const val END_TOLERANCE_US = 50_000L
         const val MAX_RECOVERIES = 2
     }

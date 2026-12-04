@@ -15,6 +15,7 @@ import com.montajpro.core.model.TransformValue
 import com.montajpro.core.motion.Keyframes
 import com.montajpro.core.motion.change
 import com.montajpro.core.motion.ease
+import com.montajpro.core.motion.sourceTime
 import com.montajpro.core.motion.toggleKey
 import com.montajpro.core.motion.valueAt
 import com.montajpro.ui.MpClipScrubber
@@ -38,7 +39,10 @@ private fun TransformValue.text(value: Int): String =
 
 /** Where the clip is drawn, set by hand and animated with keyframes. */
 @Composable
-internal fun TransformControls(clip: Clip, offsetUs: Long, sourceUs: Long, actions: LookActions) {
+internal fun TransformControls(clip: Clip, playhead: () -> Long, actions: LookActions) {
+    // The moment of the source under the playhead, where keyframes live.
+    val sourceUs = clip.sourceTime(playhead())
+    val offsetUs = sourceUs - clip.sourceInUs
     val keyTimes = clip.transformKeys.values.flatten().map { it.timeUs - clip.sourceInUs }.distinct()
     Column(Modifier.fillMaxWidth()) {
         MpClipScrubber(clip.durationUs, offsetUs, keyTimes, actions::seekInClip)
