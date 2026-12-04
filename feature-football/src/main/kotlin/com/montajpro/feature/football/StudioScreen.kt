@@ -29,6 +29,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -51,11 +53,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -88,6 +92,7 @@ private val FEATURED = listOf(
 )
 
 private const val CARD_PIXELS = 420
+private val CARD_PREVIEW_MAX = 220.dp
 private const val DETAIL_PIXELS = 960
 private const val COMPARE_PIXELS = 720
 
@@ -136,6 +141,7 @@ private fun Browse(
     val state = viewModel.browse
     val resources = LocalResources.current
     var deleting by remember { mutableStateOf<SavedDesign?>(null) }
+    val focus = LocalFocusManager.current
 
     fun ofTemplate(template: GraphicTemplate) = Design(
         template.id,
@@ -237,11 +243,15 @@ private fun Browse(
                     frame = frame,
                     favorite = design.template.id in library.favorites,
                     comparing = state.first?.key == design.key,
-                    onOpen = { state.detail = design },
+                    onOpen = {
+                        focus.clearFocus()
+                        state.detail = design
+                    },
                     onAdd = { actions.addGraphic(design.spec, design.durationUs, edit = false) },
                     onEdit = { actions.addGraphic(design.spec, design.durationUs, edit = true) },
                     onFavorite = { viewModel.toggleFavorite(design.template.id) },
                     onCompare = {
+                        focus.clearFocus()
                         val first = state.first
                         when {
                             first == null -> state.first = design
@@ -286,6 +296,7 @@ private fun PageButton(
 
 @Composable
 private fun Tabs(state: BrowseState) {
+    val focus = LocalFocusManager.current
     val tabs = listOf<StudioTab>(StudioTab.Featured) + GraphicCategory.entries.map { StudioTab.Category(it) } +
         listOf(StudioTab.Favorites, StudioTab.Mine)
     LazyRow(
@@ -309,6 +320,7 @@ private fun Tabs(state: BrowseState) {
             FilterChip(
                 selected = state.tab == tab,
                 onClick = {
+                    focus.clearFocus()
                     state.tab = tab
                     state.query = ""
                     state.style = null
@@ -327,11 +339,14 @@ private fun Tabs(state: BrowseState) {
 
 @Composable
 private fun Filters(state: BrowseState, count: Int, showEvents: Boolean) {
+    val focus = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs)) {
         OutlinedTextField(
             value = state.query,
             onValueChange = { state.query = it.take(40) },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
             leadingIcon = { Icon(MpIcons.Search, contentDescription = null) },
             label = { Text(stringResource(R.string.fb_search)) },
             modifier = Modifier.fillMaxWidth().testTag("fb-search"),
@@ -340,6 +355,29 @@ private fun Filters(state: BrowseState, count: Int, showEvents: Boolean) {
             Hint(stringResource(R.string.fb_event_for_preview))
             EventChoice(state.event) { state.event = it }
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Hint(stringResource(R.string.fb_count, count), Modifier.weight(1f).testTag("fb-count"))
+            FilterChip(
+                selected = state.filtersOpen || state.style != null || state.motion != null,
+                onClick = {
+                    focus.clearFocus()
+                    state.filtersOpen = !state.filtersOpen
+                },
+                label = { Text(stringResource(R.string.fb_filters), maxLines = 1) },
+                modifier = Modifier.testTag("fb-filters"),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MpColors.Violet,
+                    selectedLabelColor = Color.White,
+                ),
+            )
+        }
+        if (state.filtersOpen) StyleAndMotion(state)
+    }
+}
+
+@Composable
+private fun StyleAndMotion(state: BrowseState) {
+    Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs)) {
         MpChoiceRow(
             options = listOf<GraphicStyle?>(null) + GraphicStyle.entries,
             selected = state.style,
@@ -355,7 +393,6 @@ private fun Filters(state: BrowseState, count: Int, showEvents: Boolean) {
             onSelect = { state.motion = it },
             tag = { "fb-motion-${it?.name ?: "all"}" },
         )
-        Hint(stringResource(R.string.fb_count, count), Modifier.testTag("fb-count"))
     }
 }
 
@@ -402,6 +439,7 @@ private fun DesignPreview(
     frame: ImageBitmap?,
     pixels: Int,
     modifier: Modifier,
+    startSettled: Boolean = false,
 ) {
     val name = design.saved?.name ?: stringResource(templateName(design.template.id))
     GraphicPreview(
@@ -413,6 +451,7 @@ private fun DesignPreview(
         background = frame,
         description = stringResource(R.string.fb_preview_of, name),
         modifier = modifier.aspectRatio(context.aspect),
+        startSettled = startSettled,
     )
 }
 
@@ -442,14 +481,20 @@ private fun DesignCard(
             )
             .testTag("fb-card-${design.template.id}"),
     ) {
-        DesignPreview(
-            design,
-            context,
-            viewModel,
-            frame,
-            CARD_PIXELS,
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen),
-        )
+        Box(
+            Modifier.fillMaxWidth().background(Color.Black).clickable(role = Role.Button, onClick = onOpen),
+            contentAlignment = Alignment.Center,
+        ) {
+            DesignPreview(
+                design,
+                context,
+                viewModel,
+                frame,
+                CARD_PIXELS,
+                Modifier.heightIn(max = CARD_PREVIEW_MAX),
+                startSettled = true,
+            )
+        }
         Column(Modifier.padding(horizontal = MpDimens.SpaceS, vertical = MpDimens.SpaceXs)) {
             Text(
                 design.saved?.name ?: stringResource(templateName(design.template.id)),

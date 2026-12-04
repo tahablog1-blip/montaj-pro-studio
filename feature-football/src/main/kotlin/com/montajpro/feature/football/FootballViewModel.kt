@@ -44,6 +44,7 @@ class BrowseState {
     var query by mutableStateOf("")
     var style by mutableStateOf<GraphicStyle?>(null)
     var motion by mutableStateOf<EnterMotion?>(null)
+    var filtersOpen by mutableStateOf(false)
     var event by mutableStateOf(MatchEvent.GOAL)
     val grid = LazyGridState()
 

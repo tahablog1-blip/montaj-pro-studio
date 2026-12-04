@@ -695,6 +695,7 @@
     <string name="fb_style_dark">Premium dark</string>
     <string name="fb_style_dynamic">Dynamic</string>
     <string name="fb_style_arabic">Modern Arabic</string>
+    <string name="fb_filters">Filters</string>
     <string name="fb_all_styles">All styles</string>
     <string name="fb_all_motions">All motion</string>
     <string name="fb_search">Search designs</string>

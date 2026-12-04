@@ -74,6 +74,8 @@ private class Frames(size: FrameSize) {
  * drawing as preview and export.
  *
  * @param stillAtUs when not null, one still instant is shown instead of the movement.
+ * @param startSettled the movement begins with the design already in place, so that a thumbnail shows
+ * it at once; it then leaves and comes in again.
  */
 @Composable
 fun GraphicPreview(
@@ -86,6 +88,7 @@ fun GraphicPreview(
     description: String,
     modifier: Modifier = Modifier,
     stillAtUs: Long? = null,
+    startSettled: Boolean = false,
 ) {
     var frame by remember(size) { mutableStateOf<ImageBitmap?>(null) }
     val frames = remember(size) { Frames(size) }
@@ -100,7 +103,8 @@ fun GraphicPreview(
             val started = System.nanoTime()
             while (true) {
                 val length = currentDuration.coerceAtLeast(1)
-                val time = stillAtUs ?: (((System.nanoTime() - started) / 1000) % (length + REST_US))
+                val ahead = if (startSettled) length / 2 else 0L
+                val time = stillAtUs ?: (((System.nanoTime() - started) / 1000 + ahead) % (length + REST_US))
                 val drawn = withContext(drawing) {
                     val scene =
                         GraphicEngine.scene(currentSpec, currentMatch, size.width, size.height, time, length)

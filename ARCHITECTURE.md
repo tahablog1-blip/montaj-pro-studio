@@ -13,7 +13,7 @@ Clean Architecture مع MVVM. الواجهة تعتمد على النطاق (`co
 | `core-rendering` | بناء تركيب Media3، رسم النص، محرك التصدير |
 | `core-audio` | مغلف مستوى الصوت والتلاشي، استخراج الموجات |
 | `core-data` | Room وDataStore |
-| `feature-home` / `-import` / `-editor` / `-timeline` / `-text` / `-audio` / `-export` / `-settings` | الشاشات |
+| `feature-home` / `-import` / `-editor` / `-timeline` / `-text` / `-audio` / `-export` / `-settings` / `-football` | الشاشات |
 | `core-ai`، `feature-effects`، `feature-templates` | محجوزة لمراحل لاحقة (وثيقة فقط) |
 
 ## قرارات التصميم
@@ -54,6 +54,15 @@ Compose  →  ViewModel  →  TimelineEditor (خالص)  →  History
 - المعاينة والتصدير وصور القوائم المصغرة تستعمل المصادر نفسها (`core-rendering`).
 - أسماء قيم `VisualEffect` و`TransitionKind` و`ColorFilter` تُحفظ في المشاريع: تُضاف ولا يُعاد تسميتها.
 - إضافة مؤثر: القيمة في `model/Effects.kt` مع الإعدادات التي يقرؤها فقط، وبرنامجه، واسمه في `LookLabels.kt` و`tools/gen_strings.py`، ثم `tools/shaders/run.sh`.
+
+## رسوم كرة القدم
+
+- `core/graphics` (‏Kotlin خالص): كل تصميم دالة ترسم **مشهداً** (أشكال ونصوص وصور) للحظة معينة بوحدات مستقلة عن الدقة (أقصر ضلع = 1000)، و`Motion` يطبق حركات الدخول والبقاء والخروج على أجزائه.
+- `core-rendering`: ‏`GraphicRenderer` يرسم المشهد على Canvas برمجي، وهو نفسه للمعاينة والتصدير وصور الاستوديو المتحركة وصورة PNG، و`GraphicTrackOverlay` يضعه فوق الفيديو عبر Media3.
+- المقطع على مسار `GRAPHIC` يحمل `GraphicSpec` (التصميم وما غُيّر فيه فقط)، والمشروع يحمل `MatchIdentity`.
+- `feature-football`: شاشات الاستوديو وبيانات المباراة والملخص ومحرر الرسم. المفضلة و«تصاميمي» في DataStore، والصور تُنسخ إلى `files/graphics`.
+- إضافة تصميم: دالة في ملف قوالب قسمه، واسمه في `Labels.kt` و`tools/gen_strings.py`، ثم `tools/graphics/run.sh` لمعاينته.
+- معرّفات التصاميم وأسماء قيم `model` تُحفظ في المشاريع: تُضاف ولا يُعاد تسميتها.
 
 ## قاعدة البيانات (الإصدار 1)
 

@@ -746,6 +746,7 @@ STRINGS = {
     "fb_style_dark": ("داكن فاخر", "Premium dark"),
     "fb_style_dynamic": ("حماسي", "Dynamic"),
     "fb_style_arabic": ("عربي حديث", "Modern Arabic"),
+    "fb_filters": ("تصفية", "Filters"),
     "fb_all_styles": ("كل الأنماط", "All styles"),
     "fb_all_motions": ("كل الحركات", "All motion"),
     "fb_search": ("ابحث في القوالب", "Search designs"),

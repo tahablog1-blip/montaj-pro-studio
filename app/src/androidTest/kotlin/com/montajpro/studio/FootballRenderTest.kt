@@ -3,6 +3,8 @@ package com.montajpro.studio
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +19,8 @@ import com.montajpro.core.graphics.StatKind
 import com.montajpro.core.graphics.TeamIdentity
 import com.montajpro.studio.support.keepPicture
 import dagger.hilt.android.EntryPointAccessors
+import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,12 +59,11 @@ private val MATCH = MatchIdentity(
 @RunWith(AndroidJUnit4::class)
 class FootballRenderTest {
 
-    private val renderer by lazy {
-        EntryPointAccessors.fromApplication(
-            InstrumentationRegistry.getInstrumentation().targetContext.applicationContext,
-            InspectionEntryPoint::class.java,
-        ).graphics()
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val app by lazy {
+        EntryPointAccessors.fromApplication(context.applicationContext, InspectionEntryPoint::class.java)
     }
+    private val renderer by lazy { app.graphics() }
 
     private fun draw(template: GraphicTemplate, bitmap: Bitmap) {
         val duration = template.durationMs * 1_000L
@@ -107,6 +110,36 @@ class FootballRenderTest {
 
     @Test
     fun everyDesignDrawsWide() = sheets("wide", 640, 360, 3, 5)
+
+    /** What choosing a logo does after the picker: the copy, the colours taken from it, and its place on a design. */
+    @Test
+    fun anUploadedCrestIsUsed() {
+        val picture = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)
+        Canvas(picture).drawCircle(200f, 200f, 190f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.MAGENTA })
+        val file = File(context.cacheDir, "crest.png")
+        file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val pictures = app.pictures()
+        val path = checkNotNull(runBlocking { pictures.import(Uri.fromFile(file)) }) { "The picture was not copied" }
+        val colors = checkNotNull(runBlocking { pictures.colors(path) }) { "No colours from the crest" }
+        val primary = colors.first.toInt()
+        assertTrue("Not the crest's colour: ${Integer.toHexString(primary)}", isMagenta(primary))
+
+        val frame = Bitmap.createBitmap(540, 960, Bitmap.Config.ARGB_8888)
+        val template = checkNotNull(GraphicCatalog.byId("score.bar"))
+        val duration = template.durationMs * 1_000L
+        val match = MATCH.copy(home = MATCH.home.copy(logo = path))
+        val scene = GraphicEngine.scene(GraphicSpec(template.id), match, 540, 960, duration * 3 / 5, duration)
+        renderer.draw(frame, listOf(scene))
+        keepPicture("football-own-crest", frame)
+        var count = 0
+        for (y in 0 until frame.height step 2) {
+            for (x in 0 until frame.width step 2) if (isMagenta(frame.getPixel(x, y))) count++
+        }
+        assertTrue("The crest is not on the design: $count", count > 100)
+    }
+
+    private fun isMagenta(pixel: Int): Boolean = Color.alpha(pixel) > 200 &&
+        Color.red(pixel) > 180 && Color.blue(pixel) > 180 && Color.green(pixel) < 90
 
     /** A frame of a design at the largest size offered, as the export would draw it. */
     @Test

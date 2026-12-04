@@ -1,13 +1,18 @@
 package com.montajpro.studio
 
+import android.content.ContentUris
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.provider.MediaStore
 import android.util.Log
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -27,6 +32,7 @@ import com.montajpro.studio.support.ExportedVideo
 import com.montajpro.studio.support.TestMedia
 import com.montajpro.studio.support.isGreen
 import com.montajpro.studio.support.isRed
+import com.montajpro.ui.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -36,6 +42,7 @@ import org.junit.runner.RunWith
 private const val HOME = "الصقور"
 private const val AWAY = "النمور"
 private const val TITLE = "قمة الجولة"
+private const val SAVED = "تصميمي"
 
 /** How much of the band where a score bar sits is no longer the clip's own plain colour. */
 private fun Bitmap.drawnOver(plain: (Int) -> Boolean): Int {
@@ -110,14 +117,32 @@ class FootballStudioTest {
         compose.waitForIdle()
     }
 
+    /** Scrolls the grid until something in it is really on screen: a click outside does nothing. */
+    private fun reveal(tag: String) {
+        compose.onNodeWithTag("fb-grid").performScrollToNode(hasTestTag(tag))
+        compose.onNodeWithTag(tag).performScrollTo()
+        compose.waitForIdle()
+    }
+
+    private fun press(tag: String) {
+        reveal(tag)
+        app.click(tag)
+    }
+
     private fun tab(name: String) {
         compose.onNodeWithTag("fb-tabs").performScrollToNode(hasTestTag("fb-tab-$name"))
         app.click("fb-tab-$name")
         app.await("the $name tab") { app.isSelected("fb-tab-$name") }
     }
 
-    /** The moving thumbnails need a moment to draw before a picture of them is worth keeping. */
-    private fun settle() = Thread.sleep(1_500)
+    /**
+     * The moving thumbnails need a moment to draw before a picture of them is worth keeping. Their
+     * loop waits on the test's own clock, which stands still unless it is moved along.
+     */
+    private fun settle() = repeat(15) {
+        Thread.sleep(100)
+        compose.mainClock.advanceTimeBy(100)
+    }
 
     private fun browse() {
         app.tool("football")
@@ -139,20 +164,33 @@ class FootballStudioTest {
         compose.onNodeWithTag("fb-search").performTextInput("شريط")
         compose.waitForIdle()
         showCard("score.bar")
+        settle()
         app.screenshot("football-search")
 
+        // Choosing a tab puts the keyboard away, so that it does not stay over the designs.
         tab("featured")
-        showCard("score.bar")
-        app.click("fb-favorite-score.bar")
+        app.await("the keyboard to close") { !app.keyboardVisible() }
+
+        // Styles are folded away until asked for.
+        press("fb-filters")
+        compose.onNodeWithTag("fb-style-NEON").performScrollTo().performClick()
+        compose.waitForIdle()
+        app.screenshot("football-filters")
+        compose.onNodeWithTag("fb-style-all").performScrollTo().performClick()
+        press("fb-filters")
+        app.await("the styles to fold away") { !app.exists("fb-style-all") }
+
+        press("fb-favorite-score.bar")
         tab("favorites")
         app.awaitTag("fb-card-score.bar")
+        reveal("fb-add-score.bar")
+        settle()
+        app.screenshot("football-favorites")
         tab("featured")
 
         // One design large, then two side by side.
-        showCard("score.bar")
-        app.click("fb-compare-score.bar")
-        showCard("event.burst")
-        app.click("fb-compare-event.burst")
+        press("fb-compare-score.bar")
+        press("fb-compare-event.burst")
         app.awaitTag("fb-detail")
         settle()
         app.screenshot("football-compare")
@@ -184,7 +222,7 @@ class FootballStudioTest {
 
     private fun addScoreBar() {
         tab("featured")
-        showCard("score.bar")
+        reveal("fb-add-score.bar")
         settle()
         app.screenshot("football-featured-with-match")
         app.click("fb-add-score.bar")
@@ -222,15 +260,55 @@ class FootballStudioTest {
         app.awaitSaved(projectId, "the entrance") { graphics().single().graphic?.enter == EnterMotion.FADE }
         app.screenshot("football-panel-motion")
         Thread.sleep(6_000)
+        keepDesign()
+        savePicture()
         app.click("graphic-close")
         app.await("the panel to close") { !app.exists("graphic-panel") }
         app.tool("deselect")
+    }
+
+    private fun awaitText(text: String) {
+        app.await("'$text'") { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun keepDesign() {
+        app.click("graphic-save")
+        compose.onNode(hasSetTextAction()).performTextReplacement(SAVED)
+        compose.onNodeWithText(compose.activity.getString(R.string.common_save)).performClick()
+        awaitText(compose.activity.getString(R.string.fb_saved_mine))
+    }
+
+    /** The graphic alone, saved to the gallery with nothing behind it. */
+    private fun savePicture() {
+        app.click("graphic-png")
+        awaitText(compose.activity.getString(R.string.fb_png_saved))
+        val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val id = context.contentResolver.query(
+            collection,
+            arrayOf(MediaStore.MediaColumns._ID),
+            "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?",
+            arrayOf("montaj_graphic_%"),
+            "${MediaStore.MediaColumns._ID} DESC",
+        )?.use { if (it.moveToFirst()) it.getLong(0) else null }
+        val uri = ContentUris.withAppendedId(collection, checkNotNull(id) { "No picture in the gallery" })
+        val picture = checkNotNull(context.contentResolver.openInputStream(uri)).use { BitmapFactory.decodeStream(it) }
+        app.save("football-saved-png", picture)
+        assertEquals("The ground is not transparent", 0, picture.getPixel(2, 2) ushr 24)
+        var solid = 0
+        for (y in 0 until picture.height step 4) {
+            for (x in 0 until picture.width step 4) if (picture.getPixel(x, y) ushr 24 > 200) solid++
+        }
+        assertTrue("Nothing drawn in the picture: $solid", solid > 200)
     }
 
     private fun highlights() {
         app.goToStart()
         app.tool("football")
         app.awaitTag("fb-grid")
+        tab("mine")
+        awaitText(SAVED)
+        app.screenshot("football-mine")
+        tab("featured")
         app.click("fb-open-highlights")
         app.awaitTag("fb-highlights")
         settle()

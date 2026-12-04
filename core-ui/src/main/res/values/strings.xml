@@ -695,6 +695,7 @@
     <string name="fb_style_dark">داكن فاخر</string>
     <string name="fb_style_dynamic">حماسي</string>
     <string name="fb_style_arabic">عربي حديث</string>
+    <string name="fb_filters">تصفية</string>
     <string name="fb_all_styles">كل الأنماط</string>
     <string name="fb_all_motions">كل الحركات</string>
     <string name="fb_search">ابحث في القوالب</string>

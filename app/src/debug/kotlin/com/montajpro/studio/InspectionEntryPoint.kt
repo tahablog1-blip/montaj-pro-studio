@@ -1,6 +1,7 @@
 package com.montajpro.studio
 
 import com.montajpro.core.domain.ProjectRepository
+import com.montajpro.media.PictureStore
 import com.montajpro.rendering.GraphicRenderer
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -12,4 +13,5 @@ import dagger.hilt.components.SingletonComponent
 interface InspectionEntryPoint {
     fun projects(): ProjectRepository
     fun graphics(): GraphicRenderer
+    fun pictures(): PictureStore
 }
