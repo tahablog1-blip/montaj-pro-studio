@@ -13,6 +13,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
+    implementation(libs.compose.animation.core)
     api(libs.core.ktx)
     implementation(project(":core"))
 }

@@ -61,6 +61,8 @@ class CompositionFactory(private val textRenderer: TextRenderer) {
             videoEffects.add(MaxFrameRateEffect(maxFrameRate))
         }
         videoEffects.add(Presentation.createForWidthAndHeight(size.width, size.height, Presentation.LAYOUT_SCALE_TO_FIT))
+        // On the finished frame, and before the captions so that they stay sharp.
+        videoEffects.addAll(lookEffects(plan.video))
         if (plan.texts.isNotEmpty()) {
             val overlays: List<TextureOverlay> = listOf(TextTrackOverlay(plan.texts, textRenderer))
             videoEffects.add(OverlayEffect(overlays))

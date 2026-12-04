@@ -49,6 +49,10 @@ class PreviewController(
     private var pendingSeek: Job? = null
     private var recoveries = 0
 
+    /** Asked for by [playWhenShown], and played once the composition shows the change. */
+    private var requested: LongRange? = null
+    private var stopAtUs: Long? = null
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             mutablePlaying.value = isPlaying
@@ -74,7 +78,10 @@ class PreviewController(
 
     /** Rebuilds the composition when the picture or sound actually changed. */
     fun show(newPlan: RenderPlan?, newSize: FrameSize) {
-        if (newPlan == plan && newSize == size && mutablePlayer.value != null) return
+        if (newPlan == plan && newSize == size && mutablePlayer.value != null) {
+            playRequested()
+            return
+        }
         plan = newPlan
         size = newSize
         mutableError.value = null
@@ -85,6 +92,29 @@ class PreviewController(
         }
         mutablePosition.value = mutablePosition.value.coerceIn(0, newPlan.durationUs)
         build()
+        playRequested()
+    }
+
+    /** Plays [rangeUs] once, after the next [show], so that a movement just chosen can be seen. */
+    fun playWhenShown(rangeUs: LongRange) {
+        requested = rangeUs
+    }
+
+    private fun playRequested() {
+        val range = requested ?: return
+        requested = null
+        val current = mutablePlayer.value ?: return
+        val duration = plan?.durationUs ?: return
+        pendingSeek?.cancel()
+        mutablePosition.value = range.first.coerceIn(0, duration)
+        stopAtUs = range.last.coerceAtMost(duration)
+        current.seekTo(toMs(mutablePosition.value))
+        current.play()
+    }
+
+    private fun forgetRange() {
+        requested = null
+        stopAtUs = null
     }
 
     private fun build() {
@@ -122,6 +152,7 @@ class PreviewController(
     }
 
     fun play() {
+        forgetRange()
         val current = mutablePlayer.value ?: return
         val duration = plan?.durationUs ?: return
         if (mutablePosition.value >= duration - END_TOLERANCE_US) seekTo(0)
@@ -134,11 +165,13 @@ class PreviewController(
     }
 
     fun pause() {
+        forgetRange()
         mutablePlayer.value?.pause()
     }
 
     /** The shown position moves at once; decoder seeks are throttled while scrubbing. */
     fun seekTo(positionUs: Long) {
+        forgetRange()
         mutablePosition.value = positionUs.coerceIn(0, plan?.durationUs ?: 0)
         if (pendingSeek?.isActive == true) return
         pendingSeek = scope.launch {
@@ -153,6 +186,7 @@ class PreviewController(
     }
 
     fun release() {
+        forgetRange()
         discardPlayer()
         plan = null
     }
@@ -161,6 +195,11 @@ class PreviewController(
         while (true) {
             val current = mutablePlayer.value ?: return
             mutablePosition.value = (current.currentPosition * 1000).coerceIn(0, plan?.durationUs ?: 0)
+            val stop = stopAtUs
+            if (stop != null && mutablePosition.value >= stop) {
+                stopAtUs = null
+                current.pause()
+            }
             delay(FRAME_MS)
         }
     }

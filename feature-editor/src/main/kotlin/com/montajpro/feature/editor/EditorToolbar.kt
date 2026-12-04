@@ -16,6 +16,8 @@ import com.montajpro.core.model.Clip
 import com.montajpro.core.model.MAIN_TRACK_ID
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
+import com.montajpro.feature.effects.LookTab
+import com.montajpro.feature.text.TextTab
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpIcons
@@ -59,6 +61,9 @@ fun EditorToolbar(
 private fun projectTools(vm: EditorViewModel): List<Tool> = listOf(
     Tool("add", MpIcons.Plus, R.string.tool_add) { vm.openPicker(PickTarget.Main) },
     Tool("text", MpIcons.Text, R.string.tool_text) { vm.newText() },
+    Tool("effects", MpIcons.Effects, R.string.tool_effects) { vm.openLook(LookTab.EFFECTS) },
+    Tool("filters", MpIcons.Filters, R.string.tool_filters) { vm.openLook(LookTab.FILTERS) },
+    Tool("motion", MpIcons.Motion, R.string.tool_motion) { vm.openLook(LookTab.MOTION) },
     Tool("music", MpIcons.Music, R.string.tool_music) { vm.openPicker(PickTarget.Audio(TrackType.MUSIC)) },
     Tool("sfx", MpIcons.Sfx, R.string.tool_sfx) { vm.openPicker(PickTarget.Audio(TrackType.SFX)) },
     Tool("voice", MpIcons.Mic, R.string.tool_voice) { vm.openPicker(PickTarget.Audio(TrackType.VOICE)) },
@@ -79,7 +84,15 @@ private fun clipTools(track: Track, clip: Clip, vm: EditorViewModel): List<Tool>
     val specific = when {
         track.id == MAIN_TRACK_ID -> {
             val index = track.clips.indexOfFirst { it.id == clip.id }
-            common + listOf(
+            listOf(
+                Tool("effects", MpIcons.Effects, R.string.tool_effects, free) { vm.openLook(LookTab.EFFECTS) },
+                Tool("filters", MpIcons.Filters, R.string.tool_filters, free) { vm.openLook(LookTab.FILTERS) },
+                Tool("adjust", MpIcons.Adjust, R.string.tool_adjust, free) { vm.openLook(LookTab.COLOR) },
+                Tool("motion", MpIcons.Motion, R.string.tool_motion, free) { vm.openLook(LookTab.MOTION) },
+                Tool("transition", MpIcons.Transition, R.string.tool_transition, free && index > 0) {
+                    vm.openLook(LookTab.TRANSITION)
+                },
+            ) + common + listOf(
                 Tool("earlier", MpIcons.Earlier, R.string.tool_earlier, free && index > 0) { vm.shift(-1) },
                 Tool("later", MpIcons.Later, R.string.tool_later, free && index < track.clips.lastIndex) {
                     vm.shift(1)
@@ -95,8 +108,10 @@ private fun clipTools(track: Track, clip: Clip, vm: EditorViewModel): List<Tool>
             )
         }
 
-        track.type == TrackType.TEXT ->
-            listOf(Tool("edit-text", MpIcons.Text, R.string.tool_edit, free) { vm.editSelectedText() }) + common
+        track.type == TrackType.TEXT -> listOf(
+            Tool("edit-text", MpIcons.Text, R.string.tool_edit, free) { vm.editSelectedText() },
+            Tool("motion", MpIcons.Motion, R.string.tool_motion, free) { vm.editSelectedText(TextTab.MOTION) },
+        ) + common
 
         else -> listOf(Tool("volume", MpIcons.Volume, R.string.tool_volume, free) { vm.openPanel(EditorPanel.VOLUME) }) +
             common +

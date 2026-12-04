@@ -2,20 +2,33 @@ package com.montajpro.core.engine
 
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
+import com.montajpro.core.model.ClipEffect
+import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.DEFAULT_IMAGE_US
 import com.montajpro.core.model.DEFAULT_TEXT_US
+import com.montajpro.core.model.EdgeMotion
 import com.montajpro.core.model.MAIN_TRACK_ID
+import com.montajpro.core.model.MAX_MOTION_US
 import com.montajpro.core.model.MAX_STILL_US
+import com.montajpro.core.model.MAX_TRANSITION_US
 import com.montajpro.core.model.MAX_VOLUME_PERCENT
 import com.montajpro.core.model.MIN_CLIP_US
+import com.montajpro.core.model.MIN_MOTION_US
+import com.montajpro.core.model.MIN_TRANSITION_US
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
+import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.model.TransitionSpec
+import com.montajpro.core.model.VisualEffect
 
 enum class RejectReason { TRACK_LOCKED, TOO_SHORT, NOT_FOUND, WRONG_KIND, NO_CHANGE }
+
+/** The parts of a clip's look that can be copied to all clips. */
+enum class LookPart { EFFECTS, COLOR, MOTION, TRANSITION }
 
 sealed interface EditResult {
     data class Success(val project: Project, val selectedClipId: String? = null) : EditResult
@@ -198,8 +211,8 @@ class TimelineEditor(private val newId: () -> String) {
         if (offset < MIN_CLIP_US || clip.durationUs - offset < MIN_CLIP_US) {
             return reject(RejectReason.TOO_SHORT)
         }
-        val left: Clip
-        val right: Clip
+        var left: Clip
+        var right: Clip
         if (clip.isStill) {
             left = clip.copy(sourceOutUs = clip.sourceInUs + offset, fadeOutUs = 0)
             right = clip.copy(
@@ -211,6 +224,9 @@ class TimelineEditor(private val newId: () -> String) {
             left = clip.copy(sourceOutUs = cut, fadeOutUs = 0)
             right = clip.copy(id = newId(), startUs = atUs, sourceInUs = cut, fadeInUs = 0)
         }
+        // The arrival stays with the first half and the departure with the second.
+        left = left.copy(motion = left.motion.copy(exit = EdgeMotion.NONE))
+        right = right.copy(motion = right.motion.copy(enter = EdgeMotion.NONE), transition = TransitionSpec())
         val clips = track.clips.toMutableList()
         val index = clips.indexOfFirst { it.id == clipId }
         clips[index] = left.clampFades()
@@ -277,6 +293,82 @@ class TimelineEditor(private val newId: () -> String) {
 
     // endregion
 
+    // region looks and movement
+
+    /** Adds or changes an effect on a clip of the video track; a null [intensity] removes it. */
+    fun setEffect(project: Project, clipId: String, effect: VisualEffect, intensity: Int?): EditResult =
+        editPicture(project, clipId) { clip ->
+            val others = clip.effects.filterNot { it.type == effect }
+            val effects = if (intensity == null) {
+                others
+            } else {
+                (others + ClipEffect(effect, intensity.coerceIn(1, 100))).sortedBy { it.type }
+            }
+            clip.copy(effects = effects)
+        }
+
+    fun clearEffects(project: Project, clipId: String): EditResult =
+        editPicture(project, clipId) { it.copy(effects = emptyList()) }
+
+    fun setColor(project: Project, clipId: String, color: ColorSpec): EditResult =
+        editPicture(project, clipId) { it.copy(color = color) }
+
+    /** Movement of a clip on the video track or of a caption. */
+    fun setMotion(project: Project, clipId: String, motion: MotionSpec): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.id != MAIN_TRACK_ID && !clip.isText) return reject(RejectReason.WRONG_KIND)
+        if (!clip.isText && (motion.enter.textOnly || motion.exit.textOnly)) return reject(RejectReason.WRONG_KIND)
+        val clamped = motion.copy(
+            enterUs = motion.enterUs.coerceIn(MIN_MOTION_US, MAX_MOTION_US),
+            exitUs = motion.exitUs.coerceIn(MIN_MOTION_US, MAX_MOTION_US),
+            loopPercent = motion.loopPercent.coerceIn(1, 100),
+        )
+        return edit(project, clipId) { it.copy(motion = clamped) }
+    }
+
+    /** The first clip has nothing to change from. */
+    fun setTransition(project: Project, clipId: String, transition: TransitionSpec): EditResult {
+        if (project.mainTrack.clips.indexOfFirst { it.id == clipId } == 0) return reject(RejectReason.WRONG_KIND)
+        val clamped = transition.copy(
+            durationUs = transition.durationUs.coerceIn(MIN_TRANSITION_US, MAX_TRANSITION_US),
+        )
+        return editPicture(project, clipId) { it.copy(transition = clamped) }
+    }
+
+    /** Gives every clip of the video track the chosen part of the look of [sourceClipId]. */
+    fun applyToAll(project: Project, sourceClipId: String, part: LookPart): EditResult {
+        val main = project.mainTrack
+        if (main.locked) return reject(RejectReason.TRACK_LOCKED)
+        val source = main.clips.firstOrNull { it.id == sourceClipId } ?: return reject(RejectReason.NOT_FOUND)
+        val clips = main.clips.mapIndexed { index, clip ->
+            when (part) {
+                LookPart.EFFECTS -> clip.copy(effects = source.effects)
+                LookPart.COLOR -> clip.copy(color = source.color)
+                LookPart.MOTION -> clip.copy(motion = source.motion)
+                LookPart.TRANSITION -> if (index == 0) clip else clip.copy(transition = source.transition)
+            }
+        }
+        if (clips == main.clips) return reject(RejectReason.NO_CHANGE)
+        return success(project.withTrack(main.copy(clips = clips)), sourceClipId)
+    }
+
+    /** Gives every caption the style and movement of [sourceClipId]; their words stay their own. */
+    fun applyCaptionStyleToAll(project: Project, sourceClipId: String): EditResult {
+        val source = project.findClip(sourceClipId)?.second ?: return reject(RejectReason.NOT_FOUND)
+        if (!source.isText) return reject(RejectReason.WRONG_KIND)
+        val tracks = project.tracks.map { track ->
+            if (track.type != TrackType.TEXT || track.locked) {
+                track
+            } else {
+                track.copy(clips = track.clips.map { it.copy(textStyle = source.textStyle, motion = source.motion) })
+            }
+        }
+        if (tracks == project.tracks) return reject(RejectReason.NO_CHANGE)
+        return success(project.copy(tracks = tracks), sourceClipId)
+    }
+
+    // endregion
+
     // region properties
 
     fun setVolume(project: Project, clipId: String, percent: Int): EditResult =
@@ -323,6 +415,12 @@ class TimelineEditor(private val newId: () -> String) {
         val changed = change(clip)
         if (changed == clip) return reject(RejectReason.NO_CHANGE)
         return success(project.withClipReplaced(track, changed), clipId)
+    }
+
+    private fun editPicture(project: Project, clipId: String, change: (Clip) -> Clip): EditResult {
+        val (track, _) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.id != MAIN_TRACK_ID) return reject(RejectReason.WRONG_KIND)
+        return edit(project, clipId, change)
     }
 
     private fun success(project: Project, selected: String?) = EditResult.Success(project, selected)

@@ -2,11 +2,15 @@ package com.montajpro.core.render
 
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
+import com.montajpro.core.model.ClipEffect
+import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
+import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.US_PER_MS
 
 /**
@@ -31,6 +35,13 @@ data class VideoSegment(
     val fadeOutUs: Long,
     val rotationDegrees: Int,
     val mirrored: Boolean,
+    /** Where the clip begins in the finished film. */
+    val startUs: Long = 0,
+    val effects: List<ClipEffect> = emptyList(),
+    val color: ColorSpec = ColorSpec(),
+    val motion: MotionSpec = MotionSpec(),
+    /** Ignored on the first segment, which has nothing before it. */
+    val transition: TransitionSpec = TransitionSpec(),
 ) {
     val durationUs: Long get() = outUs - inUs
 }
@@ -54,6 +65,7 @@ data class TextCue(
     val style: TextStyleSpec,
     val startUs: Long,
     val endUs: Long,
+    val motion: MotionSpec = MotionSpec(),
 )
 
 object RenderPlanner {
@@ -78,6 +90,12 @@ object RenderPlanner {
                 fadeOutUs = clip.fadeOutUs,
                 rotationDegrees = clip.rotationDegrees,
                 mirrored = clip.mirrored,
+                startUs = clip.startUs,
+                // One of each kind, always applied in the same order.
+                effects = clip.effects.associateBy { it.type }.values.sortedBy { it.type },
+                color = clip.color,
+                motion = clip.motion,
+                transition = clip.transition,
             )
         }
 
@@ -94,7 +112,8 @@ object RenderPlanner {
             .flatMap { it.clips }
             .filter { it.startUs < duration && it.text != null }
             .map {
-                TextCue(it.id, it.text!!, it.textStyle ?: TextStyleSpec(), it.startUs, minOf(it.endUs, duration))
+                val end = minOf(it.endUs, duration)
+                TextCue(it.id, it.text!!, it.textStyle ?: TextStyleSpec(), it.startUs, end, it.motion)
             }
 
         return RenderPlan(duration, project.aspect, video, audioLanes, texts)

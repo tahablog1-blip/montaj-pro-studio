@@ -54,7 +54,27 @@ data class TextStyleSpec(
     val posXPermille: Int = 500,
     val posYPermille: Int = 500,
     val rotationDegrees: Int = 0,
+    /** Ignored for Arabic text, whose letters must stay joined. */
     val letterSpacingPermille: Int = 0,
+    /** Second colour of a gradient fill; fully transparent means a plain fill. */
+    val gradientArgb: Long = 0x00000000,
+    val gradientVertical: Boolean = true,
+    val shadowArgb: Long = 0xFF000000,
+    val shadowOpacityPercent: Int = 65,
+    /** Shadow softness and distance as thousandths of the font size. */
+    val shadowBlurPermille: Int = 100,
+    val shadowDistancePermille: Int = 50,
+    /** Direction the shadow falls, clockwise from the right; 90 is straight down. */
+    val shadowAngleDegrees: Int = 90,
+    /** Coloured halo; fully transparent means none. */
+    val glowArgb: Long = 0x00000000,
+    val glowPermille: Int = 300,
+    /** Corner radius and padding of the background, as thousandths of the font size. */
+    val backgroundRadiusPermille: Int = 250,
+    val backgroundPaddingPermille: Int = 250,
+    val lineSpacingPercent: Int = 100,
+    /** Widest the text block may be before wrapping, as a percentage of the frame width. */
+    val maxWidthPercent: Int = 92,
 )
 
 data class Clip(
@@ -70,6 +90,13 @@ data class Clip(
     val fadeOutUs: Long = 0,
     val rotationDegrees: Int = 0,
     val mirrored: Boolean = false,
+    /** Visual effects and colour grading apply to clips on the main video track. */
+    val effects: List<ClipEffect> = emptyList(),
+    val color: ColorSpec = ColorSpec(),
+    /** Animation of a main-track clip or of a caption. */
+    val motion: MotionSpec = MotionSpec(),
+    /** How a main-track clip takes over from the one before it. */
+    val transition: TransitionSpec = TransitionSpec(),
 ) {
     val durationUs: Long get() = sourceOutUs - sourceInUs
     val endUs: Long get() = startUs + durationUs

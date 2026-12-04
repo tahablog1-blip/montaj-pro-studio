@@ -62,6 +62,11 @@ object MpIcons {
     val Warning by icon("M12 4l9 16H3zM12 10v4M12 17h.01")
     val Mic by icon("M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3")
     val Sfx by icon("M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4")
+    val Effects by icon("M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8zM18 15v6M15 18h6")
+    val Filters by icon("M7 8.5a5 5 0 1 0 10 0 5 5 0 1 0-10 0M3 15a5 5 0 1 0 10 0 5 5 0 1 0-10 0M11 15a5 5 0 1 0 10 0 5 5 0 1 0-10 0")
+    val Adjust by icon("M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 7v10M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19")
+    val Motion by icon("M10 6h10v12H10zM3 8h4M2 12h5M3 16h4")
+    val Transition by icon("M3 5h11v11H3zM10 8h11v11H10z")
 
     private fun icon(path: String, mirror: Boolean = false): Lazy<ImageVector> = lazy {
         ImageVector.Builder(

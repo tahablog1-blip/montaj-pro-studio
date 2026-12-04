@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Compiles every GLSL shader of the app in a headless browser (WebGL speaks the same GLSL ES 1.00
+as Android's OpenGL ES 2.0) and draws each one on a test picture into contact sheets.
+
+    tools/shaders/run.sh [output folder]
+
+A compile or link error fails the run. This does not replace the tests on a device.
+"""
+import base64
+import io
+import json
+import pathlib
+import sys
+
+from PIL import Image, ImageDraw
+from playwright.sync_api import sync_playwright
+
+WIDTH, HEIGHT = 270, 480
+
+PAGE = """
+<canvas id="c" width="%d" height="%d"></canvas>
+<script>
+const W = %d, H = %d;
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl', {preserveDrawingBuffer: true, antialias: false});
+
+function scene() {
+  const s = document.createElement('canvas'); s.width = W; s.height = H;
+  const g = s.getContext('2d');
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#1b3a6b'); sky.addColorStop(0.55, '#e8875a'); sky.addColorStop(1, '#2a1a33');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff4c2'; g.beginPath(); g.arc(W * 0.68, H * 0.24, 34, 0, 7); g.fill();
+  g.fillStyle = '#0d2b24';
+  g.beginPath(); g.moveTo(0, H * 0.72); g.lineTo(W * 0.35, H * 0.45); g.lineTo(W * 0.62, H * 0.7);
+  g.lineTo(W * 0.8, H * 0.56); g.lineTo(W, H * 0.74); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  const colors = ['#ff3b30', '#34c759', '#0a84ff', '#ffffff', '#000000', '#ffd60a'];
+  colors.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * W / 6, H * 0.84, W / 6, H * 0.08); });
+  g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+  for (let x = 12; x < W; x += 26) { g.beginPath(); g.moveTo(x, H * 0.93); g.lineTo(x, H); g.stroke(); }
+  g.fillStyle = '#ffffff'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center';
+  g.fillText('TOP 123', W / 2, 60);
+  return s;
+}
+
+function compile(type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source); gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+  return shader;
+}
+function program(vertex, fragment) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vertex));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fragment));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+function texture(source) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  if (source) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+const picture = texture(scene());
+const buffers = [0, 1].map(() => {
+  const t = texture(null);
+  const f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  return {t, f};
+});
+const quad = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,0,1, 1,-1,0,1, -1,1,0,1, 1,1,0,1]), gl.STATIC_DRAW);
+
+// passes: [{vertex, fragment, uniforms: {name: number | [x, y]}}]
+function draw(passes) {
+  let input = picture;
+  passes.forEach((pass, index) => {
+    const p = program(pass.vertex, pass.fragment);
+    const last = index === passes.length - 1;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, last ? null : buffers[index %% 2].f);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(p);
+    const position = gl.getAttribLocation(p, 'aFramePosition');
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 4, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, input);
+    gl.uniform1i(gl.getUniformLocation(p, 'uTexSampler'), 0);
+    for (const [name, value] of Object.entries(pass.uniforms)) {
+      const where = gl.getUniformLocation(p, name);
+      if (where === null) continue;
+      if (Array.isArray(value)) gl.uniform2f(where, value[0], value[1]); else gl.uniform1f(where, value);
+    }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!last) input = buffers[index %% 2].t;
+  });
+  return canvas.toDataURL('image/png');
+}
+</script>
+""" % (WIDTH, HEIGHT, WIDTH, HEIGHT)
+
+
+def main():
+    shaders = json.loads(pathlib.Path(sys.argv[1]).read_text())
+    out = pathlib.Path(sys.argv[2])
+    out.mkdir(parents=True, exist_ok=True)
+    vertex = shaders["vertex"]
+    base = {"uResolution": [WIDTH, HEIGHT], "uTime": 1.37, "uIntensity": 0.7}
+
+    def one(fragment, **uniforms):
+        return {"vertex": vertex, "fragment": fragment, "uniforms": {**base, **uniforms}}
+
+    colour_off = dict(uExposure=0, uBrightness=0, uContrast=1, uSaturation=1, uTemperature=0, uTint=0,
+                      uHighlights=0, uShadows=0, uSepia=0, uFade=0, uTeal=0)
+    sheets = {"effects": [("original", [one(shaders["copy"])])]}
+    for name, passes in shaders["effects"].items():
+        sheets["effects"].append((name, [one(p["fragment"], uDirection=[p["x"], p["y"]]) for p in passes]))
+
+    changes = {
+        "exposure+": dict(uExposure=0.6), "brightness+": dict(uBrightness=0.2), "contrast+": dict(uContrast=1.5),
+        "saturation 0": dict(uSaturation=0), "warm": dict(uTemperature=0.8), "tint+": dict(uTint=0.8),
+        "highlights-": dict(uHighlights=-0.9), "shadows+": dict(uShadows=0.9), "sepia": dict(uSepia=1),
+        "fade": dict(uFade=1), "teal": dict(uTeal=1),
+    }
+    sheets["colour"] = [("original", [one(shaders["color"], **colour_off)])] + [
+        (name, [one(shaders["color"], **{**colour_off, **change})]) for name, change in changes.items()
+    ]
+    sheets["motion"] = [
+        ("moved right+down", [one(shaders["motion"], uOffset=[0.2, -0.15], uScale=1, uAngle=0, uAlpha=1)]),
+        ("scale 0.6", [one(shaders["motion"], uOffset=[0, 0], uScale=0.6, uAngle=0, uAlpha=1)]),
+        ("turn 20 cw", [one(shaders["motion"], uOffset=[0, 0], uScale=0.8, uAngle=0.349, uAlpha=1)]),
+        ("alpha 0.4", [one(shaders["motion"], uOffset=[0, 0], uScale=1, uAngle=0, uAlpha=0.4)]),
+    ]
+    for name, code in shaders["transitions"].items():
+        sheets["transition_" + name] = [
+            (f"{name} {'out' if side > 0 else 'in'} {p}",
+             [one(shaders["transition"], uKind=code, uProgress=p, uSide=side)])
+            for side, p in ((1, 0.0), (1, 0.45), (1, 0.8), (1, 1.0), (-1, 0.8), (-1, 0.45))
+        ]
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path="/usr/bin/google-chrome",
+            args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+        )
+        page = browser.new_page()
+        page.set_content(PAGE)
+        images = {}
+        for sheet, entries in sheets.items():
+            images[sheet] = []
+            for label, passes in entries:
+                try:
+                    url = page.evaluate("passes => draw(passes)", passes)
+                except Exception as error:  # report which shader failed
+                    sys.exit(f"{sheet}/{label}: {error}")
+                data = base64.b64decode(url.split(",", 1)[1])
+                images[sheet].append((label, Image.open(io.BytesIO(data)).convert("RGB")))
+        browser.close()
+
+    def save(name, entries, columns):
+        rows = (len(entries) + columns - 1) // columns
+        sheet = Image.new("RGB", (columns * (WIDTH + 6), rows * (HEIGHT + 22)), (40, 40, 40))
+        draw = ImageDraw.Draw(sheet)
+        for index, (label, image) in enumerate(entries):
+            x, y = (index % columns) * (WIDTH + 6), (index // columns) * (HEIGHT + 22)
+            sheet.paste(image, (x, y + 20))
+            draw.text((x + 4, y + 4), label, fill=(255, 255, 0))
+        sheet.save(out / f"{name}.png")
+
+    save("effects", images.pop("effects"), 6)
+    save("colour", images.pop("colour"), 6)
+    save("motion", images.pop("motion"), 4)
+    save("transitions", [entry for entries in images.values() for entry in entries], 6)
+    print("All shaders compiled; sheets are in", out)
+
+
+if __name__ == "__main__":
+    main()

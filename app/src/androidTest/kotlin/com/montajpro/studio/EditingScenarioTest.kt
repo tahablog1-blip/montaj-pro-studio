@@ -155,6 +155,9 @@ class EditingScenarioTest {
         assertEquals(CAPTION, app.clips("TEXT").single().name)
         app.await("the keyboard to close") { !app.keyboardVisible() }
         app.awaitFilledPreview("after the keyboard closed")
+        // The panel stays on the new caption until it is closed.
+        app.screenshot("caption-added")
+        app.click("panel-close")
     }
 
     private fun addMusic() {

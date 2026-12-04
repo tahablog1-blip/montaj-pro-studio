@@ -2,21 +2,40 @@ package com.montajpro.core.codec
 
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
+import com.montajpro.core.model.ClipEffect
+import com.montajpro.core.model.ColorAdjustment
+import com.montajpro.core.model.ColorFilter
+import com.montajpro.core.model.ColorSpec
+import com.montajpro.core.model.DEFAULT_EFFECT_INTENSITY
+import com.montajpro.core.model.DEFAULT_TRANSITION_US
 import com.montajpro.core.model.MAIN_TRACK_ID
+import com.montajpro.core.model.MAX_MOTION_US
+import com.montajpro.core.model.MAX_TRANSITION_US
 import com.montajpro.core.model.MAX_VOLUME_PERCENT
+import com.montajpro.core.model.MIN_MOTION_US
+import com.montajpro.core.model.MIN_TRANSITION_US
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
+import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextAlignSpec
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.model.TransitionKind
+import com.montajpro.core.model.TransitionSpec
+import com.montajpro.core.model.VisualEffect
 
 class ProjectFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/** Versioned project document. Bump [SCHEMA_VERSION] and add a migration when it changes. */
+/**
+ * Versioned project document. Bump [SCHEMA_VERSION] when it changes; older documents are read by
+ * giving what they lack its default.
+ *
+ * 1: the first release. 2: effects, colour, movement, transitions and the wider caption styling.
+ */
 object ProjectCodec {
-    const val SCHEMA_VERSION = 1
+    const val SCHEMA_VERSION = 2
 
     fun encode(project: Project): String = Json.write(
         mapOf(
@@ -104,6 +123,32 @@ object ProjectCodec {
         }
         clip.text?.let { put("text", it) }
         clip.textStyle?.let { put("style", style(it)) }
+        if (clip.effects.isNotEmpty()) {
+            put("effects", clip.effects.map { mapOf("type" to it.type.name, "intensity" to it.intensity) })
+        }
+        if (clip.color != ColorSpec()) {
+            put(
+                "color",
+                mapOf(
+                    "filter" to clip.color.filter.name,
+                    "filterPercent" to clip.color.filterPercent,
+                    "adjust" to clip.color.adjustments.mapKeys { it.key.name },
+                ),
+            )
+        }
+        if (clip.motion != MotionSpec()) {
+            val m = clip.motion
+            put(
+                "motion",
+                mapOf(
+                    "enter" to m.enter.name, "enterUs" to m.enterUs, "exit" to m.exit.name, "exitUs" to m.exitUs,
+                    "loop" to m.loop.name, "loopPercent" to m.loopPercent,
+                ),
+            )
+        }
+        if (clip.transition != TransitionSpec()) {
+            put("transition", mapOf("kind" to clip.transition.kind.name, "durationUs" to clip.transition.durationUs))
+        }
     }
 
     private fun style(s: TextStyleSpec) = mapOf(
@@ -112,6 +157,12 @@ object ProjectCodec {
         "shadow" to s.shadow, "background" to s.backgroundArgb, "opacity" to s.opacityPercent,
         "x" to s.posXPermille, "y" to s.posYPermille, "rotation" to s.rotationDegrees,
         "spacing" to s.letterSpacingPermille,
+        "gradient" to s.gradientArgb, "gradientVertical" to s.gradientVertical,
+        "shadowColor" to s.shadowArgb, "shadowOpacity" to s.shadowOpacityPercent,
+        "shadowBlur" to s.shadowBlurPermille, "shadowDistance" to s.shadowDistancePermille,
+        "shadowAngle" to s.shadowAngleDegrees, "glow" to s.glowArgb, "glowSize" to s.glowPermille,
+        "backgroundRadius" to s.backgroundRadiusPermille, "backgroundPadding" to s.backgroundPaddingPermille,
+        "lineSpacing" to s.lineSpacingPercent, "maxWidth" to s.maxWidthPercent,
     )
 
     private fun readTrack(map: Map<String, Any?>) = Track(
@@ -145,6 +196,45 @@ object ProjectCodec {
         },
         text = map["text"] as String?,
         textStyle = map["style"]?.asMap()?.let(::readStyle),
+        effects = (map["effects"] as? List<Any?>).orEmpty().mapNotNull { readEffect(it.asMap()) },
+        color = map["color"]?.asMap()?.let(::readColor) ?: ColorSpec(),
+        motion = map["motion"]?.asMap()?.let(::readMotion) ?: MotionSpec(),
+        transition = map["transition"]?.asMap()?.let(::readTransition) ?: TransitionSpec(),
+    )
+
+    private fun readEffect(map: Map<String, Any?>): ClipEffect? {
+        // An effect this version does not know is left out rather than refusing the whole project.
+        val type = enumValues<VisualEffect>().firstOrNull { it.name == map["type"] } ?: return null
+        return ClipEffect(type, map.int("intensity", DEFAULT_EFFECT_INTENSITY).coerceIn(1, 100))
+    }
+
+    private fun readColor(map: Map<String, Any?>): ColorSpec {
+        val adjust = map["adjust"]?.asMap().orEmpty()
+        return ColorSpec(
+            filter = enumOr(map["filter"], ColorFilter.NONE),
+            filterPercent = map.int("filterPercent", 100).coerceIn(0, 100),
+            adjustments = enumValues<ColorAdjustment>().mapNotNull { key ->
+                val value = adjust.int(key.name, 0).coerceIn(-100, 100)
+                if (value == 0) null else key to value
+            }.toMap(),
+        )
+    }
+
+    private fun readMotion(map: Map<String, Any?>): MotionSpec {
+        val d = MotionSpec()
+        return MotionSpec(
+            enter = enumOr(map["enter"], d.enter),
+            enterUs = map.long("enterUs", d.enterUs).coerceIn(MIN_MOTION_US, MAX_MOTION_US),
+            exit = enumOr(map["exit"], d.exit),
+            exitUs = map.long("exitUs", d.exitUs).coerceIn(MIN_MOTION_US, MAX_MOTION_US),
+            loop = enumOr(map["loop"], d.loop),
+            loopPercent = map.int("loopPercent", d.loopPercent).coerceIn(1, 100),
+        )
+    }
+
+    private fun readTransition(map: Map<String, Any?>) = TransitionSpec(
+        kind = enumOr(map["kind"], TransitionKind.NONE),
+        durationUs = map.long("durationUs", DEFAULT_TRANSITION_US).coerceIn(MIN_TRANSITION_US, MAX_TRANSITION_US),
     )
 
     private fun readStyle(map: Map<String, Any?>): TextStyleSpec {
@@ -164,6 +254,19 @@ object ProjectCodec {
             posYPermille = map.int("y", d.posYPermille).coerceIn(0, 1000),
             rotationDegrees = map.int("rotation", d.rotationDegrees).coerceIn(-180, 180),
             letterSpacingPermille = map.int("spacing", d.letterSpacingPermille).coerceIn(-100, 500),
+            gradientArgb = map.long("gradient", d.gradientArgb),
+            gradientVertical = map["gradientVertical"] as? Boolean ?: d.gradientVertical,
+            shadowArgb = map.long("shadowColor", d.shadowArgb),
+            shadowOpacityPercent = map.int("shadowOpacity", d.shadowOpacityPercent).coerceIn(0, 100),
+            shadowBlurPermille = map.int("shadowBlur", d.shadowBlurPermille).coerceIn(0, 500),
+            shadowDistancePermille = map.int("shadowDistance", d.shadowDistancePermille).coerceIn(0, 300),
+            shadowAngleDegrees = map.int("shadowAngle", d.shadowAngleDegrees).coerceIn(0, 359),
+            glowArgb = map.long("glow", d.glowArgb),
+            glowPermille = map.int("glowSize", d.glowPermille).coerceIn(0, 600),
+            backgroundRadiusPermille = map.int("backgroundRadius", d.backgroundRadiusPermille).coerceIn(0, 1000),
+            backgroundPaddingPermille = map.int("backgroundPadding", d.backgroundPaddingPermille).coerceIn(0, 800),
+            lineSpacingPercent = map.int("lineSpacing", d.lineSpacingPercent).coerceIn(60, 250),
+            maxWidthPercent = map.int("maxWidth", d.maxWidthPercent).coerceIn(20, 100),
         )
     }
 

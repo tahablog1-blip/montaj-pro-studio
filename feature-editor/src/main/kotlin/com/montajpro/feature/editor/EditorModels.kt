@@ -3,9 +3,12 @@ package com.montajpro.feature.editor
 import com.montajpro.core.domain.PreviewQuality
 import com.montajpro.core.engine.RejectReason
 import com.montajpro.core.export.Resolution
+import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.TrackType
+import com.montajpro.feature.effects.LookTab
+import com.montajpro.feature.text.TextTab
 
 /** Where media chosen in the picker should go. */
 sealed interface PickTarget {
@@ -14,10 +17,15 @@ sealed interface PickTarget {
     data class Replace(val clipId: String, val audioOnly: Boolean) : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, PROJECT }
+enum class EditorPanel { NONE, TEXT, VOLUME, PROJECT, LOOK }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
-data class TextDraft(val clipId: String?, val text: String, val style: TextStyleSpec)
+data class TextDraft(
+    val clipId: String?,
+    val text: String,
+    val style: TextStyleSpec,
+    val motion: MotionSpec = MotionSpec(),
+)
 
 sealed interface EditorMessage {
     data class Rejected(val reason: RejectReason) : EditorMessage
@@ -28,6 +36,8 @@ sealed interface EditorMessage {
     data class Unsupported(val names: String) : EditorMessage
     data object SaveFailed : EditorMessage
     data object NothingToSplit : EditorMessage
+    data object NoClipForLook : EditorMessage
+    data class AppliedToAll(val captions: Boolean) : EditorMessage
 }
 
 enum class LoadError { NOT_FOUND, CORRUPT }
@@ -43,6 +53,9 @@ data class EditorUiState(
     /** Non-null while the media picker is open over the editor. */
     val pickTarget: PickTarget? = null,
     val textDraft: TextDraft? = null,
+    val textTab: TextTab = TextTab.TEXT,
+    /** The part of the look panel being used, while [panel] is [EditorPanel.LOOK]. */
+    val lookTab: LookTab = LookTab.EFFECTS,
     val message: EditorMessage? = null,
     val missingMedia: List<String> = emptyList(),
     val unsaved: Boolean = false,

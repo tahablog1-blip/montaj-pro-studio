@@ -22,6 +22,10 @@ object RenderingModule {
 
     @Provides
     @Singleton
+    fun shaderThumbnailer(): ShaderThumbnailer = ShaderThumbnailer()
+
+    @Provides
+    @Singleton
     fun exportEngine(@ApplicationContext context: Context, compositions: CompositionFactory): ExportEngine =
         ExportEngine(context, compositions)
 }

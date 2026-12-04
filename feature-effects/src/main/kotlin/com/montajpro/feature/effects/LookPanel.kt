@@ -1,0 +1,481 @@
+package com.montajpro.feature.effects
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.montajpro.core.effects.ColorGrade
+import com.montajpro.core.effects.ShaderUniforms
+import com.montajpro.core.effects.Shaders
+import com.montajpro.core.model.Clip
+import com.montajpro.core.model.ColorAdjustment
+import com.montajpro.core.model.ColorFilter
+import com.montajpro.core.model.ColorSpec
+import com.montajpro.core.model.EffectCategory
+import com.montajpro.core.model.MAX_TRANSITION_US
+import com.montajpro.core.model.MIN_TRANSITION_US
+import com.montajpro.core.model.MotionSpec
+import com.montajpro.core.model.TransitionKind
+import com.montajpro.core.model.TransitionSpec
+import com.montajpro.core.model.VisualEffect
+import com.montajpro.core.render.TransitionMoment
+import com.montajpro.rendering.ShaderThumbnailer
+import com.montajpro.rendering.ThumbnailPass
+import com.montajpro.ui.MpChoiceRow
+import com.montajpro.ui.MpColors
+import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpDurationSlider
+import com.montajpro.ui.MpIconButton
+import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpLabeledSlider
+import com.montajpro.ui.MpMotionControls
+import com.montajpro.ui.R
+import com.montajpro.ui.labelRes
+
+enum class LookTab { EFFECTS, FILTERS, COLOR, MOTION, TRANSITION }
+
+/**
+ * What the panel asks of the editor. The "drag" calls arrive many times while a slider moves and are
+ * closed by [gestureEnd]; the others are complete changes.
+ */
+interface LookActions {
+    fun toggleEffect(effect: VisualEffect)
+    fun dragEffect(effect: VisualEffect, intensity: Int)
+    fun clearEffects()
+    fun chooseFilter(filter: ColorFilter)
+    fun dragColor(color: ColorSpec)
+    fun resetColor()
+    fun chooseMotion(motion: MotionSpec)
+    fun dragMotion(motion: MotionSpec)
+    fun chooseTransition(kind: TransitionKind)
+    fun dragTransition(transition: TransitionSpec)
+    fun applyToAll(tab: LookTab)
+    fun gestureEnd()
+}
+
+/** Strength and moment at which the effect previews are drawn. */
+private const val SAMPLE_INTENSITY = 0.85f
+private const val SAMPLE_SECONDS = 0.6f
+private const val SAMPLE_PROGRESS = 0.55f
+
+/**
+ * Effects, filters, colour, movement and transitions of one clip of the video track.
+ *
+ * @param frame a frame of that clip, on which every preview is drawn.
+ */
+@Composable
+fun LookPanel(
+    tab: LookTab,
+    clip: Clip,
+    isFirstClip: Boolean,
+    frame: Bitmap?,
+    thumbnailer: ShaderThumbnailer,
+    actions: LookActions,
+    onTab: (LookTab) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxSize().padding(horizontal = MpDimens.SpaceM)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MpChoiceRow(
+                options = LookTab.entries,
+                selected = tab,
+                label = {
+                    stringResource(
+                        when (it) {
+                            LookTab.EFFECTS -> R.string.look_tab_effects
+                            LookTab.FILTERS -> R.string.look_tab_filters
+                            LookTab.COLOR -> R.string.look_tab_adjust
+                            LookTab.MOTION -> R.string.look_tab_motion
+                            LookTab.TRANSITION -> R.string.look_tab_transition
+                        },
+                    )
+                },
+                onSelect = onTab,
+                tag = { "look-tab-${it.name}" },
+                modifier = Modifier.weight(1f).testTag("look-tabs"),
+            )
+            MpIconButton(
+                MpIcons.Close,
+                stringResource(R.string.common_close),
+                onClose,
+                Modifier.testTag("panel-close"),
+            )
+        }
+        val body = Modifier.weight(1f).fillMaxWidth()
+        when (tab) {
+            LookTab.EFFECTS -> Effects(clip, frame, thumbnailer, actions, body)
+            LookTab.FILTERS -> Filters(clip, frame, thumbnailer, actions, body)
+            LookTab.COLOR -> Colors(clip, actions, body)
+            LookTab.MOTION -> Column(body.verticalScroll(rememberScrollState())) {
+                MpMotionControls(
+                    motion = clip.motion,
+                    isText = false,
+                    picture = frame,
+                    onChoose = actions::chooseMotion,
+                    onDrag = actions::dragMotion,
+                    onDragEnd = actions::gestureEnd,
+                )
+                ApplyAll { actions.applyToAll(LookTab.MOTION) }
+            }
+
+            LookTab.TRANSITION -> Transitions(clip, isFirstClip, frame, thumbnailer, actions, body)
+        }
+    }
+}
+
+@Composable
+private fun Effects(
+    clip: Clip,
+    frame: Bitmap?,
+    thumbnailer: ShaderThumbnailer,
+    actions: LookActions,
+    modifier: Modifier,
+) {
+    var category by rememberSaveable { mutableStateOf<EffectCategory?>(null) }
+    var focused by remember(clip.id) { mutableStateOf<VisualEffect?>(null) }
+    val applied = clip.effects.associateBy { it.type }
+    // The strength slider follows the effect last touched, or else the first one the clip has.
+    val adjusting = focused?.let(applied::get) ?: clip.effects.firstOrNull()
+    val shown = VisualEffect.entries
+        .filter { category == null || it.category == category }
+        .sortedBy { it.category }
+
+    Column(modifier) {
+        MpChoiceRow(
+            options = listOf<EffectCategory?>(null) + EffectCategory.entries,
+            selected = category,
+            label = { stringResource(it?.labelRes ?: R.string.fx_cat_all) },
+            onSelect = { category = it },
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(76.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().testTag("effect-grid"),
+            horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
+            verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
+        ) {
+            items(shown, key = { it.name }) { effect ->
+                val isApplied = effect in applied
+                val picture = preview(frame, thumbnailer, effect) { width, height ->
+                    Shaders.passes(effect).map {
+                        ThumbnailPass(
+                            it.fragment,
+                            ShaderUniforms.effect(it, width, height, SAMPLE_SECONDS, SAMPLE_INTENSITY),
+                        )
+                    }
+                }
+                Tile(
+                    tag = "effect-${effect.name}",
+                    name = stringResource(effect.labelRes),
+                    picture = picture,
+                    selected = isApplied,
+                    focused = adjusting?.type == effect,
+                    onClick = {
+                        when {
+                            !isApplied -> {
+                                focused = effect
+                                actions.toggleEffect(effect)
+                            }
+                            // A first tap on an effect already there only brings up its strength.
+                            adjusting?.type != effect -> focused = effect
+                            else -> actions.toggleEffect(effect)
+                        }
+                    },
+                )
+            }
+        }
+        if (adjusting == null) {
+            Hint(stringResource(R.string.look_effect_hint))
+        } else {
+            MpLabeledSlider(
+                label = stringResource(R.string.look_intensity, stringResource(adjusting.type.labelRes)),
+                value = adjusting.intensity,
+                range = 1..100,
+                onChange = { actions.dragEffect(adjusting.type, it) },
+                onChangeFinished = actions::gestureEnd,
+                valueText = "${adjusting.intensity}%",
+            )
+            Row {
+                ApplyAll { actions.applyToAll(LookTab.EFFECTS) }
+                TextButton(onClick = actions::clearEffects, modifier = Modifier.testTag("look-clear")) {
+                    Text(stringResource(R.string.look_clear))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Filters(
+    clip: Clip,
+    frame: Bitmap?,
+    thumbnailer: ShaderThumbnailer,
+    actions: LookActions,
+    modifier: Modifier,
+) {
+    val color = clip.color
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+        ) {
+            ColorFilter.entries.forEach { filter ->
+                val picture = preview(frame, thumbnailer, filter) { width, height ->
+                    if (filter == ColorFilter.NONE) {
+                        emptyList()
+                    } else {
+                        val uniforms = ShaderUniforms.color(ColorGrade.uniforms(ColorSpec(filter)), width, height)
+                        listOf(ThumbnailPass(Shaders.color, uniforms))
+                    }
+                }
+                Tile(
+                    tag = "filter-${filter.name}",
+                    name = stringResource(filter.labelRes),
+                    picture = picture,
+                    selected = color.filter == filter,
+                    focused = color.filter == filter,
+                    onClick = { actions.chooseFilter(filter) },
+                )
+            }
+        }
+        if (color.filter != ColorFilter.NONE) {
+            MpLabeledSlider(
+                label = stringResource(R.string.look_filter_strength),
+                value = color.filterPercent,
+                range = 0..100,
+                onChange = { actions.dragColor(color.copy(filterPercent = it)) },
+                onChangeFinished = actions::gestureEnd,
+                valueText = "${color.filterPercent}%",
+            )
+        }
+        ApplyAll { actions.applyToAll(LookTab.FILTERS) }
+    }
+}
+
+@Composable
+private fun Colors(clip: Clip, actions: LookActions, modifier: Modifier) {
+    val color = clip.color
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        ColorAdjustment.entries.forEach { adjustment ->
+            MpLabeledSlider(
+                label = stringResource(adjustment.labelRes),
+                value = color.value(adjustment),
+                range = -100..100,
+                onChange = { actions.dragColor(color.with(adjustment, it)) },
+                onChangeFinished = actions::gestureEnd,
+                resetTo = 0,
+            )
+        }
+        Row {
+            ApplyAll { actions.applyToAll(LookTab.COLOR) }
+            TextButton(
+                onClick = actions::resetColor,
+                enabled = color.adjustments.isNotEmpty(),
+                modifier = Modifier.testTag("look-reset-colors"),
+            ) { Text(stringResource(R.string.look_reset_colors)) }
+        }
+    }
+}
+
+@Composable
+private fun Transitions(
+    clip: Clip,
+    isFirstClip: Boolean,
+    frame: Bitmap?,
+    thumbnailer: ShaderThumbnailer,
+    actions: LookActions,
+    modifier: Modifier,
+) {
+    val transition = clip.transition
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        if (isFirstClip) {
+            Hint(stringResource(R.string.look_first_clip))
+            return@Column
+        }
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+        ) {
+            TransitionKind.entries.forEach { kind ->
+                val picture = preview(frame, thumbnailer, kind) { width, height ->
+                    if (kind == TransitionKind.NONE) {
+                        emptyList()
+                    } else {
+                        val moment = TransitionMoment(kind, SAMPLE_PROGRESS, 1)
+                        val uniforms = ShaderUniforms.transition(moment, width, height, SAMPLE_SECONDS)
+                        listOf(ThumbnailPass(Shaders.transition, uniforms))
+                    }
+                }
+                Tile(
+                    tag = "transition-${kind.name}",
+                    name = stringResource(kind.labelRes),
+                    picture = picture,
+                    selected = transition.kind == kind,
+                    focused = transition.kind == kind,
+                    onClick = { actions.chooseTransition(kind) },
+                )
+            }
+        }
+        if (transition.kind != TransitionKind.NONE) {
+            MpDurationSlider(
+                stringResource(R.string.look_transition_duration),
+                transition.durationUs,
+                MIN_TRANSITION_US..MAX_TRANSITION_US,
+                { actions.dragTransition(transition.copy(durationUs = it)) },
+                actions::gestureEnd,
+            )
+        }
+        Hint(stringResource(R.string.look_transition_note))
+        ApplyAll { actions.applyToAll(LookTab.TRANSITION) }
+    }
+}
+
+/** [frame] as [passes] would draw it; the frame itself until that is ready. */
+@Composable
+private fun preview(
+    frame: Bitmap?,
+    thumbnailer: ShaderThumbnailer,
+    key: Any,
+    passes: (width: Int, height: Int) -> List<ThumbnailPass>,
+): Bitmap? {
+    val drawn by produceState<Bitmap?>(null, frame, key) {
+        value = frame?.let { source ->
+            val wanted = passes(source.width, source.height)
+            if (wanted.isEmpty()) source else thumbnailer.render(source, wanted)
+        }
+    }
+    return drawn ?: frame
+}
+
+@Composable
+private fun Tile(
+    tag: String,
+    name: String,
+    picture: Bitmap?,
+    selected: Boolean,
+    focused: Boolean,
+    onClick: () -> Unit,
+) {
+    val applied = stringResource(R.string.look_effect_applied)
+    Column(
+        Modifier
+            .width(76.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag(tag)
+            .semantics(mergeDescendants = true) {
+                contentDescription = name
+                this.selected = selected
+                if (selected) stateDescription = applied
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(width = 76.dp, height = 56.dp)
+                .clip(MaterialTheme.shapes.small)
+                .background(MpColors.SurfaceHigh)
+                .border(
+                    if (focused) 3.dp else 1.dp,
+                    if (selected) MpColors.VioletLight else MpColors.Outline,
+                    MaterialTheme.shapes.small,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (picture != null) {
+                Image(
+                    picture.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().padding(if (selected) 3.dp else 1.dp),
+                )
+            }
+            if (selected) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(3.dp)
+                        .size(18.dp)
+                        .clip(MaterialTheme.shapes.large)
+                        .background(MpColors.Violet),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        MpIcons.Check,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            name,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) MpColors.VioletLight else MpColors.OnSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MpColors.Muted,
+        modifier = Modifier.padding(vertical = MpDimens.SpaceS),
+    )
+}
+
+@Composable
+private fun ApplyAll(onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.testTag("look-apply-all")) {
+        Text(stringResource(R.string.look_apply_all))
+    }
+}

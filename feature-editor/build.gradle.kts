@@ -29,6 +29,7 @@ dependencies {
     implementation(project(":core-rendering"))
     implementation(project(":feature-timeline"))
     implementation(project(":feature-text"))
+    implementation(project(":feature-effects"))
     implementation(project(":feature-audio"))
     implementation(project(":feature-import"))
 }

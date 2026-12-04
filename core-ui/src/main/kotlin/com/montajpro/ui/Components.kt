@@ -40,8 +40,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -151,6 +154,7 @@ fun <T> MpChoiceRow(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     enabled: (T) -> Boolean = { true },
+    tag: ((T) -> String)? = null,
 ) {
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
@@ -162,7 +166,7 @@ fun <T> MpChoiceRow(
                 enabled = enabled(option),
                 onClick = { onSelect(option) },
                 label = { Text(label(option), maxLines = 1) },
-                modifier = Modifier.heightIn(min = 40.dp),
+                modifier = Modifier.heightIn(min = 40.dp).testTag(tag?.invoke(option).orEmpty()),
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MpColors.Violet,
                     selectedLabelColor = Color.White,
@@ -182,24 +186,27 @@ fun MpLabeledSlider(
     valueText: String = value.toString(),
     onChangeFinished: () -> Unit = {},
     resetTo: Int? = null,
+    enabled: Boolean = true,
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-            if (resetTo != null && value != resetTo) {
+            if (enabled && resetTo != null && value != resetTo) {
                 TextButton(onClick = {
                     onChange(resetTo)
                     onChangeFinished()
                 }) { Text(stringResource(R.string.common_reset)) }
             }
-            // Numbers stay left-to-right inside Arabic text.
-            Text("\u2066$valueText\u2069", style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
+            // Isolated, so a bare number reads left to right and "0.5 ث" keeps its Arabic order.
+            Text("\u2068$valueText\u2069", style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
         }
         Slider(
             value = value.toFloat().coerceIn(range.first.toFloat(), range.last.toFloat()),
             onValueChange = { onChange(Math.round(it)) },
             valueRange = range.first.toFloat()..range.last.toFloat(),
             onValueChangeFinished = onChangeFinished,
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = label },
         )
     }
 }

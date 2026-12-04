@@ -15,6 +15,7 @@ import com.montajpro.core.domain.SettingsRepository
 import com.montajpro.core.domain.SubtitleExchange
 import com.montajpro.core.engine.EditResult
 import com.montajpro.core.engine.History
+import com.montajpro.core.engine.LookPart
 import com.montajpro.core.engine.RejectReason
 import com.montajpro.core.engine.Snapping
 import com.montajpro.core.engine.TimelineEditor
@@ -22,20 +23,36 @@ import com.montajpro.core.export.ExportMath
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
+import com.montajpro.core.model.ColorFilter
+import com.montajpro.core.model.ColorSpec
+import com.montajpro.core.model.DEFAULT_EFFECT_INTENSITY
+import com.montajpro.core.model.EdgeMotion
+import com.montajpro.core.model.LoopMotion
 import com.montajpro.core.model.MAIN_TRACK_ID
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
+import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextStyleSpec
+import com.montajpro.core.model.TransitionKind
+import com.montajpro.core.model.TransitionSpec
+import com.montajpro.core.model.VisualEffect
 import com.montajpro.core.render.RenderPlanner
 import com.montajpro.core.time.TimeFormat
+import com.montajpro.feature.effects.LookActions
+import com.montajpro.feature.effects.LookTab
+import com.montajpro.feature.text.TextTab
 import com.montajpro.feature.timeline.TimelineActions
 import com.montajpro.media.MediaProbe
 import com.montajpro.media.ThumbnailLoader
 import com.montajpro.rendering.CompositionFactory
+import com.montajpro.rendering.ShaderThumbnailer
+import com.montajpro.rendering.TextRenderer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -52,6 +69,12 @@ private const val AUTOSAVE_INTERVAL_MS = 10_000L
 private const val PREVIEW_DEBOUNCE_MS = 120L
 private const val STEP_FRAME_RATE = 30
 
+/** How much is played around a movement so that it can be judged. */
+private const val PLAY_PAD_US = 700_000L
+private const val PLAY_LOOP_US = 3_000_000L
+/** Playback stops just short of a clip's end, so that the clip is still on screen. */
+private const val STOP_SHORT_US = 40_000L
+
 /** Navigation argument holding the project id. */
 const val PROJECT_ID_ARG = "projectId"
 
@@ -66,6 +89,8 @@ class EditorViewModel @Inject constructor(
     private val saver: ProjectSaver,
     private val probe: MediaProbe,
     val thumbnails: ThumbnailLoader,
+    val effectThumbnails: ShaderThumbnailer,
+    val textRenderer: TextRenderer,
     compositions: CompositionFactory,
     @ApplicationContext private val context: Context,
 ) : ViewModel(), TimelineActions {
@@ -88,6 +113,9 @@ class EditorViewModel @Inject constructor(
     private var settings = AppSettings()
     private var previewJob: Job? = null
     private var visible = true
+
+    /** A movement being adjusted with a slider, to be played when the finger lifts. */
+    private var playAfterGesture: LongRange? = null
 
     /** The project as it was when the current trim gesture began. */
     private var gestureBase: Project? = null
@@ -214,11 +242,12 @@ class EditorViewModel @Inject constructor(
             val draft = state.textDraft?.let<TextDraft, TextDraft?> { draft ->
                 val id = draft.clipId ?: return@let draft
                 val clip = present.findClip(id)?.second ?: return@let null
-                draft.copy(text = clip.text.orEmpty(), style = clip.textStyle ?: TextStyleSpec())
+                draft.copy(text = clip.text.orEmpty(), style = clip.textStyle ?: TextStyleSpec(), motion = clip.motion)
             }
             val panel = when {
                 state.panel == EditorPanel.TEXT && draft == null -> EditorPanel.NONE
                 state.panel == EditorPanel.VOLUME && selected == null -> EditorPanel.NONE
+                state.panel == EditorPanel.LOOK && present.mainTrack.clips.none { it.id == selected } -> EditorPanel.NONE
                 else -> state.panel
             }
             state.copy(
@@ -359,6 +388,8 @@ class EditorViewModel @Inject constructor(
         if (current.past.lastOrNull() == current.present) current = current.copy(past = current.past.dropLast(1))
         history = current
         publish()
+        playAfterGesture?.let(preview::playWhenShown)
+        playAfterGesture = null
     }
 
     override fun onToggleMute(trackId: String) {
@@ -549,18 +580,32 @@ class EditorViewModel @Inject constructor(
     fun newText() {
         preview.pause()
         mutableState.update {
-            it.copy(panel = EditorPanel.TEXT, selectedClipId = null, textDraft = TextDraft(null, "", TextStyleSpec()))
+            it.copy(
+                panel = EditorPanel.TEXT,
+                selectedClipId = null,
+                textDraft = TextDraft(null, "", TextStyleSpec()),
+                textTab = TextTab.TEXT,
+            )
         }
     }
 
-    fun editSelectedText() {
+    fun editSelectedText(tab: TextTab = TextTab.TEXT) {
         val clip = state.value.selectedClipId?.let { project?.findClip(it)?.second } ?: return
         val text = clip.text ?: return
         preview.pause()
+        // The caption has to be on screen to be judged.
+        val position = preview.positionUs.value
+        if (position < clip.startUs || position >= clip.endUs) preview.seekTo(clip.startUs + clip.durationUs / 2)
         mutableState.update {
-            it.copy(panel = EditorPanel.TEXT, textDraft = TextDraft(clip.id, text, clip.textStyle ?: TextStyleSpec()))
+            it.copy(
+                panel = EditorPanel.TEXT,
+                textDraft = TextDraft(clip.id, text, clip.textStyle ?: TextStyleSpec(), clip.motion),
+                textTab = tab,
+            )
         }
     }
+
+    fun setTextTab(tab: TextTab) = mutableState.update { it.copy(textTab = tab) }
 
     fun setDraftText(text: String) {
         val draft = state.value.textDraft ?: return
@@ -579,15 +624,209 @@ class EditorViewModel @Inject constructor(
         commit(editor.updateText(current, id, text, style), "style-$id")
     }
 
+    fun setDraftMotion(motion: MotionSpec) {
+        val draft = state.value.textDraft ?: return
+        mutableState.update { it.copy(textDraft = draft.copy(motion = motion)) }
+        val current = project ?: return
+        val id = draft.clipId ?: return
+        val clip = current.findClip(id)?.second ?: return
+        playAfterGesture = motionRange(clip.motion, motion, clip) ?: playAfterGesture
+        commit(editor.setMotion(current, id, motion), "motion-$id")
+    }
+
     fun addDraftText() {
         val draft = state.value.textDraft ?: return
         val current = project ?: return
         // A caption added at the very end would never be seen.
         val latest = (current.durationUs - 1_000_000L).coerceAtLeast(0)
         val at = preview.positionUs.value.coerceAtMost(latest)
-        val result = editor.addText(current, draft.text, at, draft.style)
-        mutableState.update { it.copy(panel = EditorPanel.NONE, textDraft = null) }
+        var result = editor.addText(current, draft.text, at, draft.style)
+        if (result is EditResult.Success && !draft.motion.isStill) {
+            val id = checkNotNull(result.selectedClipId)
+            val moved = editor.setMotion(result.project, id, draft.motion)
+            if (moved is EditResult.Success) result = EditResult.Success(moved.project, id)
+        }
+        // The panel stays, now editing the caption just added.
+        if (result is EditResult.Success) {
+            mutableState.update { it.copy(textDraft = draft.copy(clipId = result.selectedClipId)) }
+        }
         commit(result)
+        if (result is EditResult.Success) {
+            val added = result.project.findClip(checkNotNull(result.selectedClipId))?.second ?: return
+            val range = motionRange(MotionSpec(), added.motion, added)
+            if (range != null) preview.playWhenShown(range) else preview.seekTo(added.startUs)
+        }
+    }
+
+    fun applyCaptionStyleToAll() {
+        val current = project ?: return
+        val id = state.value.textDraft?.clipId ?: return
+        finishApplyToAll(editor.applyCaptionStyleToAll(current, id), captions = true)
+    }
+
+    /**
+     * Moves, resizes and turns the caption being shown, from where it was when the fingers touched
+     * it. [dx] and [dy] are fractions of the frame.
+     */
+    fun transformCaption(clipId: String?, base: TextStyleSpec, dx: Float, dy: Float, zoom: Float, turnDegrees: Float) {
+        var x = (base.posXPermille + dx * 1000).roundToInt().coerceIn(0, 1000)
+        var y = (base.posYPermille + dy * 1000).roundToInt().coerceIn(0, 1000)
+        // The middle and the upright angle are easy to hit.
+        if (abs(x - 500) <= SNAP_POSITION) x = 500
+        if (abs(y - 500) <= SNAP_POSITION) y = 500
+        var turn = (base.rotationDegrees + turnDegrees).roundToInt().mod(360)
+        if (turn > 180) turn -= 360
+        if (abs(turn) <= SNAP_DEGREES) turn = 0
+        val style = base.copy(
+            posXPermille = x,
+            posYPermille = y,
+            sizePermille = (base.sizePermille * zoom).roundToInt().coerceIn(20, 250),
+            rotationDegrees = turn,
+        )
+        if (state.value.textDraft != null) {
+            setDraftStyle(style)
+        } else {
+            val current = project ?: return
+            val text = clipId?.let { current.findClip(it)?.second?.text } ?: return
+            commit(editor.updateText(current, clipId, text, style), "style-$clipId")
+        }
+    }
+
+    // endregion
+
+    // region effects, colour, movement and transitions
+
+    fun openLook(tab: LookTab) {
+        val current = project ?: return
+        val position = preview.positionUs.value
+        val clips = current.mainTrack.clips
+        val clip = clips.firstOrNull { it.id == state.value.selectedClipId }
+            ?: clips.firstOrNull { position >= it.startUs && position < it.endUs }
+            // The playhead resting at the very end still means the last clip.
+            ?: clips.lastOrNull()?.takeIf { position >= it.startUs }
+        if (clip == null) {
+            mutableState.update { it.copy(message = EditorMessage.NoClipForLook) }
+            return
+        }
+        preview.pause()
+        if (position < clip.startUs || position >= clip.endUs) preview.seekTo(clip.startUs + clip.durationUs / 2)
+        mutableState.update {
+            it.copy(selectedClipId = clip.id, panel = EditorPanel.LOOK, lookTab = tab, textDraft = null)
+        }
+    }
+
+    fun setLookTab(tab: LookTab) = mutableState.update { it.copy(lookTab = tab) }
+
+    /** What the look panel does to the selected clip. */
+    val lookActions: LookActions = object : LookActions {
+        override fun toggleEffect(effect: VisualEffect) = onLook { project, clip ->
+            val present = clip.effects.any { it.type == effect }
+            editor.setEffect(project, clip.id, effect, if (present) null else DEFAULT_EFFECT_INTENSITY)
+        }
+
+        override fun dragEffect(effect: VisualEffect, intensity: Int) = onLook("effect-$effect") { project, clip ->
+            editor.setEffect(project, clip.id, effect, intensity)
+        }
+
+        override fun clearEffects() = onLook { project, clip -> editor.clearEffects(project, clip.id) }
+
+        override fun chooseFilter(filter: ColorFilter) = onLook { project, clip ->
+            editor.setColor(project, clip.id, clip.color.copy(filter = filter, filterPercent = 100))
+        }
+
+        override fun dragColor(color: ColorSpec) =
+            onLook("color") { project, clip -> editor.setColor(project, clip.id, color) }
+
+        override fun resetColor() = onLook { project, clip ->
+            editor.setColor(project, clip.id, clip.color.copy(adjustments = emptyMap()))
+        }
+
+        override fun chooseMotion(motion: MotionSpec) = onLook { project, clip ->
+            editor.setMotion(project, clip.id, motion)
+                .playingIfDone(motionRange(clip.motion, motion, clip))
+        }
+
+        override fun dragMotion(motion: MotionSpec) = onLook("motion") { project, clip ->
+            playAfterGesture = motionRange(clip.motion, motion, clip) ?: playAfterGesture
+            editor.setMotion(project, clip.id, motion)
+        }
+
+        override fun chooseTransition(kind: TransitionKind) = onLook { project, clip ->
+            val transition = clip.transition.copy(kind = kind)
+            editor.setTransition(project, clip.id, transition)
+                .playingIfDone(transitionRange(transition, clip))
+        }
+
+        override fun dragTransition(transition: TransitionSpec) = onLook("transition") { project, clip ->
+            playAfterGesture = transitionRange(transition, clip)
+            editor.setTransition(project, clip.id, transition)
+        }
+
+        override fun applyToAll(tab: LookTab) {
+            val current = project ?: return
+            val id = state.value.selectedClipId ?: return
+            val part = when (tab) {
+                LookTab.EFFECTS -> LookPart.EFFECTS
+                LookTab.FILTERS, LookTab.COLOR -> LookPart.COLOR
+                LookTab.MOTION -> LookPart.MOTION
+                LookTab.TRANSITION -> LookPart.TRANSITION
+            }
+            finishApplyToAll(editor.applyToAll(current, id, part), captions = false)
+        }
+
+        override fun gestureEnd() = onGestureEnd()
+    }
+
+    /** A change to the selected clip; a [key] makes a slider movement a single undo step. */
+    private fun onLook(key: String? = null, change: (Project, Clip) -> EditResult) {
+        val current = project ?: return
+        val clip = state.value.selectedClipId?.let { current.findClip(it)?.second } ?: return
+        preview.pause()
+        commit(change(current, clip), key?.let { "$it-${clip.id}" }, select = false)
+    }
+
+    private fun EditResult.playingIfDone(range: LongRange?): EditResult {
+        if (this is EditResult.Success) range?.let(preview::playWhenShown)
+        return this
+    }
+
+    private fun finishApplyToAll(result: EditResult, captions: Boolean) {
+        commit(result, select = false)
+        // "No change" means every one already had it, which is what was asked for.
+        val done = result is EditResult.Success ||
+            (result as? EditResult.Rejected)?.reason == RejectReason.NO_CHANGE
+        if (done) mutableState.update { it.copy(message = EditorMessage.AppliedToAll(captions)) }
+    }
+
+    /** The stretch of the film that shows what differs between [old] and [new], if anything moves. */
+    private fun motionRange(old: MotionSpec, new: MotionSpec, clip: Clip): LongRange? {
+        val last = clip.endUs - STOP_SHORT_US
+        return when {
+            new.exit != old.exit || new.exitUs != old.exitUs ->
+                if (new.exit == EdgeMotion.NONE) {
+                    null
+                } else {
+                    (clip.endUs - new.exitUs - PLAY_PAD_US).coerceAtLeast(clip.startUs)..last
+                }
+
+            new.enter != old.enter || new.enterUs != old.enterUs ->
+                if (new.enter == EdgeMotion.NONE) {
+                    null
+                } else {
+                    clip.startUs..minOf(last, clip.startUs + new.enterUs + PLAY_PAD_US)
+                }
+
+            new.loop != old.loop || new.loopPercent != old.loopPercent ->
+                if (new.loop == LoopMotion.NONE) null else clip.startUs..minOf(last, clip.startUs + PLAY_LOOP_US)
+
+            else -> null
+        }
+    }
+
+    private fun transitionRange(transition: TransitionSpec, clip: Clip): LongRange? {
+        if (transition.kind == TransitionKind.NONE) return null
+        val around = transition.durationUs / 2 + PLAY_PAD_US
+        return (clip.startUs - around).coerceAtLeast(0)..minOf(clip.endUs - STOP_SHORT_US, clip.startUs + around)
     }
 
     // endregion
@@ -672,5 +911,7 @@ class EditorViewModel @Inject constructor(
     private companion object {
         const val TAG = "Editor"
         const val MAX_SRT_CHARS = 512 * 1024
+        const val SNAP_POSITION = 12
+        const val SNAP_DEGREES = 4
     }
 }

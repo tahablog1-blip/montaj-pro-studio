@@ -6,6 +6,7 @@
 
 package com.montajpro.feature.editor
 
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +43,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,10 +65,14 @@ import com.montajpro.core.engine.RejectReason
 import com.montajpro.core.export.ExportMath
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.model.Clip
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.Project
+import com.montajpro.core.model.TextStyleSpec
+import com.montajpro.core.model.TrackType
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.feature.audio.AudioPanel
+import com.montajpro.feature.effects.LookPanel
 import com.montajpro.feature.importer.MediaPickerScreen
 import com.montajpro.feature.importer.PickerRequest
 import com.montajpro.feature.text.TextPanel
@@ -89,6 +95,7 @@ import kotlinx.coroutines.launch
 
 private const val MESSAGE_MS = 4_000L
 private const val TIMELINE_THUMB_PX = 160
+private const val EFFECT_THUMB_PX = 200
 
 @Composable
 fun EditorScreen(
@@ -139,6 +146,8 @@ fun EditorScreen(
                     val writing = state.panel == EditorPanel.TEXT
                     val controlsHeight = when {
                         writing -> maxHeight * 0.55f
+                        // The previews need two rows; the picture above keeps the larger share.
+                        state.panel == EditorPanel.LOOK -> (maxHeight * 0.46f).coerceAtMost(400.dp)
                         short -> 228.dp
                         else -> 280.dp
                     }
@@ -163,6 +172,7 @@ fun EditorScreen(
                             Messages(state, viewModel)
                             PreviewArea(
                                 project = project,
+                                caption = captionOnStage(project, state),
                                 previewShortSide = state.previewShortSide,
                                 viewModel = viewModel,
                                 fullscreen = fullscreen,
@@ -350,7 +360,9 @@ private fun Messages(state: EditorUiState, viewModel: EditorViewModel) {
                 viewModel.dismissMessage()
             }
         }
-        val success = message is EditorMessage.SubtitlesImported || message == EditorMessage.SubtitlesExported
+        val success = message is EditorMessage.SubtitlesImported ||
+            message == EditorMessage.SubtitlesExported ||
+            message is EditorMessage.AppliedToAll
         MpBanner(
             message = messageText(message),
             onDismiss = viewModel::dismissMessage,
@@ -398,11 +410,15 @@ private fun messageText(message: EditorMessage): String = when (message) {
     is EditorMessage.Unsupported -> stringResource(R.string.error_file_type, message.names)
     EditorMessage.SaveFailed -> stringResource(R.string.editor_save_failed)
     EditorMessage.NothingToSplit -> stringResource(R.string.edit_nothing_to_split)
+    EditorMessage.NoClipForLook -> stringResource(R.string.look_no_clip)
+    is EditorMessage.AppliedToAll ->
+        stringResource(if (message.captions) R.string.text_applied_all else R.string.look_applied_all)
 }
 
 @Composable
 private fun PreviewArea(
     project: Project,
+    caption: CaptionOnStage?,
     previewShortSide: Int,
     viewModel: EditorViewModel,
     fullscreen: Boolean,
@@ -440,6 +456,15 @@ private fun PreviewArea(
                         onClick = viewModel::togglePlay,
                     ),
             )
+            if (caption != null) {
+                StageCaption(
+                    project,
+                    caption,
+                    previewShortSide,
+                    viewModel,
+                    Modifier.aspectRatio(ratioWidth.toFloat() / ratioHeight),
+                )
+            }
             TimeLabel(project.durationUs, viewModel, Modifier.align(Alignment.BottomStart))
             MpIconButton(
                 icon = if (fullscreen) MpIcons.ExitFullscreen else MpIcons.Fullscreen,
@@ -450,6 +475,43 @@ private fun PreviewArea(
             )
         }
     }
+}
+
+/** The caption that can be dragged on the picture: the one in the panel, or the one selected. */
+private fun captionOnStage(project: Project, state: EditorUiState): CaptionOnStage? {
+    state.textDraft?.let { draft ->
+        if (state.panel == EditorPanel.TEXT) return CaptionOnStage(draft.clipId, draft.text, draft.style)
+    }
+    if (state.panel != EditorPanel.NONE) return null
+    val (track, clip) = state.selectedClipId?.let(project::findClip) ?: return null
+    val text = clip.text ?: return null
+    return if (track.locked) null else CaptionOnStage(clip.id, text, clip.textStyle ?: TextStyleSpec())
+}
+
+/** Shown only while the caption is on screen and still, so the outline is never in the way. */
+@Composable
+private fun StageCaption(
+    project: Project,
+    caption: CaptionOnStage,
+    previewShortSide: Int,
+    viewModel: EditorViewModel,
+    modifier: Modifier,
+) {
+    val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+    val playing by viewModel.preview.isPlaying.collectAsStateWithLifecycle()
+    val clip = caption.clipId?.let { project.findClip(it)?.second }
+    if (playing || (clip != null && (position < clip.startUs || position >= clip.endUs))) return
+    CaptionOverlay(
+        caption = caption,
+        frame = ExportMath.frameSize(project, previewShortSide),
+        renderer = viewModel.textRenderer,
+        onTransform = { base, dx, dy, zoom, turn ->
+            viewModel.transformCaption(caption.clipId, base, dx, dy, zoom, turn)
+        },
+        onTransformEnd = viewModel::onGestureEnd,
+        onTap = viewModel::togglePlay,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -529,8 +591,14 @@ private fun Controls(
                     clipId = draft.clipId,
                     text = draft.text,
                     style = draft.style,
+                    motion = draft.motion,
+                    tab = state.textTab,
+                    captionCount = project.tracks.filter { it.type == TrackType.TEXT }.sumOf { it.clips.size },
+                    onTab = viewModel::setTextTab,
                     onTextChange = viewModel::setDraftText,
                     onStyleChange = viewModel::setDraftStyle,
+                    onMotionChange = viewModel::setDraftMotion,
+                    onApplyToAll = viewModel::applyCaptionStyleToAll,
                     onAdd = viewModel::addDraftText,
                     onGestureEnd = viewModel::onGestureEnd,
                     onClose = viewModel::closePanel,
@@ -548,6 +616,8 @@ private fun Controls(
             )
 
             state.panel == EditorPanel.PROJECT -> ProjectPanel(project, viewModel)
+
+            state.panel == EditorPanel.LOOK && selection != null -> Look(state, selection.second, project, viewModel)
 
             else -> {
                 val waveforms by viewModel.waveforms.collectAsStateWithLifecycle()
@@ -568,6 +638,27 @@ private fun Controls(
             }
         }
     }
+}
+
+@Composable
+private fun Look(state: EditorUiState, clip: Clip, project: Project, viewModel: EditorViewModel) {
+    val media = clip.media ?: return
+    val isImage = media.kind == MediaKind.IMAGE
+    // A moment inside the clip, past any black first frame.
+    val atUs = clip.sourceInUs + minOf(clip.durationUs / 2, 1_000_000L)
+    val frame by produceState<Bitmap?>(null, media.uri, atUs) {
+        value = viewModel.thumbnails.load(media.uri, isImage, atUs, EFFECT_THUMB_PX)
+    }
+    LookPanel(
+        tab = state.lookTab,
+        clip = clip,
+        isFirstClip = project.mainTrack.clips.firstOrNull()?.id == clip.id,
+        frame = frame,
+        thumbnailer = viewModel.effectThumbnails,
+        actions = viewModel.lookActions,
+        onTab = viewModel::setLookTab,
+        onClose = viewModel::closePanel,
+    )
 }
 
 @Composable

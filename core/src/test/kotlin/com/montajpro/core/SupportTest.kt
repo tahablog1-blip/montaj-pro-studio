@@ -89,7 +89,7 @@ class ProjectCodecTest {
         val good = ProjectCodec.encode(threeClips(e))
         for (bad in listOf(
             "", "{", "[]", "null", "{\"schemaVersion\":1}", good.dropLast(5), good + "x",
-            good.replace("\"schemaVersion\":1", "\"schemaVersion\":99"),
+            good.replace("\"schemaVersion\":${ProjectCodec.SCHEMA_VERSION}", "\"schemaVersion\":99"),
             good.replace("\"id\":\"main\"", "\"id\":\"other\""),
             "[".repeat(5000),
         )) {
