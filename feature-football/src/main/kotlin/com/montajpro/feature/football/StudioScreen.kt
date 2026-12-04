@@ -87,6 +87,7 @@ import com.montajpro.ui.R
 
 /** What the "featured" tab starts with: one or two of every kind. */
 private val FEATURED = listOf(
+    "score.wings", "score.capsule", "score.chrome", "score.hex", "score.crescent", "score.stack",
     "score.bar", "event.burst", "player.motm", "score.premium", "stats.bars", "lineup.pitch", "event.strap",
     "title.cinema", "transition.logo", "cinematic.energy", "score.glass", "player.card", "stats.ring", "title.kinetic",
 )

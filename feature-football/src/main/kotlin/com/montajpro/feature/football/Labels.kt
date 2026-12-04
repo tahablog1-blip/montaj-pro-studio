@@ -26,6 +26,12 @@ internal fun uiLanguage(): GraphicLanguage =
 
 @StringRes
 internal fun templateName(id: String): Int = when (id) {
+    "score.wings" -> R.string.fb_t_score_wings
+    "score.capsule" -> R.string.fb_t_score_capsule
+    "score.chrome" -> R.string.fb_t_score_chrome
+    "score.hex" -> R.string.fb_t_score_hex
+    "score.crescent" -> R.string.fb_t_score_crescent
+    "score.stack" -> R.string.fb_t_score_stack
     "score.bar" -> R.string.fb_t_score_bar
     "score.bug" -> R.string.fb_t_score_bug
     "score.slant" -> R.string.fb_t_score_slant

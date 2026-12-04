@@ -18,7 +18,7 @@ object Highlights {
             HighlightKind.INTRO -> listOf("title.cinema", "title.kinetic", "title.glitch", "title.neon", "title.ribbon", "title.stack")
             HighlightKind.CRESTS -> listOf("transition.names", "transition.doors", "transition.logo", "transition.circle", "transition.blades")
             HighlightKind.SCORE, HighlightKind.FINAL ->
-                listOf("score.cinema", "score.premium", "score.split", "score.3d", "transition.score") +
+                listOf("score.wings", "score.capsule", "score.chrome", "score.cinema", "score.premium", "transition.score") +
                     GraphicCatalog.of(GraphicCategory.SCORE).map { it.id }
             HighlightKind.LINEUP -> GraphicCatalog.of(GraphicCategory.LINEUP).map { it.id }
             HighlightKind.EVENT -> listOf("event.strap") + GraphicCatalog.of(GraphicCategory.EVENT).map { it.id }

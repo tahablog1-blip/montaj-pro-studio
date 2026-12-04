@@ -148,9 +148,10 @@ class FootballStudioTest {
         app.tool("football")
         app.awaitTag("football-studio")
         app.awaitTag("fb-grid")
-        app.awaitTag("fb-card-score.bar")
+        app.awaitTag("fb-card-score.wings")
         settle()
         app.screenshot("football-featured")
+        showCard("score.bar")
 
         GraphicCategory.entries.forEach { category ->
             tab(category.name)

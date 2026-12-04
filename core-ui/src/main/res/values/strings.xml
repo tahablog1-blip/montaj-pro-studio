@@ -926,6 +926,12 @@
     <string name="fb_own">من بيانات المباراة</string>
     <string name="fb_preview_of">معاينة %1$s</string>
     <string name="fb_seconds">%1$s ث</string>
+    <string name="fb_t_score_wings">أجنحة النتيجة</string>
+    <string name="fb_t_score_capsule">كبسولة بالأعلام</string>
+    <string name="fb_t_score_chrome">معدني فضي</string>
+    <string name="fb_t_score_hex">السداسي المائل</string>
+    <string name="fb_t_score_crescent">الأقواس الملونة</string>
+    <string name="fb_t_score_stack">الأعمدة الداكنة</string>
     <string name="fb_t_score_bar">شريط النتيجة</string>
     <string name="fb_t_score_bug">نتيجة علوية صغيرة</string>
     <string name="fb_t_score_slant">النتيجة المائلة</string>

@@ -926,6 +926,12 @@
     <string name="fb_own">From the match data</string>
     <string name="fb_preview_of">Preview of %1$s</string>
     <string name="fb_seconds">%1$s s</string>
+    <string name="fb_t_score_wings">Winged score</string>
+    <string name="fb_t_score_capsule">Flag capsule</string>
+    <string name="fb_t_score_chrome">Brushed silver</string>
+    <string name="fb_t_score_hex">Hexagon score</string>
+    <string name="fb_t_score_crescent">Colour crescents</string>
+    <string name="fb_t_score_stack">Dark stack</string>
     <string name="fb_t_score_bar">Score bar</string>
     <string name="fb_t_score_bug">Corner score</string>
     <string name="fb_t_score_slant">Slanted score</string>

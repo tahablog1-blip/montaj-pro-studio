@@ -194,6 +194,13 @@ class GraphicRenderer(private val typefaces: TypefaceResolver) {
             else canvas.drawRoundRect(rect(box), node.radius, node.radius, paint)
             return
         }
+        if (node.badge && clearCorners(bitmap)) {
+            // A crest, not a flag: the whole of it inside the disc.
+            val side = box.w * CREST_INSIDE
+            val inside = Box.centred(box.cx, box.cy, side, side)
+            image(canvas, node.copy(box = inside, circle = false, cover = false, badge = false))
+            return
+        }
         val wider = box.w / bitmap.width
         val taller = box.h / bitmap.height
         val scale = if (node.cover) maxOf(wider, taller) else minOf(wider, taller)
@@ -216,6 +223,14 @@ class GraphicRenderer(private val typefaces: TypefaceResolver) {
         } else {
             canvas.drawRoundRect(shown, node.radius, node.radius, paint)
         }
+    }
+
+    private fun clearCorners(bitmap: Bitmap): Boolean {
+        if (!bitmap.hasAlpha()) return false
+        val right = bitmap.width - 1
+        val bottom = bitmap.height - 1
+        return listOf(0 to 0, right to 0, 0 to bottom, right to bottom)
+            .all { (x, y) -> Color.alpha(bitmap.getPixel(x, y)) < 32 }
     }
 
     private fun picture(path: String): Bitmap? {
@@ -324,5 +339,8 @@ class GraphicRenderer(private val typefaces: TypefaceResolver) {
         const val MAX_PICTURE_SIDE = 1280
         const val PICTURE_CACHE_BYTES = 24 * 1024 * 1024
         const val MISSING = 0x66808890
+
+        /** A square this wide, of the disc, stays inside it. */
+        const val CREST_INSIDE = 0.74f
     }
 }

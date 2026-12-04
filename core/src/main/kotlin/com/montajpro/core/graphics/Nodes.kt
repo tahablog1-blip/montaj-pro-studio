@@ -77,6 +77,8 @@ data class ImageNode(
     val radius: Float = 0f,
     /** Fill the box, cutting off what does not fit, rather than fitting inside it. */
     val cover: Boolean = false,
+    /** A round team badge: a flag fills the disc, a crest with a clear ground sits whole inside it. */
+    val badge: Boolean = false,
 ) : Node
 
 /** A band of light crossing what is inside a group, only where something is drawn. */
