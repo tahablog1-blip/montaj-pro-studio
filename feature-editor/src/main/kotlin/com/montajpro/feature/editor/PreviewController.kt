@@ -201,6 +201,8 @@ class PreviewController(
             if (stop != null && mutablePosition.value >= stop) {
                 stopAtUs = null
                 current.pause()
+                // A device that fell behind is left showing an earlier frame; seeking draws this one.
+                current.seekTo(toMs(mutablePosition.value))
             }
             delay(FRAME_MS)
         }
