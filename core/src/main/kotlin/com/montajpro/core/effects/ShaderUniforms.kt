@@ -83,6 +83,12 @@ object ShaderUniforms {
         "uSide" to one(moment.side.toFloat()),
     )
 
+    /** What a mixing change is given, besides the two pictures. */
+    fun mix(progress: Float, width: Int, height: Int): Map<String, FloatArray> = mapOf(
+        "uResolution" to size(width, height),
+        "uProgress" to one(progress),
+    )
+
     private fun one(value: Float) = floatArrayOf(value)
 
     private fun three(value: Rgb) = floatArrayOf(value.red, value.green, value.blue)

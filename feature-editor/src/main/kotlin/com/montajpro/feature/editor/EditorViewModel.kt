@@ -369,6 +369,11 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    override fun onTransition(clipId: String) {
+        onSelect(clipId)
+        openLook(LookTab.TRANSITION)
+    }
+
     override fun onTrim(clipId: String, startEdge: Boolean, totalDeltaUs: Long, snapThresholdUs: Long) {
         preview.pause()
         val base = gestureBase ?: project?.also { gestureBase = it } ?: return
@@ -1043,8 +1048,12 @@ class EditorViewModel @Inject constructor(
 
     private fun transitionRange(transition: TransitionSpec, clip: Clip): LongRange? {
         if (transition.kind == TransitionKind.NONE) return null
-        val around = transition.durationUs / 2 + PLAY_PAD_US
-        return (clip.startUs - around).coerceAtLeast(0)..minOf(clip.endUs - STOP_SHORT_US, clip.startUs + around)
+        // A mixing change plays on the start of the clip, after the last moments of the one before,
+        // which must be seen for their picture to be held. The others straddle the cut.
+        val half = transition.durationUs / 2
+        val before = if (transition.kind.mixes) PLAY_PAD_US else half + PLAY_PAD_US
+        val after = if (transition.kind.mixes) transition.durationUs + PLAY_PAD_US else half + PLAY_PAD_US
+        return (clip.startUs - before).coerceAtLeast(0)..minOf(clip.endUs - STOP_SHORT_US, clip.startUs + after)
     }
 
     // endregion

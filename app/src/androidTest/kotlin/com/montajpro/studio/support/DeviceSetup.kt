@@ -13,6 +13,7 @@ enum class TestMedia(val file: String, private val mime: String, private val fol
     A("montaj_a.mp4", "video/mp4", "DCIM/MontajTest"),
     B("montaj_b.mp4", "video/mp4", "DCIM/MontajTest"),
     C("montaj_c.mp4", "video/mp4", "DCIM/MontajTest"),
+    PHOTO("montaj_photo.png", "image/png", "Pictures/MontajTest"),
     MUSIC("montaj_music.m4a", "audio/mp4", "Music/MontajTest"),
     ;
 
@@ -20,10 +21,10 @@ enum class TestMedia(val file: String, private val mime: String, private val fol
     fun ensureImported() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val resolver = instrumentation.targetContext.contentResolver
-        val collection: Uri = if (mime.startsWith("video/")) {
-            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        } else {
-            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val collection: Uri = when {
+            mime.startsWith("video/") -> MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            mime.startsWith("image/") -> MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            else -> MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         }
         val present = resolver.query(
             collection,

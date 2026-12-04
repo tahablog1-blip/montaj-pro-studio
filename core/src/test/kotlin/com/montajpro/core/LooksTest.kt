@@ -280,6 +280,56 @@ class StageTimelineTest {
         assertFalse(stage.hasTransitions)
     }
 
+    private fun dissolve(): StageTimeline =
+        stage { e.setTransition(it, it.id(1), TransitionSpec(TransitionKind.MIX_DISSOLVE, S)).ok() }
+
+    @Test fun `a mixing change plays on the start of the incoming clip`() {
+        val stage = dissolve()
+        val cut = 4 * S
+        assertEquals(setOf(TransitionKind.MIX_DISSOLVE), stage.mixKinds)
+        assertTrue(stage.dipKinds.isEmpty())
+        assertTrue(stage.hasTransitions)
+        assertNull("neither side is darkened", stage.transition(cut))
+        assertNull(stage.mix(cut - S / 10))
+        val first = stage.mix(cut)!!
+        assertEquals(0f, first.progress, 0f)
+        assertEquals(0, first.from)
+        assertEquals(0.5f, stage.mix(cut + S / 2)!!.progress, 0.001f)
+        assertNull(stage.mix(cut + S))
+        assertNull("no change was asked for at the second cut", stage.mix(10 * S))
+    }
+
+    @Test fun `the picture before a mixing change is held in its last moments only`() {
+        val stage = dissolve()
+        val cut = 4 * S
+        assertNull(stage.held(cut - S / 2))
+        assertEquals(0, stage.held(cut - S / 10))
+        // A frame a hair early already belongs to the incoming clip and must not be held.
+        assertNull(stage.held(cut - 500))
+        assertEquals(0f, stage.mix(cut - 500)!!.progress, 0f)
+        assertNull("nothing is held where no mixing follows", stage.held(10 * S - S / 10))
+    }
+
+    @Test fun `each of two mixing changes takes the picture just before it`() {
+        val stage = stage {
+            val p = e.setTransition(it, it.id(1), TransitionSpec(TransitionKind.MIX_WIPE, S)).ok()
+            e.setTransition(p, p.id(2), TransitionSpec(TransitionKind.MIX_ZOOM, S)).ok()
+        }
+        assertEquals(setOf(TransitionKind.MIX_WIPE, TransitionKind.MIX_ZOOM), stage.mixKinds)
+        assertEquals(1, stage.held(10 * S - S / 10))
+        val second = stage.mix(10 * S)!!
+        assertEquals(TransitionKind.MIX_ZOOM, second.kind)
+        assertEquals(1, second.from)
+    }
+
+    @Test fun `a mixing change never takes more than half of the incoming clip`() {
+        var p = e.appendToMain(Project("p", "t"), listOf(video("a", 4), video("b", 1))).ok()
+        p = e.setTransition(p, p.id(1), TransitionSpec(TransitionKind.MIX_CIRCLE, 2 * S)).ok()
+        val stage = StageTimeline(RenderPlanner.plan(p)!!.video)
+        assertEquals(0.5f, stage.mix(4 * S + S / 4)!!.progress, 0.001f)
+        assertNull(stage.mix(4 * S + S / 2))
+    }
+
     @Test fun `clip movement is measured from the start of the clip`() {
         val stage = stage { e.setMotion(it, it.id(1), MotionSpec(enter = EdgeMotion.FADE, enterUs = S)).ok() }
         assertEquals(Pose.REST, stage.pose(S))

@@ -45,7 +45,9 @@ fun main() {
                 "copy" to Shaders.COPY,
                 "color" to Shaders.color,
                 "motion" to Shaders.motion,
-                "transitions" to TransitionKind.entries.drop(1).associate { it.name to Shaders.transition(it) },
+                "transitions" to TransitionKind.entries.drop(1).filterNot { it.mixes }
+                    .associate { it.name to Shaders.transition(it) },
+                "mixes" to TransitionKind.entries.filter { it.mixes }.associate { it.name to Shaders.transition(it) },
                 "effects" to effects,
                 "filters" to ColorFilter.entries.drop(1).associate { filter ->
                     val uniforms = ShaderUniforms.color(ColorGrade.uniforms(ColorSpec(filter)), WIDTH, HEIGHT)

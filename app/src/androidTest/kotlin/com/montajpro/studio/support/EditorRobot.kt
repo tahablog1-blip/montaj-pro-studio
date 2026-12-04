@@ -85,7 +85,10 @@ class EditorRobot(private val rule: MontajRule) {
         rule.onNodeWithTag(tag).performClick()
     }
 
-    fun tool(id: String) {
+    /** With [ifPresent], a tool that is not on the bar is left alone. */
+    fun tool(id: String, ifPresent: Boolean = false) {
+        rule.waitForIdle()
+        if (ifPresent && !exists("tool-$id")) return
         awaitTag("tool-$id")
         rule.onNodeWithTag("tool-$id").performScrollTo().assertIsEnabled().performClick()
     }

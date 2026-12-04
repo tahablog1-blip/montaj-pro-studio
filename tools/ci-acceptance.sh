@@ -43,6 +43,7 @@ run ReopenTest
 run GestureTest
 run ShaderTest
 run LookAndTextTest
+run MixTransitionTest
 run FootballRenderTest
 run FootballStudioTest
 

@@ -18,8 +18,11 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
 
-/** One draw: a fragment shader and the values it is given. */
-data class ThumbnailPass(val fragment: String, val uniforms: Map<String, FloatArray>)
+/**
+ * One draw: a fragment shader and the values it is given. A change that mixes two clips is also
+ * given the [previous] picture.
+ */
+data class ThumbnailPass(val fragment: String, val uniforms: Map<String, FloatArray>, val previous: Bitmap? = null)
 
 /**
  * Runs the video shaders over a still picture, off screen, so the editor can show what an effect
@@ -65,7 +68,13 @@ class ShaderThumbnailer {
                 target = index % 2
                 GlUtil.focusFramebufferUsingCurrentContext(buffers[target], width, height)
                 val program = programs.getOrPut(pass.fragment) { fullFrameProgram(pass.fragment) }
-                draw(program, reading, pass.uniforms)
+                val previous = pass.previous?.let { GlUtil.createTexture(flip(it.copy(Bitmap.Config.ARGB_8888, false))) }
+                try {
+                    previous?.let { program.setSamplerTexIdUniform("uPrevious", it, /* texUnitIndex = */ 1) }
+                    draw(program, reading, pass.uniforms)
+                } finally {
+                    previous?.let { GlUtil.deleteTexture(it) }
+                }
                 reading = textures[target]
             }
             val pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())

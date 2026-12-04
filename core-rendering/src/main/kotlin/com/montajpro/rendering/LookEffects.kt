@@ -17,6 +17,8 @@ import com.montajpro.core.effects.ShaderUniforms
 import com.montajpro.core.effects.Shaders
 import com.montajpro.core.render.StageTimeline
 import com.montajpro.core.render.VideoSegment
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** One frame's work: a fragment shader and the values it is given. */
 private class FrameDraw(val fragment: String, val uniforms: Map<String, FloatArray>)
@@ -26,7 +28,8 @@ private typealias FrameChoice = (timeUs: Long, width: Int, height: Int) -> Frame
 
 /**
  * The passes that give the film its look, in the order they are applied: colour, effects, the
- * movement of the picture, then the changes between clips. Only what the film uses is added.
+ * movement of the picture, then the changes between clips, those that mix two clips last. Only what
+ * the film uses is added.
  *
  * There is one effect pass for each place in the longest stack, and each frame it runs whichever
  * effect the clip on screen has in that place, so clips can stack effects in their own order.
@@ -64,8 +67,8 @@ internal fun lookEffects(video: List<VideoSegment>): List<Effect> {
                 },
             )
         }
-        if (stage.hasTransitions) {
-            val fragments = stage.transitionKinds.associateWith(Shaders::transition)
+        if (stage.dipKinds.isNotEmpty()) {
+            val fragments = stage.dipKinds.associateWith(Shaders::transition)
             add(
                 ShaderPassEffect(fragments.values.toList()) { timeUs, width, height ->
                     stage.transition(timeUs)?.let {
@@ -74,6 +77,121 @@ internal fun lookEffects(video: List<VideoSegment>): List<Effect> {
                     }
                 },
             )
+        }
+        // Last, so that the picture held for it already has its clip's colour, effects and movement.
+        if (stage.mixKinds.isNotEmpty()) add(MixEffect(stage))
+    }
+}
+
+/**
+ * The last picture of a clip. It is kept in ordinary memory, not in a texture, so that it survives
+ * the player rebuilding its OpenGL programs where one clip gives way to the next.
+ */
+private class HeldFrame {
+    var clip = -1
+    var width = 0
+    var height = 0
+    var pixels: ByteBuffer? = null
+
+    /** Counts the pictures taken, so that a program knows when its texture is out of date. */
+    var version = 0
+}
+
+/**
+ * Shows two clips at once: it keeps the last picture of the outgoing clip and draws the incoming
+ * one over it. Where that picture was never seen (a jump straight into the change while paused),
+ * the incoming clip is shown as it is.
+ */
+private class MixEffect(private val stage: StageTimeline) : GlEffect {
+    private val held = HeldFrame()
+
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = MixProgram(stage, held)
+}
+
+private class MixProgram(private val stage: StageTimeline, private val held: HeldFrame) :
+    BaseGlShaderProgram(/* useHighPrecisionColorComponents = */ false, /* texturePoolCapacity = */ 1) {
+
+    private val programs = stage.mixKinds.associateWith { fullFrameProgram(Shaders.transition(it)) }
+    private val copy = fullFrameProgram(Shaders.COPY)
+    private var texture = 0
+    private var textureVersion = -1
+    private var width = 1
+    private var height = 1
+
+    override fun configure(inputWidth: Int, inputHeight: Int): Size {
+        if (texture != 0 && (inputWidth != width || inputHeight != height)) {
+            GlUtil.deleteTexture(texture)
+            texture = 0
+        }
+        width = inputWidth
+        height = inputHeight
+        return Size(inputWidth, inputHeight)
+    }
+
+    override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+        try {
+            val change = stage.mix(presentationTimeUs)
+            // Only the picture of the clip just before this one will do. It is read before this
+            // frame is held, which in a very short clip may happen on the same frame.
+            val previous = change
+                ?.takeIf { held.clip == it.from && held.width == width && held.height == height }
+                ?.let { previousTexture() }
+                ?.takeIf { it != 0 }
+            val keep = stage.held(presentationTimeUs)
+            if (keep != null) {
+                draw(copy, inputTexId, emptyMap())
+                hold(keep)
+            }
+            if (change != null && previous != null) {
+                val program = programs.getValue(change.kind)
+                program.setSamplerTexIdUniform("uPrevious", previous, /* texUnitIndex = */ 1)
+                draw(program, inputTexId, ShaderUniforms.mix(change.progress, width, height))
+            } else if (keep == null) {
+                draw(copy, inputTexId, emptyMap())
+            }
+        } catch (e: GlUtil.GlException) {
+            throw VideoFrameProcessingException(e, presentationTimeUs)
+        }
+    }
+
+    /** Takes a copy of what has just been drawn, which belongs to [clip]. */
+    private fun hold(clip: Int) {
+        val bytes = width * height * 4
+        val pixels = held.pixels?.takeIf { it.capacity() == bytes }
+            ?: ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder()).also { held.pixels = it }
+        pixels.clear()
+        GLES20.glReadPixels(0, 0, width, height, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels)
+        GlUtil.checkGlError()
+        held.clip = clip
+        held.width = width
+        held.height = height
+        held.version++
+    }
+
+    private fun previousTexture(): Int {
+        val pixels = held.pixels ?: return 0
+        if (texture != 0 && textureVersion == held.version) return texture
+        if (texture == 0) texture = GlUtil.createTexture(width, height, /* useHighPrecisionColorComponents = */ false)
+        pixels.rewind()
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
+        GLES20.glTexSubImage2D(
+            GLES20.GL_TEXTURE_2D, 0, 0, 0, width, height, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels,
+        )
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GlUtil.checkGlError()
+        textureVersion = held.version
+        return texture
+    }
+
+    override fun release() {
+        super.release()
+        try {
+            programs.values.forEach { it.delete() }
+            copy.delete()
+            if (texture != 0) GlUtil.deleteTexture(texture)
+        } catch (e: GlUtil.GlException) {
+            throw VideoFrameProcessingException(e)
         }
     }
 }

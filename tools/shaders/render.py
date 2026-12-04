@@ -16,6 +16,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageStat
 from playwright.sync_api import sync_playwright
 
 WIDTH, HEIGHT = 270, 480
+# How far a mixing change has come.
+MIX_MOMENTS = (0.0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0)
 # The way out of one clip, then the way into the next: (side, progress).
 TRANSITION_MOMENTS = ((1, 0.0), (1, 0.3), (1, 0.55), (1, 0.8), (1, 1.0), (-1, 1.0), (-1, 0.55))
 
@@ -71,7 +73,22 @@ function texture(source) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   return t;
 }
+function earlier() {
+  const s = document.createElement('canvas'); s.width = W; s.height = H;
+  const g = s.getContext('2d');
+  const grass = g.createLinearGradient(0, 0, W, H);
+  grass.addColorStop(0, '#0b6b3a'); grass.addColorStop(1, '#a8e063');
+  g.fillStyle = grass; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#ffffff'; g.lineWidth = 6;
+  g.beginPath(); g.arc(W / 2, H / 2, W * 0.3, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+  g.fillStyle = '#7a1fa2'; g.fillRect(W * 0.08, H * 0.08, W * 0.3, H * 0.16);
+  g.fillStyle = '#ffffff'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center';
+  g.fillText('BEFORE', W / 2, H - 40);
+  return s;
+}
 const picture = texture(scene());
+const previous = texture(earlier());
 const buffers = [0, 1].map(() => {
   const t = texture(null);
   const f = gl.createFramebuffer();
@@ -97,6 +114,12 @@ function draw(passes) {
     gl.vertexAttribPointer(position, 4, gl.FLOAT, false, 0, 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, input);
     gl.uniform1i(gl.getUniformLocation(p, 'uTexSampler'), 0);
+    const second = gl.getUniformLocation(p, 'uPrevious');
+    if (second !== null) {
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, previous);
+      gl.uniform1i(second, 1);
+      gl.activeTexture(gl.TEXTURE0);
+    }
     for (const [name, value] of Object.entries(pass.uniforms)) {
       const where = gl.getUniformLocation(p, name);
       if (where === null) continue;
@@ -185,6 +208,22 @@ def main():
             for side, p in TRANSITION_MOMENTS
         ]
 
+    # The picture before: drawn alone by a shader that reads only it.
+    only_previous = """
+precision highp float;
+varying vec2 vTexSamplingCoord;
+uniform sampler2D uPrevious;
+void main() { gl_FragColor = texture2D(uPrevious, vTexSamplingCoord); }
+"""
+    sheets["mix|BEFORE"] = [("before", [{"vertex": vertex, "fragment": only_previous, "uniforms": {}}])]
+    sheets["mix|AFTER"] = [("after", [one(shaders["copy"])])]
+    for name, fragment in shaders["mixes"].items():
+        sheets["mix|" + name] = [
+            (f"{name} {p}", [{"vertex": vertex, "fragment": fragment,
+                              "uniforms": {"uResolution": [WIDTH, HEIGHT], "uProgress": p}}])
+            for p in MIX_MOMENTS
+        ]
+
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
             executable_path="/usr/bin/google-chrome",
@@ -219,6 +258,7 @@ def main():
     failures += check_filters(images, out)
     save("motion", images.pop("motion"), 4)
     failures += check_transitions(images, out)
+    failures += check_mixes(images, out)
     if failures:
         sys.exit("\n".join(failures))
     print("All shaders compiled; sheets are in", out)
@@ -293,6 +333,37 @@ def check_filters(images, out):
             draw.text((x + 4, y + 3), name, fill=(255, 255, 0))
             sheet.paste(pictures[name][1].resize((135, 240)), (x, y + 16))
         sheet.save(out / f"filters-{page // per_page + 1}.png")
+    return failures
+
+
+def check_mixes(images, out):
+    """A mixing change must be exactly the old picture at its start and exactly the new one at its
+    end, show something else in between, and look like no other."""
+    before = images.pop("mix|BEFORE")[0][1]
+    after = images.pop("mix|AFTER")[0][1]
+    changes = {key.split("|")[1]: [image for _, image in images.pop(key)]
+               for key in [key for key in images if key.startswith("mix|")]}
+    failures = []
+    names = list(changes)
+    for name, frames in changes.items():
+        if differs(before, frames[0]) > 0.001:
+            failures.append(f"{name} does not start on the old picture: {differs(before, frames[0]):.3f}")
+        if differs(after, frames[-1]) > 0.001:
+            failures.append(f"{name} does not end on the new picture: {differs(after, frames[-1]):.3f}")
+        if min(differs(before, frames[3]), differs(after, frames[3])) < 0.1:
+            failures.append(f"{name} hardly mixes half way")
+    for index, first in enumerate(names):
+        for second in names[index + 1:]:
+            if max(differs(changes[first][m], changes[second][m]) for m in (2, 3, 4)) < 0.05:
+                failures.append(f"{first} and {second} look the same")
+    sheet = Image.new("RGB", (len(MIX_MOMENTS) * 138, len(names) * 258), (40, 40, 40))
+    draw = ImageDraw.Draw(sheet)
+    for row, name in enumerate(names):
+        draw.text((4, row * 258 + 3), name, fill=(255, 255, 0))
+        for column, frame in enumerate(changes[name]):
+            sheet.paste(frame.resize((135, 240)), (column * 138, row * 258 + 16))
+    sheet.save(out / "mixes.png")
+    print(f"{len(names)} mixing changes checked")
     return failures
 
 

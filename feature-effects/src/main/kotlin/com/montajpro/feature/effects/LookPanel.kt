@@ -1,6 +1,10 @@
 package com.montajpro.feature.effects
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -435,6 +439,8 @@ private fun Transitions(
             .filter { it != TransitionKind.NONE && (category == null || it.category == category) }
             .sortedBy { it.category }
     }
+    // A mixing change needs a picture to leave from: the same frame, turned violet.
+    val leaving = remember(frame) { frame?.let(::violet) }
     Column(modifier) {
         if (isFirstClip) {
             Hint(stringResource(R.string.look_first_clip))
@@ -457,6 +463,9 @@ private fun Transitions(
                 val picture = preview(frame, thumbnailer, kind) { width, height ->
                     if (kind == TransitionKind.NONE) {
                         emptyList()
+                    } else if (kind.mixes) {
+                        val uniforms = ShaderUniforms.mix(SAMPLE_PROGRESS, width, height)
+                        listOf(ThumbnailPass(Shaders.transition(kind), uniforms, leaving))
                     } else {
                         val moment = TransitionMoment(kind, SAMPLE_PROGRESS, 1)
                         val uniforms = ShaderUniforms.transition(moment, width, height, SAMPLE_SECONDS)
@@ -487,6 +496,25 @@ private fun Transitions(
             Hint(stringResource(R.string.look_transition_note))
         }
     }
+}
+
+/** [source] in violet tones, to stand for the other clip in a preview. */
+private fun violet(source: Bitmap): Bitmap {
+    val soft = if (source.config == Bitmap.Config.HARDWARE) source.copy(Bitmap.Config.ARGB_8888, false) else source
+    val grey = ColorMatrix().apply { setSaturation(0f) }
+    grey.postConcat(
+        ColorMatrix(
+            floatArrayOf(
+                0.55f, 0f, 0f, 0f, 60f,
+                0f, 0.4f, 0f, 0f, 20f,
+                0f, 0f, 0.8f, 0f, 110f,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        ),
+    )
+    val result = Bitmap.createBitmap(soft.width, soft.height, Bitmap.Config.ARGB_8888)
+    Canvas(result).drawBitmap(soft, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(grey) })
+    return result
 }
 
 /** [frame] as [passes] would draw it; the frame itself until that is ready. */

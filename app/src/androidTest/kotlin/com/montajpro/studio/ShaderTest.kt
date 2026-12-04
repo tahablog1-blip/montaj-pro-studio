@@ -94,7 +94,19 @@ class ShaderTest {
         ColorAdjustment.entries.forEach { adjustment ->
             expectChange(adjustment.name, 0.05, color(ColorSpec(adjustments = mapOf(adjustment to 70))))
         }
-        TransitionKind.entries.filter { it != TransitionKind.NONE }.forEach { kind ->
+        // A mixing change is given a second picture: the sample in negative, unlike it everywhere.
+        val other = negative(picture)
+        TransitionKind.entries.filter { it.mixes }.forEach { kind ->
+            fun at(progress: Float) = listOf(
+                ThumbnailPass(Shaders.transition(kind), ShaderUniforms.mix(progress, WIDTH, HEIGHT), other),
+            )
+            expectChange(kind.name, 0.1, at(0.55f))
+            val start = render(at(0f))
+            val end = render(at(1f))
+            if (start == null || changed(other, start) > 0.01) failures += "$kind does not start on the old picture"
+            if (end == null || changed(picture, end) > 0.01) failures += "$kind does not end on the new picture"
+        }
+        TransitionKind.entries.filter { it != TransitionKind.NONE && !it.mixes }.forEach { kind ->
             val uniforms = ShaderUniforms.transition(TransitionMoment(kind, 0.55f, 1), WIDTH, HEIGHT, 0.6f)
             expectChange(kind.name, 0.1, listOf(ThumbnailPass(Shaders.transition(kind), uniforms)))
         }
@@ -121,6 +133,13 @@ class ShaderTest {
 
     private fun color(spec: ColorSpec): List<ThumbnailPass> =
         listOf(ThumbnailPass(Shaders.color, ShaderUniforms.color(ColorGrade.uniforms(spec), WIDTH, HEIGHT)))
+
+    private fun negative(source: Bitmap): Bitmap {
+        val pixels = IntArray(WIDTH * HEIGHT)
+        source.getPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT)
+        for (index in pixels.indices) pixels[index] = pixels[index] xor 0x00FFFFFF
+        return Bitmap.createBitmap(pixels, WIDTH, HEIGHT, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
+    }
 
     private fun brightness(pixel: Int): Int = Color.red(pixel) + Color.green(pixel) + Color.blue(pixel)
 

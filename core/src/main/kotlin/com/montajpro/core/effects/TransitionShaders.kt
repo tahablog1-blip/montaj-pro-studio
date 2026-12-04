@@ -7,8 +7,12 @@ import com.montajpro.core.model.TransitionKind
  * where 0 is the untouched frame and 1 is the middle of the change. uSide is +1 on the outgoing
  * clip and -1 on the incoming one, so that a movement carries on in the same direction.
  *
- * The two clips are never mixed, so at p = 1 both halves must look alike (usually one flat colour)
+ * These never mix the two clips, so at p = 1 both halves must look alike (usually one flat colour)
  * or be so distorted that the cut is hidden.
+ *
+ * The mixing changes are the other kind: `change(uv, p)` draws the incoming clip (`pick`) over the
+ * last picture of the outgoing one (`previous`); p = 0 is exactly the old picture and p = 1 exactly
+ * the new one.
  */
 internal object TransitionShaders {
 
@@ -54,8 +58,94 @@ void main() {
     private fun shader(change: String, helpers: String = ""): String =
         Shaders.HEADER + COMMON + helpers + "\nvec3 change(vec2 uv, float p) {\n" + change + "\n}\n" + MAIN
 
+    private const val MIXING = """
+uniform sampler2D uPrevious;
+uniform float uProgress;
+vec3 previous(vec2 uv) { return texture2D(uPrevious, clamp(uv, 0.0, 1.0)).rgb; }
+"""
+
+    private const val MIXING_MAIN = """
+void main() {
+  float p = smoothstep(0.0, 1.0, clamp(uProgress, 0.0, 1.0));
+  gl_FragColor = vec4(clamp(change(vTexSamplingCoord, p), 0.0, 1.0), 1.0);
+}
+"""
+
+    private fun mixing(change: String): String =
+        Shaders.HEADER + MIXING + "\nvec3 change(vec2 uv, float p) {\n" + change + "\n}\n" + MIXING_MAIN
+
     fun fragment(kind: TransitionKind): String = when (kind) {
         TransitionKind.NONE -> Shaders.COPY
+
+        // Both pictures at once.
+        TransitionKind.MIX_DISSOLVE -> mixing("  return mix(previous(uv), pick(uv), p);")
+        TransitionKind.MIX_PUSH_LEFT -> mixing(
+            """
+  float x = uv.x + p;
+  if (x < 1.0) return previous(vec2(x, uv.y));
+  return pick(vec2(x - 1.0, uv.y));
+""",
+        )
+        TransitionKind.MIX_PUSH_UP -> mixing(
+            """
+  float y = uv.y - p;
+  if (y > 0.0) return previous(vec2(uv.x, y));
+  return pick(vec2(uv.x, y + 1.0));
+""",
+        )
+        TransitionKind.MIX_COVER -> mixing(
+            """
+  float edge = 1.0 - p;
+  if (uv.x > edge) return pick(vec2(uv.x - edge, uv.y));
+  float shadow = 0.35 * p + 0.25 * smoothstep(edge - 0.06, edge, uv.x) * step(0.001, p);
+  return previous(uv) * (1.0 - shadow);
+""",
+        )
+        TransitionKind.MIX_WIPE -> mixing(
+            """
+  float edge = p * 1.2 - 0.1;
+  float shown = 1.0 - smoothstep(edge - 0.1, edge + 0.1, uv.x);
+  return mix(previous(uv), pick(uv), shown);
+""",
+        )
+        TransitionKind.MIX_CIRCLE -> mixing(
+            """
+  float soft = min(uResolution.x, uResolution.y) * 0.02;
+  float reach = p * (length(uResolution) * 0.5 + soft * 2.0) - soft;
+  float shown = 1.0 - smoothstep(reach - soft, reach + soft, length((uv - 0.5) * uResolution));
+  return mix(previous(uv), pick(uv), shown);
+""",
+        )
+        TransitionKind.MIX_ZOOM -> mixing(
+            """
+  vec2 leaving = (uv - 0.5) / (1.0 + 0.7 * p) + 0.5;
+  vec2 arriving = (uv - 0.5) / (1.4 - 0.4 * p) + 0.5;
+  return mix(previous(leaving), pick(arriving), p);
+""",
+        )
+        TransitionKind.MIX_DOORS -> mixing(
+            """
+  float gap = 0.5 * p;
+  if (uv.x < 0.5 - gap) return previous(vec2(uv.x + gap, uv.y));
+  if (uv.x > 0.5 + gap) return previous(vec2(uv.x - gap, uv.y));
+  return pick((uv - 0.5) / (0.9 + 0.1 * p) + 0.5);
+""",
+        )
+        TransitionKind.MIX_BLINDS -> mixing(
+            """
+  float start = floor(uv.x * 8.0) / 16.0;
+  float done = clamp((p - start) / 0.5, 0.0, 1.0);
+  if (fract(uv.x * 8.0) < done) return pick(uv);
+  return previous(uv);
+""",
+        )
+        TransitionKind.MIX_BLOCKS -> mixing(
+            """
+  vec2 cell = floor(uv * uResolution / (min(uResolution.x, uResolution.y) / 10.0));
+  if (p > hash(cell) * 0.998 + 0.001) return pick(uv);
+  return previous(uv);
+""",
+        )
 
         // Fades, colour and light.
         TransitionKind.FADE_BLACK -> shader("  return pick(uv) * (1.0 - p);")

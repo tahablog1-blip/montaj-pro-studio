@@ -19,6 +19,12 @@ import com.montajpro.core.motion.valueAt
  */
 data class TransitionMoment(val kind: TransitionKind, val progress: Float, val side: Int)
 
+/**
+ * A mixing change under way: [progress] runs from 0 (only the old picture) to 1 (only the new one)
+ * and [from] is the place of the clip whose last picture is the old one.
+ */
+data class MixMoment(val kind: TransitionKind, val progress: Float, val from: Int)
+
 /** One effect as it has to be drawn at one instant; every value is ready for its shader. */
 data class EffectState(
     val type: VisualEffect,
@@ -56,6 +62,10 @@ class StageTimeline(private val segments: List<VideoSegment>) {
     val transitionKinds: Set<TransitionKind> =
         segments.drop(1).mapTo(LinkedHashSet()) { it.transition.kind } - TransitionKind.NONE
     val hasTransitions: Boolean = transitionKinds.isNotEmpty()
+    /** Changes that darken, move or distort one clip at a time. */
+    val dipKinds: Set<TransitionKind> = transitionKinds.filterNotTo(LinkedHashSet()) { it.mixes }
+    /** Changes that show both clips at once. */
+    val mixKinds: Set<TransitionKind> = transitionKinds.filterTo(LinkedHashSet()) { it.mixes }
 
     private val colors: List<ColorUniforms> = segments.map { ColorGrade.uniforms(it.color) }
 
@@ -126,14 +136,14 @@ class StageTimeline(private val segments: List<VideoSegment>) {
         val index = indexAt(timeUs)
         val current = segments[index]
         val next = segments.getOrNull(index + 1)
-        if (next != null && next.transition.kind != TransitionKind.NONE) {
+        if (next != null && dips(next)) {
             val half = half(current, next)
             val into = timeUs - (next.startUs - half)
             if (half > 0 && into >= 0) {
                 return TransitionMoment(next.transition.kind, (into.toFloat() / half).coerceAtMost(1f), 1)
             }
         }
-        if (index > 0 && current.transition.kind != TransitionKind.NONE) {
+        if (index > 0 && dips(current)) {
             val half = half(segments[index - 1], current)
             val since = timeUs - current.startUs
             if (half > 0 && since < half) {
@@ -143,7 +153,47 @@ class StageTimeline(private val segments: List<VideoSegment>) {
         return null
     }
 
+    private fun dips(segment: VideoSegment): Boolean =
+        segment.transition.kind != TransitionKind.NONE && !segment.transition.kind.mixes
+
+    /** The mixing change on screen, on the first part of the incoming clip. */
+    fun mix(timeUs: Long): MixMoment? {
+        val index = indexAt(timeUs + SLACK_US)
+        val current = segments[index]
+        if (index == 0 || !current.transition.kind.mixes) return null
+        val length = mixLength(current)
+        val since = (timeUs - current.startUs).coerceAtLeast(0)
+        if (since >= length) return null
+        return MixMoment(current.transition.kind, since.toFloat() / length, index - 1)
+    }
+
+    /**
+     * The place of the clip on screen when its picture will be needed by the change into the next
+     * one: during its last moments. The last frame seen in them is the one held.
+     */
+    fun held(timeUs: Long): Int? {
+        val index = indexAt(timeUs + SLACK_US)
+        val next = segments.getOrNull(index + 1) ?: return null
+        return index.takeIf { next.transition.kind.mixes && timeUs >= next.startUs - HOLD_US }
+    }
+
+    /** The whole of the chosen length, unless the incoming clip is too short for it. */
+    private fun mixLength(segment: VideoSegment): Long =
+        minOf(segment.transition.durationUs, segment.durationUs / 2)
+
     /** Never more than half of either clip, so that two changes cannot collide. */
     private fun half(before: VideoSegment, after: VideoSegment): Long =
         minOf(after.transition.durationUs / 2, before.durationUs / 2, after.durationUs / 2)
+
+    private companion object {
+        /** Long enough to catch a frame of footage as slow as five a second. */
+        const val HOLD_US = 250_000L
+
+        /**
+         * A frame this close before a cut belongs to the clip after it: lengths given to the player
+         * in milliseconds may put its first frame a little early, and it must not be held as the
+         * last picture of the clip before.
+         */
+        const val SLACK_US = 2_000L
+    }
 }

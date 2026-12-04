@@ -327,6 +327,16 @@ val LoopMotion.labelRes: Int
 val TransitionKind.labelRes: Int
     get() = when (this) {
         TransitionKind.NONE -> R.string.look_none
+        TransitionKind.MIX_DISSOLVE -> R.string.transition_mix_dissolve
+        TransitionKind.MIX_PUSH_LEFT -> R.string.transition_mix_push_left
+        TransitionKind.MIX_PUSH_UP -> R.string.transition_mix_push_up
+        TransitionKind.MIX_COVER -> R.string.transition_mix_cover
+        TransitionKind.MIX_WIPE -> R.string.transition_mix_wipe
+        TransitionKind.MIX_CIRCLE -> R.string.transition_mix_circle
+        TransitionKind.MIX_ZOOM -> R.string.transition_mix_zoom
+        TransitionKind.MIX_DOORS -> R.string.transition_mix_doors
+        TransitionKind.MIX_BLINDS -> R.string.transition_mix_blinds
+        TransitionKind.MIX_BLOCKS -> R.string.transition_mix_blocks
         TransitionKind.FADE_BLACK -> R.string.transition_fade_black
         TransitionKind.FLASH -> R.string.transition_flash
         TransitionKind.ZOOM -> R.string.transition_zoom
@@ -394,6 +404,7 @@ val TransitionKind.labelRes: Int
 @get:StringRes
 val TransitionCategory.labelRes: Int
     get() = when (this) {
+        TransitionCategory.MIX -> R.string.transition_cat_mix
         TransitionCategory.FADE -> R.string.transition_cat_fade
         TransitionCategory.SHAPE -> R.string.transition_cat_shape
         TransitionCategory.MOVE -> R.string.transition_cat_move

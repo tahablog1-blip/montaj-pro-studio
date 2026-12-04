@@ -434,14 +434,28 @@ data class MotionSpec(
 }
 
 /**
- * A change from the previous clip into this one. The first half plays on the end of the previous
- * clip and the second half on the start of this one; the two pictures are never mixed.
+ * A change from the previous clip into this one. A [TransitionCategory.MIX] change plays on the
+ * start of this clip, over the last picture of the previous one held still, so both are on screen.
+ * Every other change plays half on the end of the previous clip and half on the start of this one,
+ * and never shows the two together.
  */
-enum class TransitionCategory { FADE, SHAPE, MOVE, STYLE }
+enum class TransitionCategory { MIX, FADE, SHAPE, MOVE, STYLE }
 
 /** Stored by name in saved projects: entries may be added, never renamed. */
 enum class TransitionKind(val category: TransitionCategory?) {
     NONE(null),
+
+    // Both pictures on screen at once.
+    MIX_DISSOLVE(TransitionCategory.MIX),
+    MIX_PUSH_LEFT(TransitionCategory.MIX),
+    MIX_PUSH_UP(TransitionCategory.MIX),
+    MIX_COVER(TransitionCategory.MIX),
+    MIX_WIPE(TransitionCategory.MIX),
+    MIX_CIRCLE(TransitionCategory.MIX),
+    MIX_ZOOM(TransitionCategory.MIX),
+    MIX_DOORS(TransitionCategory.MIX),
+    MIX_BLINDS(TransitionCategory.MIX),
+    MIX_BLOCKS(TransitionCategory.MIX),
 
     FADE_BLACK(TransitionCategory.FADE),
     FLASH(TransitionCategory.FADE),
@@ -509,6 +523,10 @@ enum class TransitionKind(val category: TransitionCategory?) {
     FILM_ROLL(TransitionCategory.STYLE),
     CRYSTAL(TransitionCategory.STYLE),
     FROSTED(TransitionCategory.STYLE),
+    ;
+
+    /** Whether the previous clip's picture is on screen together with this clip's. */
+    val mixes: Boolean get() = category == TransitionCategory.MIX
 }
 
 data class TransitionSpec(

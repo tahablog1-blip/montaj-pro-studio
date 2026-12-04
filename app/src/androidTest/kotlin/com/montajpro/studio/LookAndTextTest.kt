@@ -258,6 +258,7 @@ class LookAndTextTest {
         app.goToStart()
         app.click("clip-VIDEO-1")
         app.tool("transition")
+        compose.onNodeWithTag("transition-grid").performScrollToNode(hasTestTag("transition-FADE_BLACK"))
         app.click("transition-FADE_BLACK")
         app.await("the transition to be marked") { app.isSelected("transition-FADE_BLACK") }
         // Choosing it plays the change once, ending on the second clip.

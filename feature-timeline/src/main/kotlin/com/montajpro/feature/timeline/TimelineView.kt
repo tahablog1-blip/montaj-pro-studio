@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -67,6 +68,7 @@ import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpIcons
@@ -86,6 +88,11 @@ private val HandleBar = 12.dp
 private val HeaderWidth = 44.dp
 private val SnapDistance = 8.dp
 private val OffscreenMargin = 64.dp
+private val CutTouch = 32.dp
+private val CutCircle = 24.dp
+
+/** A clip narrower than this on screen is left whole, with no button over its edges. */
+private val CutRoom = 44.dp
 
 private data class ClipDrag(val clipId: String, val offsetPx: Float)
 
@@ -114,6 +121,7 @@ fun TimelineView(
             val rulerPx = with(density) { RulerHeight.toPx() }
             val marginPx = with(density) { OffscreenMargin.toPx() }
             val snapUs = (with(density) { SnapDistance.toPx() } / pxPerUs).toLong()
+            val cutRoomPx = with(density) { CutRoom.toPx() }
 
             val tracks = remember(project.tracks) { project.tracks.sortedBy { laneOrder(it.type) } }
             val maxScroll by rememberUpdatedState(max(0f, tracks.size * lanePx - (heightPx - rulerPx)))
@@ -187,6 +195,25 @@ fun TimelineView(
                                                 },
                                                 onDragCancel = { drag = null },
                                             )
+                                        }
+                                    }
+                                }
+                                // A button on every cut of the main track, for the change of clips there.
+                                if (track.id == MAIN_TRACK_ID && !track.locked && drag == null) {
+                                    track.clips.zipWithNext().forEachIndexed { cut, (before, after) ->
+                                        // The cuts of the selected clip belong to its trim handles.
+                                        val handled = selectedClipId == before.id || selectedClipId == after.id
+                                        val narrow = min(before.durationUs, after.durationUs) * pxPerUs < cutRoomPx
+                                        val edge = xOf(after.startUs)
+                                        if (!handled && !narrow && edge > -marginPx && edge < widthPx + marginPx) {
+                                            key("cut", after.id) {
+                                                CutButton(
+                                                    index = cut + 1,
+                                                    edge = edge,
+                                                    set = after.transition.kind != TransitionKind.NONE,
+                                                    onClick = { currentActions.onTransition(after.id) },
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -410,6 +437,41 @@ private fun ClipBlock(
                 .background(if (named) Color.Transparent else Color(0x99000000), RoundedCornerShape(4.dp))
                 .padding(horizontal = 2.dp),
         )
+    }
+}
+
+/** The button where two clips meet; filled once a change has been chosen there. */
+@Composable
+private fun CutButton(index: Int, edge: Float, set: Boolean, onClick: () -> Unit) {
+    val half = with(LocalDensity.current) { CutTouch.toPx() / 2 }
+    val description = stringResource(if (set) R.string.timeline_cut_set else R.string.timeline_cut_add)
+    Box(
+        Modifier
+            .offset { IntOffset((edge - half).roundToInt(), 0) }
+            .width(CutTouch)
+            .fillMaxHeight()
+            .clickable(onClick = onClick)
+            .testTag("cut-$index")
+            .semantics {
+                contentDescription = description
+                selected = set
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(CutCircle)
+                .background(if (set) MpColors.VioletLight else MpColors.Background, CircleShape)
+                .border(1.5.dp, Color.White, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                MpIcons.Transition,
+                contentDescription = null,
+                tint = if (set) MpColors.Background else Color.White,
+                modifier = Modifier.size(14.dp),
+            )
+        }
     }
 }
 
