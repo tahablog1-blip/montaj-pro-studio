@@ -73,6 +73,11 @@ import com.montajpro.core.model.TrackType
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.feature.audio.AudioPanel
 import com.montajpro.feature.effects.LookPanel
+import com.montajpro.feature.football.FootballStudio
+import com.montajpro.feature.football.GraphicEdits
+import com.montajpro.feature.football.GraphicPanel
+import com.montajpro.feature.football.StudioContext
+import com.montajpro.feature.football.StudioPage
 import com.montajpro.feature.importer.MediaPickerScreen
 import com.montajpro.feature.importer.PickerRequest
 import com.montajpro.feature.text.TextPanel
@@ -146,6 +151,9 @@ fun EditorScreen(
                     val writing = state.panel == EditorPanel.TEXT
                     val controlsHeight = when {
                         writing -> maxHeight * 0.55f
+                        // With the keyboard up there is little left, and the box being typed in needs it.
+                        state.panel == EditorPanel.GRAPHIC ->
+                            if (maxHeight < 560.dp) maxHeight * 0.66f else (maxHeight * 0.46f).coerceAtMost(440.dp)
                         // The previews need two rows; the picture above keeps the larger share.
                         state.panel == EditorPanel.LOOK -> (maxHeight * 0.46f).coerceAtMost(400.dp)
                         short -> 228.dp
@@ -213,6 +221,23 @@ fun EditorScreen(
                 }
             }
         }
+    }
+
+    val studioPage = state.studio
+    val studioProject = state.project
+    if (studioPage != null && studioProject != null) {
+        val (ratioWidth, ratioHeight) = ExportMath.ratioOf(studioProject)
+        FootballStudio(
+            page = studioPage,
+            context = StudioContext(
+                match = studioProject.match,
+                aspect = ratioWidth.toFloat() / ratioHeight,
+                hasVideo = studioProject.durationUs > 0,
+                remainingUs = (studioProject.durationUs - viewModel.preview.positionUs.value).coerceAtLeast(0),
+            ),
+            actions = viewModel,
+            loadFrame = viewModel::frameUnderPlayhead,
+        )
     }
 
     state.pickTarget?.let { target ->
@@ -362,7 +387,8 @@ private fun Messages(state: EditorUiState, viewModel: EditorViewModel) {
         }
         val success = message is EditorMessage.SubtitlesImported ||
             message == EditorMessage.SubtitlesExported ||
-            message is EditorMessage.AppliedToAll
+            message is EditorMessage.AppliedToAll ||
+            message is EditorMessage.GraphicsAdded
         MpBanner(
             message = messageText(message),
             onDismiss = viewModel::dismissMessage,
@@ -413,6 +439,11 @@ private fun messageText(message: EditorMessage): String = when (message) {
     EditorMessage.NoClipForLook -> stringResource(R.string.look_no_clip)
     is EditorMessage.AppliedToAll ->
         stringResource(if (message.captions) R.string.text_applied_all else R.string.look_applied_all)
+
+    is EditorMessage.GraphicsAdded ->
+        if (message.count == 1) stringResource(R.string.fb_added) else stringResource(R.string.fb_added_many, message.count)
+
+    EditorMessage.GraphicsNeedVideo -> stringResource(R.string.fb_needs_video)
 }
 
 @Composable
@@ -616,6 +647,26 @@ private fun Controls(
             )
 
             state.panel == EditorPanel.PROJECT -> ProjectPanel(project, viewModel)
+
+            state.panel == EditorPanel.GRAPHIC && selection?.second?.graphic != null -> {
+                val clip = selection.second
+                GraphicPanel(
+                    clipId = clip.id,
+                    spec = checkNotNull(clip.graphic),
+                    durationUs = clip.durationUs,
+                    match = project.match,
+                    revision = state.revision,
+                    stillSize = ExportMath.frameSize(project, state.exportResolution.shortSide),
+                    edits = GraphicEdits(
+                        change = viewModel::changeGraphic,
+                        duration = viewModel::setGraphicDuration,
+                        done = viewModel::onGestureEnd,
+                        play = viewModel::playGraphic,
+                        editMatch = { viewModel.showStudio(StudioPage.MATCH) },
+                        close = viewModel::closePanel,
+                    ),
+                )
+            }
 
             state.panel == EditorPanel.LOOK && selection != null -> Look(state, selection.second, project, viewModel)
 

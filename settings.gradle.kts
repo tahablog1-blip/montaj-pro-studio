@@ -36,6 +36,7 @@ include(
     ":feature-editor",
     ":feature-timeline",
     ":feature-effects",
+    ":feature-football",
     ":feature-text",
     ":feature-audio",
     ":feature-export",

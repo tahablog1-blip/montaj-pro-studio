@@ -1,6 +1,7 @@
 package com.montajpro.feature.editor
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
@@ -22,6 +23,9 @@ import com.montajpro.core.engine.Snapping
 import com.montajpro.core.engine.TimelineEditor
 import com.montajpro.core.export.ExportMath
 import com.montajpro.core.export.Resolution
+import com.montajpro.core.graphics.GraphicSpec
+import com.montajpro.core.graphics.HighlightStep
+import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
@@ -48,6 +52,8 @@ import com.montajpro.core.render.RenderPlanner
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.feature.effects.LookActions
 import com.montajpro.feature.effects.LookTab
+import com.montajpro.feature.football.StudioActions
+import com.montajpro.feature.football.StudioPage
 import com.montajpro.feature.text.TextTab
 import com.montajpro.feature.timeline.TimelineActions
 import com.montajpro.media.MediaProbe
@@ -86,6 +92,8 @@ private const val PLAY_LOOP_US = 3_000_000L
 /** Playback stops just short of a clip's end, so that the clip is still on screen. */
 private const val STOP_SHORT_US = 40_000L
 
+private const val STUDIO_FRAME_PX = 720
+
 /** Navigation argument holding the project id. */
 const val PROJECT_ID_ARG = "projectId"
 
@@ -105,7 +113,7 @@ class EditorViewModel @Inject constructor(
     val textRenderer: TextRenderer,
     compositions: CompositionFactory,
     @ApplicationContext private val context: Context,
-) : ViewModel(), TimelineActions {
+) : ViewModel(), TimelineActions, StudioActions {
 
     private val projectId: String = checkNotNull(savedState[PROJECT_ID_ARG])
 
@@ -263,6 +271,8 @@ class EditorViewModel @Inject constructor(
                 state.panel == EditorPanel.TEXT && draft == null -> EditorPanel.NONE
                 state.panel == EditorPanel.VOLUME && selected == null -> EditorPanel.NONE
                 state.panel == EditorPanel.LOOK && present.mainTrack.clips.none { it.id == selected } -> EditorPanel.NONE
+                state.panel == EditorPanel.GRAPHIC &&
+                    selected?.let { present.findClip(it)?.second?.isGraphic } != true -> EditorPanel.NONE
                 else -> state.panel
             }
             state.copy(
@@ -297,12 +307,14 @@ class EditorViewModel @Inject constructor(
     fun undo() {
         preview.pause()
         history = history?.undo()
+        mutableState.update { it.copy(revision = it.revision + 1) }
         publish()
     }
 
     fun redo() {
         preview.pause()
         history = history?.redo()
+        mutableState.update { it.copy(revision = it.revision + 1) }
         publish()
     }
 
@@ -705,6 +717,126 @@ class EditorViewModel @Inject constructor(
             val text = clipId?.let { current.findClip(it)?.second?.text } ?: return
             commit(editor.updateText(current, clipId, text, style), "style-$clipId")
         }
+    }
+
+    // endregion
+
+    // region match graphics
+
+    override fun showStudio(page: StudioPage?) {
+        preview.pause()
+        if (page != null) onGestureEnd()
+        mutableState.update { it.copy(studio = page) }
+    }
+
+    /** Where a new graphic starts: the playhead, but never so late that it would not be seen. */
+    private fun graphicStart(current: Project): Long =
+        preview.positionUs.value.coerceAtMost((current.durationUs - 1_000_000L).coerceAtLeast(0))
+
+    override fun addGraphic(spec: GraphicSpec, durationUs: Long, edit: Boolean) {
+        val current = project ?: return
+        if (current.durationUs <= 0) {
+            mutableState.update { it.copy(studio = null, message = EditorMessage.GraphicsNeedVideo) }
+            return
+        }
+        preview.pause()
+        val at = graphicStart(current)
+        val result = editor.addGraphic(current, spec, at, durationUs)
+        if (result is EditResult.Success) {
+            mutableState.update {
+                it.copy(
+                    studio = null,
+                    panel = if (edit) EditorPanel.GRAPHIC else EditorPanel.NONE,
+                    textDraft = null,
+                    message = EditorMessage.GraphicsAdded(1),
+                )
+            }
+        }
+        commit(result)
+        if (result is EditResult.Success) {
+            val end = minOf(at + durationUs, current.durationUs)
+            // Its editor opens on a settled instant; otherwise it is played once, so it is seen moving.
+            if (edit) preview.seekTo(at + (end - at) / 2) else preview.playWhenShown(at..end)
+        }
+    }
+
+    override fun addHighlights(steps: List<HighlightStep>) {
+        val current = project ?: return
+        if (current.durationUs <= 0) {
+            mutableState.update { it.copy(studio = null, message = EditorMessage.GraphicsNeedVideo) }
+            return
+        }
+        if (steps.isEmpty()) return
+        preview.pause()
+        val at = graphicStart(current)
+        val result = editor.addGraphics(current, steps.map { it.spec to it.durationUs }, at)
+        if (result is EditResult.Success) {
+            mutableState.update {
+                it.copy(
+                    studio = null,
+                    panel = EditorPanel.NONE,
+                    textDraft = null,
+                    message = EditorMessage.GraphicsAdded(steps.size),
+                )
+            }
+        }
+        commit(result)
+        if (result is EditResult.Success) preview.seekTo(at)
+    }
+
+    override fun setMatch(match: MatchIdentity) {
+        val current = project ?: return
+        commit(editor.setMatch(current, match), "match", select = false)
+    }
+
+    fun editSelectedGraphic() {
+        val clip = state.value.selectedClipId?.let { project?.findClip(it)?.second } ?: return
+        if (!clip.isGraphic) return
+        preview.pause()
+        // The graphic has to be on screen to be judged.
+        val position = preview.positionUs.value
+        if (position < clip.startUs || position >= clip.endUs) preview.seekTo(clip.startUs + clip.durationUs / 2)
+        mutableState.update { it.copy(panel = EditorPanel.GRAPHIC, textDraft = null) }
+    }
+
+    private fun selectedGraphic(): Clip? =
+        state.value.selectedClipId?.let { project?.findClip(it)?.second }?.takeIf { it.isGraphic }
+
+    fun changeGraphic(spec: GraphicSpec, key: String) {
+        val current = project ?: return
+        val clip = selectedGraphic() ?: return
+        val before = clip.graphic ?: return
+        val moved = before.enter != spec.enter || before.exit != spec.exit || before.hold != spec.hold ||
+            before.from != spec.from || before.speedPercent != spec.speedPercent || before.template != spec.template
+        // A movement just chosen is shown once, when the finger lifts.
+        if (moved) playAfterGesture = clip.startUs..minOf(clip.endUs, current.durationUs)
+        commit(editor.updateGraphic(current, clip.id, spec), "$key-${clip.id}")
+    }
+
+    fun setGraphicDuration(durationUs: Long) {
+        val current = project ?: return
+        val clip = selectedGraphic() ?: return
+        commit(editor.setGraphicDuration(current, clip.id, durationUs), "graphic-duration-${clip.id}")
+    }
+
+    fun playGraphic() {
+        val current = project ?: return
+        val clip = selectedGraphic() ?: return
+        preview.pause()
+        preview.playWhenShown(clip.startUs..minOf(clip.endUs, current.durationUs))
+        refreshPreview()
+    }
+
+    /** The picture under the playhead, which the studio shows designs against. */
+    suspend fun frameUnderPlayhead(): Bitmap? {
+        val current = project ?: return null
+        val position = preview.positionUs.value
+        val clip = current.mainTrack.clips.firstOrNull { position >= it.startUs && position < it.endUs }
+            ?: current.mainTrack.clips.lastOrNull()
+            ?: return null
+        val media = clip.media ?: return null
+        val atUs = clip.sourceInUs + (position - clip.startUs).coerceIn(0, (clip.durationUs - 1).coerceAtLeast(0))
+        return thumbnails.load(media.uri, media.kind == MediaKind.IMAGE, atUs, STUDIO_FRAME_PX)
     }
 
     // endregion

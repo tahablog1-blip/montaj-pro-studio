@@ -58,6 +58,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.montajpro.audio.WaveformExtractor
+import com.montajpro.core.graphics.GraphicCatalog
+import com.montajpro.core.graphics.GraphicCategory
+import com.montajpro.core.graphics.GraphicSpec
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.MAIN_TRACK_ID
 import com.montajpro.core.model.MediaKind
@@ -231,10 +234,11 @@ fun TimelineView(
 
 private fun laneOrder(type: TrackType): Int = when (type) {
     TrackType.VIDEO -> 0
-    TrackType.TEXT -> 1
-    TrackType.MUSIC -> 2
-    TrackType.SFX -> 3
-    TrackType.VOICE -> 4
+    TrackType.GRAPHIC -> 1
+    TrackType.TEXT -> 2
+    TrackType.MUSIC -> 3
+    TrackType.SFX -> 4
+    TrackType.VOICE -> 5
 }
 
 @Composable
@@ -288,7 +292,10 @@ private fun ClipBlock(
     // Only the on-screen part is laid out: a long clip at high zoom is wider than Compose allows.
     val widthPx = max(visibleRight - visibleLeft, 2f)
     val width = with(density) { widthPx.toDp() }
-    val name = clip.text ?: clip.media?.name.orEmpty()
+    val graphic = clip.graphic
+    val name = if (graphic != null) stringResource(graphicKind(graphic)) else clip.text ?: clip.media?.name.orEmpty()
+    // Captions and graphics are known by what they are, other clips by how long they last.
+    val named = clip.isText || clip.isGraphic
     val description = stringResource(R.string.timeline_clip_description, name, TimeFormat.precise(clip.durationUs))
     val select by rememberUpdatedState(onSelect)
     val move by rememberUpdatedState(onDrag)
@@ -392,15 +399,15 @@ private fun ClipBlock(
         // The label follows the visible part of the clip, clear of the track header.
         val labelStart = with(density) { max(0f, HeaderWidth.toPx() - visibleLeft).toDp() }
         Text(
-            text = if (clip.isText) name else "\u2066${TimeFormat.precise(clip.durationUs)}\u2069",
+            text = if (named) name else "\u2066${TimeFormat.precise(clip.durationUs)}\u2069",
             style = MaterialTheme.typography.labelSmall,
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .align(if (clip.isText) Alignment.CenterStart else Alignment.BottomStart)
+                .align(if (named) Alignment.CenterStart else Alignment.BottomStart)
                 .padding(start = labelStart + 6.dp, end = 4.dp, bottom = 2.dp)
-                .background(if (clip.isText) Color.Transparent else Color(0x99000000), RoundedCornerShape(4.dp))
+                .background(if (named) Color.Transparent else Color(0x99000000), RoundedCornerShape(4.dp))
                 .padding(horizontal = 2.dp),
         )
     }
@@ -506,6 +513,7 @@ private fun Badge(icon: ImageVector, modifier: Modifier) {
 
 private fun laneColor(type: TrackType): Color = when (type) {
     TrackType.VIDEO -> MpColors.TrackVideo
+    TrackType.GRAPHIC -> MpColors.TrackGraphic
     TrackType.TEXT -> MpColors.TrackText
     TrackType.MUSIC -> MpColors.TrackMusic
     TrackType.SFX -> MpColors.TrackSfx
@@ -514,14 +522,29 @@ private fun laneColor(type: TrackType): Color = when (type) {
 
 private fun trackIcon(type: TrackType): ImageVector = when (type) {
     TrackType.VIDEO -> MpIcons.Video
+    TrackType.GRAPHIC -> MpIcons.Ball
     TrackType.TEXT -> MpIcons.Text
     TrackType.MUSIC -> MpIcons.Music
     TrackType.SFX -> MpIcons.Sfx
     TrackType.VOICE -> MpIcons.Mic
 }
 
+/** What a graphic on the timeline is called: its kind of design. */
+private fun graphicKind(spec: GraphicSpec): Int = when (GraphicCatalog.byId(spec.template)?.category) {
+    GraphicCategory.SCORE -> R.string.fb_cat_score
+    GraphicCategory.EVENT -> R.string.fb_cat_event
+    GraphicCategory.PLAYER -> R.string.fb_cat_player
+    GraphicCategory.STATS -> R.string.fb_cat_stats
+    GraphicCategory.LINEUP -> R.string.fb_cat_lineup
+    GraphicCategory.TRANSITION -> R.string.fb_cat_transition
+    GraphicCategory.TITLE -> R.string.fb_cat_title
+    GraphicCategory.CINEMATIC -> R.string.fb_cat_cinematic
+    null -> R.string.track_graphic
+}
+
 private fun trackLabel(type: TrackType): Int = when (type) {
     TrackType.VIDEO -> R.string.track_main
+    TrackType.GRAPHIC -> R.string.track_graphic
     TrackType.TEXT -> R.string.track_text
     TrackType.MUSIC -> R.string.track_music
     TrackType.SFX -> R.string.track_sfx

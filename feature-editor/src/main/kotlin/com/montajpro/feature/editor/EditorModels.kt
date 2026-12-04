@@ -8,6 +8,7 @@ import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.TrackType
 import com.montajpro.feature.effects.LookTab
+import com.montajpro.feature.football.StudioPage
 import com.montajpro.feature.text.TextTab
 
 /** Where media chosen in the picker should go. */
@@ -17,7 +18,7 @@ sealed interface PickTarget {
     data class Replace(val clipId: String, val audioOnly: Boolean) : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, PROJECT, LOOK }
+enum class EditorPanel { NONE, TEXT, VOLUME, PROJECT, LOOK, GRAPHIC }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(
@@ -38,6 +39,8 @@ sealed interface EditorMessage {
     data object NothingToSplit : EditorMessage
     data object NoClipForLook : EditorMessage
     data class AppliedToAll(val captions: Boolean) : EditorMessage
+    data class GraphicsAdded(val count: Int) : EditorMessage
+    data object GraphicsNeedVideo : EditorMessage
 }
 
 enum class LoadError { NOT_FOUND, CORRUPT }
@@ -62,6 +65,10 @@ data class EditorUiState(
     val rippleEdit: Boolean = false,
     val snapping: Boolean = true,
     val exportResolution: Resolution = Resolution.P1080,
+    /** Non-null while the football studio is open over the editor. */
+    val studio: StudioPage? = null,
+    /** Rises with every undo and redo, so that text boxes take the restored words. */
+    val revision: Int = 0,
     /** Shorter side, in pixels, of the preview's frame. */
     val previewShortSide: Int = PreviewQuality.BALANCED.shortSide,
 )

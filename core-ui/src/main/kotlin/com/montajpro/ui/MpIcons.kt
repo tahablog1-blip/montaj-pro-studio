@@ -70,8 +70,16 @@ object MpIcons {
     val Adjust by icon("M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 7v10M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19")
     val Motion by icon("M10 6h10v12H10zM3 8h4M2 12h5M3 16h4")
     val Transition by icon("M3 5h11v11H3zM10 8h11v11H10z")
+    val Minus by icon("M5 12h14")
+    val Up by icon("M12 19V5M6 11l6-6 6 6")
+    val Down by icon("M12 5v14M6 13l6 6 6-6")
+    val Heart by icon("M12 20c-5-3.2-8.5-6.4-8.5-10.2A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8.500 2.2c0 3.800-3.500 7-8.500 10.200z")
+    val HeartFull by icon("M12 20c-5-3.2-8.5-6.4-8.5-10.2A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8.500 2.2c0 3.800-3.500 7-8.500 10.200z", filled = true)
+    val Ball by icon("M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8.5l3.3 2.4-1.3 3.9h-4l-1.3-3.9zM12 8.5V3.5M15.3 10.9l5-1.6M14 14.8l3 4.2M10 14.8l-3 4.2M8.7 10.9l-5-1.6")
+    val Compare by icon("M4 5h6v14H4zM14 5h6v14h-6z")
+    val Bookmark by icon("M6 4h12v16l-6-4-6 4z")
 
-    private fun icon(path: String, mirror: Boolean = false): Lazy<ImageVector> = lazy {
+    private fun icon(path: String, mirror: Boolean = false, filled: Boolean = false): Lazy<ImageVector> = lazy {
         ImageVector.Builder(
             name = "mp",
             defaultWidth = 24.dp,
@@ -81,6 +89,7 @@ object MpIcons {
             autoMirror = mirror,
         ).addPath(
             pathData = PathParser().parsePathString(path).toNodes(),
+            fill = if (filled) SolidColor(Color.Black) else null,
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.8f,
             strokeLineCap = StrokeCap.Round,

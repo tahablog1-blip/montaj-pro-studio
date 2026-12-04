@@ -2,6 +2,7 @@ package com.montajpro.media
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -20,6 +21,39 @@ class GalleryExporter @Inject constructor(@ApplicationContext private val contex
 
     suspend fun saveVideo(file: File, displayName: String): Uri = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) saveScoped(file, displayName) else saveLegacy(file, displayName)
+    }
+
+    /** Publishes a picture with its transparency, under Pictures/MontajPro. */
+    suspend fun savePng(bitmap: Bitmap, displayName: String): Uri = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+            put(MediaStore.MediaColumns.MIME_TYPE, MIME_PNG)
+        }
+        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$ALBUM")
+            values.put(MediaStore.MediaColumns.IS_PENDING, 1)
+            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            @Suppress("DEPRECATION")
+            val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), ALBUM)
+            if (!folder.isDirectory && !folder.mkdirs()) throw IOException("Cannot create ${folder.path}")
+            @Suppress("DEPRECATION")
+            values.put(MediaStore.MediaColumns.DATA, File(folder, displayName).absolutePath)
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        }
+        val uri = resolver.insert(collection, values) ?: throw IOException("Gallery refused the new file")
+        try {
+            val output = resolver.openOutputStream(uri) ?: throw IOException("Cannot write to the gallery")
+            output.use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("Cannot encode") }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            }
+        } catch (e: Exception) {
+            resolver.delete(uri, null, null)
+            throw e
+        }
+        uri
     }
 
     private fun saveScoped(file: File, displayName: String): Uri {
@@ -61,5 +95,6 @@ class GalleryExporter @Inject constructor(@ApplicationContext private val contex
     companion object {
         const val ALBUM = "MontajPro"
         const val MIME_MP4 = "video/mp4"
+        const val MIME_PNG = "image/png"
     }
 }

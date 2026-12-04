@@ -17,6 +17,7 @@ import com.montajpro.core.model.MAIN_TRACK_ID
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
 import com.montajpro.feature.effects.LookTab
+import com.montajpro.feature.football.StudioPage
 import com.montajpro.feature.text.TextTab
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
@@ -60,6 +61,7 @@ fun EditorToolbar(
 
 private fun projectTools(vm: EditorViewModel): List<Tool> = listOf(
     Tool("add", MpIcons.Plus, R.string.tool_add) { vm.openPicker(PickTarget.Main) },
+    Tool("football", MpIcons.Ball, R.string.tool_football) { vm.showStudio(StudioPage.BROWSE) },
     Tool("text", MpIcons.Text, R.string.tool_text) { vm.newText() },
     Tool("effects", MpIcons.Effects, R.string.tool_effects) { vm.openLook(LookTab.EFFECTS) },
     Tool("filters", MpIcons.Filters, R.string.tool_filters) { vm.openLook(LookTab.FILTERS) },
@@ -107,6 +109,16 @@ private fun clipTools(track: Track, clip: Clip, vm: EditorViewModel): List<Tool>
                 Tool("mirror", MpIcons.Mirror, R.string.tool_mirror, free) { vm.mirror() },
             )
         }
+
+        track.type == TrackType.GRAPHIC -> listOf(
+            Tool("edit-graphic", MpIcons.Adjust, R.string.tool_graphic_edit, free) { vm.editSelectedGraphic() },
+            Tool("match", MpIcons.Settings, R.string.tool_graphic_match) { vm.showStudio(StudioPage.MATCH) },
+            Tool("football", MpIcons.Ball, R.string.tool_football) { vm.showStudio(StudioPage.BROWSE) },
+            Tool("trim-start", MpIcons.TrimStart, R.string.tool_trim_start, free) { vm.trimStartToPlayhead() },
+            Tool("trim-end", MpIcons.TrimEnd, R.string.tool_trim_end, free) { vm.trimEndToPlayhead() },
+            Tool("delete", MpIcons.Trash, R.string.tool_delete, free) { vm.delete() },
+            Tool("duplicate", MpIcons.Duplicate, R.string.tool_duplicate, free) { vm.duplicate() },
+        )
 
         track.type == TrackType.TEXT -> listOf(
             Tool("edit-text", MpIcons.Text, R.string.tool_edit, free) { vm.editSelectedText() },

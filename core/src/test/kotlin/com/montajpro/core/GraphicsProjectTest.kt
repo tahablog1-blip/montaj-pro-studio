@@ -12,7 +12,10 @@ import com.montajpro.core.graphics.FromSide
 import com.montajpro.core.graphics.GraphicCatalog
 import com.montajpro.core.graphics.GraphicLanguage
 import com.montajpro.core.graphics.GraphicSpec
+import com.montajpro.core.graphics.HighlightKind
+import com.montajpro.core.graphics.Highlights
 import com.montajpro.core.graphics.HoldMotion
+import com.montajpro.core.graphics.LogoColors
 import com.montajpro.core.graphics.MatchEvent
 import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.graphics.PartTweak
@@ -214,6 +217,31 @@ class GraphicsProjectTest {
     @Test fun `changing a match that nothing shows does not change the plan`() {
         val p = threeClips(e)
         assertEquals(RenderPlanner.plan(p), RenderPlanner.plan(p.copy(match = match)))
+    }
+
+    @Test fun `a summary draft uses real designs and every step has choices`() {
+        val draft = Highlights.draft()
+        assertEquals(9, draft.size)
+        for (step in draft) assertNotNull(GraphicCatalog.byId(step.spec.template))
+        for (kind in HighlightKind.entries) {
+            val choices = Highlights.choices(kind)
+            assertTrue(kind.name, choices.size >= 4)
+            assertEquals(choices.size, choices.map { it.id }.toSet().size)
+        }
+        val added = e.addGraphics(threeClips(e), draft.map { it.spec to it.durationUs }, 0).ok()
+        assertEquals(9, added.graphics().size)
+    }
+
+    @Test fun `team colours come from the crest and not its white background`() {
+        val green = 0xFF0B7A3B.toInt()
+        val yellow = 0xFFF2C200.toInt()
+        val pixels = IntArray(100) { i -> if (i < 50) 0xFFFFFFFF.toInt() else if (i < 85) green else if (i < 95) yellow else 0 }
+        val (main, second) = LogoColors.pick(pixels)!!
+        assertEquals(0xFF0B7A3BL, main)
+        assertTrue(second != main)
+        assertEquals(null, LogoColors.pick(IntArray(10)))
+        val plain = LogoColors.pick(IntArray(10) { 0xFF102040.toInt() })!!
+        assertEquals(0xFFFFFFFFL, plain.second)
     }
 
     @Test fun `the studio library round trips and survives damage`() {

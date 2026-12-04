@@ -80,6 +80,7 @@ dependencies {
     implementation(project(":feature-home"))
     implementation(project(":feature-import"))
     implementation(project(":feature-editor"))
+    implementation(project(":feature-football"))
     implementation(project(":feature-export"))
     implementation(project(":feature-settings"))
 

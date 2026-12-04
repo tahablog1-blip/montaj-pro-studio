@@ -7,6 +7,7 @@ import com.montajpro.core.domain.CreateProjectWithMedia
 import com.montajpro.core.domain.PresetRepository
 import com.montajpro.core.domain.ProjectRepository
 import com.montajpro.core.domain.SettingsRepository
+import com.montajpro.core.domain.StudioRepository
 import com.montajpro.core.domain.SubtitleExchange
 import com.montajpro.core.engine.TimelineEditor
 import dagger.Module
@@ -40,6 +41,11 @@ object DataModule {
     @Singleton
     fun presetRepository(@ApplicationContext context: Context): PresetRepository =
         DataStorePresetRepository(context)
+
+    @Provides
+    @Singleton
+    fun studioRepository(@ApplicationContext context: Context): StudioRepository =
+        DataStoreStudioRepository(context)
 
     @Provides
     @Singleton
