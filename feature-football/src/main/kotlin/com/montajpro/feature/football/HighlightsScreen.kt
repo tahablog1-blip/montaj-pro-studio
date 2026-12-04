@@ -118,7 +118,7 @@ internal fun HighlightsScreen(
         Column(Modifier.padding(MpDimens.SpaceS)) {
             val total = steps.sumOf { it.durationUs }
             Text(
-                stringResource(R.string.fb_highlights_total, "⁦${TimeFormat.precise(total)}⁩"),
+                stringResource(R.string.fb_highlights_total, "\u2066${TimeFormat.precise(total)}\u2069"),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.testTag("fb-highlights-total"),
             )
@@ -167,7 +167,7 @@ private fun StepCard(
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("⁦${index + 1}⁩. $name", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text("\u2066${index + 1}\u2069. $name", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             MpIconButton(
                 MpIcons.Up,
                 stringResource(R.string.fb_step_up),
@@ -255,7 +255,7 @@ internal fun PlayerChoice(context: StudioContext, side: TeamSide, selected: Int,
         selected = selected,
         label = { index ->
             val player = players[index]
-            player.name.ifBlank { "⁦#${if (player.number > 0) player.number else index + 1}⁩" }
+            player.name.ifBlank { "\u2066#${if (player.number > 0) player.number else index + 1}\u2069" }
         },
         onSelect = onSelect,
         tag = { "fb-player-$it" },

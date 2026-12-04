@@ -555,7 +555,7 @@ private fun Position(label: Int, value: Int, edits: GraphicEdits, key: String, a
         onChange = { edits.change(apply(it), "graphic-move-$key") },
         onChangeFinished = edits.done,
         resetTo = 0,
-        valueText = "⁦${value / 10}%⁩",
+        valueText = "\u2066${value / 10}%\u2069",
     )
 }
 

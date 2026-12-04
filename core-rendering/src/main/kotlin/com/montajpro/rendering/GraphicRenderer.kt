@@ -151,7 +151,7 @@ class GraphicRenderer(private val typefaces: TypefaceResolver) {
             }
         }
         // A right-to-left mark first makes Arabic lines read from the right whatever they start with.
-        val line = if (hasArabic(node.text)) "‏${node.text}" else node.text
+        val line = if (hasArabic(node.text)) "\u200f${node.text}" else node.text
         val wide = paint.measureText(line)
         if (node.maxWidth > 0f && wide > node.maxWidth) paint.textSize = node.size * node.maxWidth / wide
 

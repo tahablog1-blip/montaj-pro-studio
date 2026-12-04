@@ -203,7 +203,7 @@ internal fun MatchScreen(
                             selected = if (ready) team.formation else CUSTOM,
                             label = {
                                 if (it == CUSTOM) stringResource(R.string.fb_formation_custom_short)
-                                else "⁦$it⁩"
+                                else "\u2066$it\u2069"
                             },
                             onSelect = { choice ->
                                 update { it.copy(formation = if (choice == CUSTOM) "4-1-4-1" else choice) }
@@ -234,7 +234,7 @@ internal fun MatchScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "${stringResource(R.string.fb_players)} (⁦${team.players.size}⁩)",
+                            "${stringResource(R.string.fb_players)} (\u2066${team.players.size}\u2069)",
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.weight(1f),
                         )
@@ -449,7 +449,7 @@ private fun Kicks(label: String, kicks: String, onChange: (String) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             Text(
-                "⁦" + kicks.map { if (it == 'o') '●' else '✕' }.joinToString(" ") + "⁩",
+                "\u2066" + kicks.map { if (it == 'o') '●' else '✕' }.joinToString(" ") + "\u2069",
                 style = MaterialTheme.typography.titleMedium,
             )
         }

@@ -124,7 +124,7 @@ internal fun Stepper(
             enabled = value > range.first,
         )
         Text(
-            "⁦$value⁩",
+            "\u2066$value\u2069",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.width(36.dp).testTag("$tag-value"),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -282,4 +282,4 @@ private fun FontTile(text: String, family: FontFamily?, description: String, isS
 /** "4.5 ث", kept in order inside either language. */
 @Composable
 internal fun seconds(tenths: Int): String =
-    stringResource(R.string.fb_seconds, "⁦${tenths / 10}.${tenths % 10}⁩")
+    stringResource(R.string.fb_seconds, "\u2066${tenths / 10}.${tenths % 10}\u2069")
