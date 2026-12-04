@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -279,6 +280,9 @@ class LookAndTextTest {
         app.awaitTag("export-start")
         val small = hasText("480p", substring = true) and hasAnyAncestor(hasTestTag("export-resolution"))
         compose.onNode(small).performScrollTo().performClick()
+        // The choice is stored before it counts: export only once the screen shows it.
+        val chosen = small and isSelected()
+        app.await("480p to be chosen") { compose.onAllNodes(chosen).fetchSemanticsNodes().isNotEmpty() }
         app.click("export-start")
         app.await("the export to finish", 480_000) {
             app.exists("export-done") || app.exists("export-error")
