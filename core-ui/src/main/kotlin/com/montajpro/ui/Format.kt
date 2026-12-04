@@ -16,4 +16,4 @@ fun formatBytes(bytes: Long): String {
 }
 
 /** Isolates a left-to-right run (timecode, size, file name) inside Arabic text. */
-fun ltr(value: String): String = "⁦$value⁩"
+fun ltr(value: String): String = "\u2066$value\u2069"

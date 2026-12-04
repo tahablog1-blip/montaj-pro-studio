@@ -11,7 +11,13 @@ adb wait-for-device
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
 # The product is Arabic first, so it is tested in Arabic (right to left).
+# AppCompat syncs its stored language over the system's on the very first launch, which would
+# undo the setting, so the app is opened once before the language is chosen.
+adb shell am start -W -n "$package/.MainActivity"
+sleep 10
+adb shell am force-stop "$package"
 adb shell cmd locale set-app-locales "$package" --locales ar
+adb shell cmd locale get-app-locales "$package"
 
 adb logcat -c
 adb logcat -v time > "$out/logcat.txt" &

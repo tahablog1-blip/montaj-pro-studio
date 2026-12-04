@@ -38,17 +38,29 @@ class GestureTest {
         app.zoomOut(2)
         app.await("three clips") { app.videoNames() == original }
 
-        // Long press the third clip and drop it before the first.
-        compose.onNodeWithTag("clip-VIDEO-2").performTouchInput {
+        // Long press the third clip, hold it as a finger would, then drop it before the first.
+        val third = compose.onNodeWithTag("clip-VIDEO-2")
+        third.performTouchInput { down(center) }
+        // Held in real time and in test time, so the long press timer fires whichever it follows.
+        Thread.sleep(HOLD_MS)
+        compose.mainClock.advanceTimeBy(HOLD_MS)
+        compose.waitForIdle()
+        val lifted = app.isSelected("clip-VIDEO-2")
+        third.performTouchInput {
             val distance = width * 2.4f
-            down(center)
-            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 200)
-            move()
             repeat(12) { moveBy(Offset(-distance / 12, 0f)) }
             up()
         }
-        app.await("the dragged clip to be first") {
-            app.videoNames() == listOf(TestMedia.C.file, TestMedia.A.file, TestMedia.B.file)
+        try {
+            app.await("the dragged clip to be first") {
+                app.videoNames() == listOf(TestMedia.C.file, TestMedia.A.file, TestMedia.B.file)
+            }
+        } catch (e: AssertionError) {
+            app.screenshot("gesture-reorder-failed")
+            val state = "long press selected the clip: $lifted, order: ${app.videoNames()}, " +
+                "playhead: ${app.playheadMs()} ms"
+            Log.e("Acceptance", "FAIL gestures reorder; $state", e)
+            throw AssertionError("The drag did not reorder; $state", e)
         }
         app.click("editor-undo")
         app.await("the original order") { app.videoNames() == original }
@@ -66,5 +78,9 @@ class GestureTest {
         assertEquals(original, app.videoNames())
         app.screenshot("gestures")
         Log.i("Acceptance", "PASS gestures")
+    }
+
+    private companion object {
+        const val HOLD_MS = 900L
     }
 }

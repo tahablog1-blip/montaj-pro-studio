@@ -11,7 +11,6 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
-import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.ScaleAndRotateTransformation
@@ -59,7 +58,7 @@ class CompositionFactory(private val textRenderer: TextRenderer) {
 
         val videoEffects = mutableListOf<Effect>()
         if (maxFrameRate != null) {
-            videoEffects.add(FrameDropEffect.createDefaultFrameDropEffect(maxFrameRate.toFloat()))
+            videoEffects.add(MaxFrameRateEffect(maxFrameRate))
         }
         videoEffects.add(Presentation.createForWidthAndHeight(size.width, size.height, Presentation.LAYOUT_SCALE_TO_FIT))
         if (plan.texts.isNotEmpty()) {

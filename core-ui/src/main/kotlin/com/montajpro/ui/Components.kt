@@ -193,7 +193,7 @@ fun MpLabeledSlider(
                 }) { Text(stringResource(R.string.common_reset)) }
             }
             // Numbers stay left-to-right inside Arabic text.
-            Text("⁦$valueText⁩", style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
+            Text("\u2066$valueText\u2069", style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
         }
         Slider(
             value = value.toFloat().coerceIn(range.first.toFloat(), range.last.toFloat()),

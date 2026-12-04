@@ -2,6 +2,7 @@ package com.montajpro.studio
 
 import android.media.MediaPlayer
 import android.util.Log
+import android.view.View
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -90,6 +91,10 @@ class EditingScenarioTest {
 
     private fun createProject() {
         app.awaitTag("home-new")
+        // The journey is meant to be walked in Arabic; never pass it silently in another language.
+        val configuration = compose.activity.resources.configuration
+        assertEquals("ar", configuration.locales[0].language)
+        assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.layoutDirection)
         app.screenshot("home-empty")
         app.click("home-new")
         app.awaitTag("picker-tab-VIDEO")

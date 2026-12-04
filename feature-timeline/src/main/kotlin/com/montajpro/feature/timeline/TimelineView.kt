@@ -392,7 +392,7 @@ private fun ClipBlock(
         // The label follows the visible part of the clip, clear of the track header.
         val labelStart = with(density) { max(0f, HeaderWidth.toPx() - visibleLeft).toDp() }
         Text(
-            text = if (clip.isText) name else "⁦${TimeFormat.precise(clip.durationUs)}⁩",
+            text = if (clip.isText) name else "\u2066${TimeFormat.precise(clip.durationUs)}\u2069",
             style = MaterialTheme.typography.labelSmall,
             color = Color.White,
             maxLines = 1,

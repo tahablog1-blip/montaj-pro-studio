@@ -39,8 +39,27 @@ jobs:
       - name: Unit tests
         run: ./gradlew :core:test --stacktrace 2>&1 | tee ci-out/unit-tests.log
 
+      # A debug build is signed with a key made on the machine. Without keeping it, every run would
+      # sign differently and a phone would refuse to update the app over the previous one.
+      # The key lives in the Actions cache only, never in Git. GitHub drops a cache that has not
+      # been used for seven days, after which a new key is made.
+      - name: Restore the debug signing key
+        id: debug-key
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
+
       - name: Build the app and its tests
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --continue --stacktrace 2>&1 | tee ci-out/build.log
+
+      # Saved straight away: the tests below may fail, and the key must survive that.
+      - name: Keep the debug signing key
+        if: ${{ !cancelled() && steps.debug-key.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
 
       # Runs even when a later part of the build failed: an APK that exists is always published.
       - name: Keep the APK and verify it cannot use the network
@@ -59,6 +78,9 @@ jobs:
           fi
           cp "$apk" ci-out/montaj-pro-studio-debug.apk
           sha256sum ci-out/montaj-pro-studio-debug.apk | tee ci-out/apk.sha256
+          # The certificate fingerprint, to check that two builds can update one another.
+          apksigner="$(dirname "$aapt2")/apksigner"
+          "$apksigner" verify --print-certs "$apk" | grep -i 'SHA-256' | tee ci-out/signing.txt || true
           ./gradlew --stop
 
       - name: Enable hardware acceleration for the emulator
