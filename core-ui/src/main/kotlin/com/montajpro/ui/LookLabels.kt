@@ -36,6 +36,105 @@ val VisualEffect.labelRes: Int
         VisualEffect.NOISE -> R.string.fx_noise
         VisualEffect.GRAIN -> R.string.fx_grain
         VisualEffect.VIGNETTE -> R.string.fx_vignette
+        VisualEffect.RADIAL_BLUR -> R.string.fx_radial_blur
+        VisualEffect.SPIN_BLUR -> R.string.fx_spin_blur
+        VisualEffect.TILT_SHIFT -> R.string.fx_tilt_shift
+        VisualEffect.BOKEH_BLUR -> R.string.fx_bokeh_blur
+        VisualEffect.EDGE_BLUR -> R.string.fx_edge_blur
+        VisualEffect.CLARITY -> R.string.fx_clarity
+        VisualEffect.SUN_RAYS -> R.string.fx_sun_rays
+        VisualEffect.LENS_FLARE -> R.string.fx_lens_flare
+        VisualEffect.STROBE -> R.string.fx_strobe
+        VisualEffect.SPOTLIGHT -> R.string.fx_spotlight
+        VisualEffect.RAINBOW -> R.string.fx_rainbow
+        VisualEffect.BOKEH_LIGHTS -> R.string.fx_bokeh_lights
+        VisualEffect.SPARKLE -> R.string.fx_sparkle
+        VisualEffect.AURORA -> R.string.fx_aurora
+        VisualEffect.LIGHT_RING -> R.string.fx_light_ring
+        VisualEffect.ANAMORPHIC -> R.string.fx_anamorphic
+        VisualEffect.STARBURST -> R.string.fx_starburst
+        VisualEffect.PRISM -> R.string.fx_prism
+        VisualEffect.DISCO -> R.string.fx_disco
+        VisualEffect.LASER -> R.string.fx_laser
+        VisualEffect.NEON_FRAME -> R.string.fx_neon_frame
+        VisualEffect.WINDOW_SHADOW -> R.string.fx_window_shadow
+        VisualEffect.INVERT -> R.string.fx_invert
+        VisualEffect.POSTERIZE -> R.string.fx_posterize
+        VisualEffect.THRESHOLD -> R.string.fx_threshold
+        VisualEffect.THERMAL -> R.string.fx_thermal
+        VisualEffect.NIGHT_VISION -> R.string.fx_night_vision
+        VisualEffect.DIGITAL_RAIN -> R.string.fx_digital_rain
+        VisualEffect.SCANLINES -> R.string.fx_scanlines
+        VisualEffect.CRT -> R.string.fx_crt
+        VisualEffect.LED_SCREEN -> R.string.fx_led_screen
+        VisualEffect.HEX_PIXEL -> R.string.fx_hex_pixel
+        VisualEffect.RING_PIXEL -> R.string.fx_ring_pixel
+        VisualEffect.BLOCK_SHIFT -> R.string.fx_block_shift
+        VisualEffect.COLOR_SPLASH -> R.string.fx_color_splash
+        VisualEffect.PSYCHEDELIC -> R.string.fx_psychedelic
+        VisualEffect.X_RAY -> R.string.fx_x_ray
+        VisualEffect.SOLARIZE -> R.string.fx_solarize
+        VisualEffect.HOLOGRAM -> R.string.fx_hologram
+        VisualEffect.HANDHELD -> R.string.fx_handheld
+        VisualEffect.DITHER -> R.string.fx_dither
+        VisualEffect.VIEWFINDER -> R.string.fx_viewfinder
+        VisualEffect.SYNTH_GRID -> R.string.fx_synth_grid
+        VisualEffect.LETTERBOX -> R.string.fx_letterbox
+        VisualEffect.DUST -> R.string.fx_dust
+        VisualEffect.FILM_BURN -> R.string.fx_film_burn
+        VisualEffect.BLEACH -> R.string.fx_bleach
+        VisualEffect.DUOTONE -> R.string.fx_duotone
+        VisualEffect.FRAME_JUMP -> R.string.fx_frame_jump
+        VisualEffect.INSTANT_PHOTO -> R.string.fx_instant_photo
+        VisualEffect.FILM_STRIP -> R.string.fx_film_strip
+        VisualEffect.SKETCH -> R.string.fx_sketch
+        VisualEffect.CARTOON -> R.string.fx_cartoon
+        VisualEffect.HALFTONE -> R.string.fx_halftone
+        VisualEffect.CROSSHATCH -> R.string.fx_crosshatch
+        VisualEffect.EMBOSS -> R.string.fx_emboss
+        VisualEffect.OIL_PAINT -> R.string.fx_oil_paint
+        VisualEffect.TRIANGLES -> R.string.fx_triangles
+        VisualEffect.STAINED_GLASS -> R.string.fx_stained_glass
+        VisualEffect.POP_ART -> R.string.fx_pop_art
+        VisualEffect.WATERCOLOR -> R.string.fx_watercolor
+        VisualEffect.BLUEPRINT -> R.string.fx_blueprint
+        VisualEffect.CHALKBOARD -> R.string.fx_chalkboard
+        VisualEffect.SPEED_LINES -> R.string.fx_speed_lines
+        VisualEffect.MIRROR -> R.string.fx_mirror
+        VisualEffect.KALEIDOSCOPE -> R.string.fx_kaleidoscope
+        VisualEffect.FISHEYE -> R.string.fx_fisheye
+        VisualEffect.SWIRL -> R.string.fx_swirl
+        VisualEffect.RIPPLE -> R.string.fx_ripple
+        VisualEffect.HEAT_HAZE -> R.string.fx_heat_haze
+        VisualEffect.TILE -> R.string.fx_tile
+        VisualEffect.PANELS -> R.string.fx_panels
+        VisualEffect.QUAD_MIRROR -> R.string.fx_quad_mirror
+        VisualEffect.SPHERE -> R.string.fx_sphere
+        VisualEffect.TUNNEL -> R.string.fx_tunnel
+        VisualEffect.GLASS_TILES -> R.string.fx_glass_tiles
+        VisualEffect.SHATTER -> R.string.fx_shatter
+        VisualEffect.TILT_3D -> R.string.fx_tilt_3d
+        VisualEffect.DOUBLE_VISION -> R.string.fx_double_vision
+        VisualEffect.ECHO_ZOOM -> R.string.fx_echo_zoom
+        VisualEffect.ROLL -> R.string.fx_roll
+        VisualEffect.SQUASH -> R.string.fx_squash
+        VisualEffect.RAIN -> R.string.fx_rain
+        VisualEffect.SNOW -> R.string.fx_snow
+        VisualEffect.FOG -> R.string.fx_fog
+        VisualEffect.LIGHTNING -> R.string.fx_lightning
+        VisualEffect.FIRE -> R.string.fx_fire
+        VisualEffect.BUBBLES -> R.string.fx_bubbles
+        VisualEffect.CONFETTI -> R.string.fx_confetti
+        VisualEffect.HEARTS -> R.string.fx_hearts
+        VisualEffect.FIREFLIES -> R.string.fx_fireflies
+        VisualEffect.LEAVES -> R.string.fx_leaves
+        VisualEffect.SMOKE -> R.string.fx_smoke
+        VisualEffect.UNDERWATER -> R.string.fx_underwater
+        VisualEffect.RAIN_ON_LENS -> R.string.fx_rain_on_lens
+        VisualEffect.FROST -> R.string.fx_frost
+        VisualEffect.GALAXY -> R.string.fx_galaxy
+        VisualEffect.SANDSTORM -> R.string.fx_sandstorm
+        VisualEffect.FIREWORKS -> R.string.fx_fireworks
     }
 
 @get:StringRes
@@ -46,6 +145,8 @@ val EffectCategory.labelRes: Int
         EffectCategory.DIGITAL -> R.string.fx_cat_digital
         EffectCategory.FILM -> R.string.fx_cat_film
         EffectCategory.MOVEMENT -> R.string.fx_cat_movement
+        EffectCategory.ART -> R.string.fx_cat_art
+        EffectCategory.WEATHER -> R.string.fx_cat_weather
     }
 
 @get:StringRes

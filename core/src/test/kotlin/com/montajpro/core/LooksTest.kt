@@ -156,7 +156,7 @@ class LookEditingTest {
 
     @Test fun `an effect from the future is dropped, not fatal`() {
         val p = e.setEffect(base, base.id(0), VisualEffect.BLUR, 50).ok()
-        val changed = ProjectCodec.encode(p).replace("\"BLUR\"", "\"HOLOGRAM\"")
+        val changed = ProjectCodec.encode(p).replace("\"BLUR\"", "\"FROM_THE_FUTURE\"")
         assertTrue(ProjectCodec.decode(changed).mainTrack.clips[0].effects.isEmpty())
     }
 }

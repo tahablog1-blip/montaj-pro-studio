@@ -87,7 +87,7 @@ void main() {
 }
 """
 
-    private fun shader(body: String, helpers: String = ""): String = HEADER + SETTINGS + helpers + body + OVERLAY
+    internal fun shader(body: String, helpers: String = ""): String = HEADER + SETTINGS + helpers + body + OVERLAY
 
     /** The fragment shader of an effect. */
     fun effect(effect: VisualEffect): String = when (effect) {
@@ -413,6 +413,8 @@ void effectMain() {
 }
 """,
         )
+
+        else -> MoreEffects.fragment(effect)
     }
 
     /** Colour grading; its uniforms are the fields of [ColorUniforms]. */

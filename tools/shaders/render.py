@@ -12,7 +12,7 @@ import json
 import pathlib
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 from playwright.sync_api import sync_playwright
 
 WIDTH, HEIGHT = 270, 480
@@ -183,7 +183,7 @@ def main():
             draw.text((x + 4, y + 4), label, fill=(255, 255, 0))
         sheet.save(out / f"{name}.png")
 
-    failures = check_effects(images, shaders["effects"], out, save_sheet=save)
+    failures = check_effects(images, shaders["effects"], out)
     save("colour", images.pop("colour"), 6)
     save("motion", images.pop("motion"), 4)
     failures += check_transitions(images, out)
@@ -227,32 +227,60 @@ def check_transitions(images, out, per_sheet=10):
 
 def differs(first, second):
     """The fraction of pixels whose channels differ by more than 12 in total."""
-    pairs = zip(first.getdata(), second.getdata())
-    changed = sum(1 for a, b in pairs if abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) > 12)
-    return changed / (first.width * first.height)
+    red, green, blue = ImageChops.difference(first, second).split()
+    total = ImageChops.add(ImageChops.add(red, green), blue)
+    return sum(total.histogram()[13:]) / (first.width * first.height)
 
 
-def check_effects(images, effects, out, save_sheet):
-    """Every effect must change the picture, and every setting it claims must change the effect."""
+def check_effects(images, effects, out):
+    """Every effect must change the picture, look like no other, and every setting it claims must
+    change it."""
     original = images.pop("effects")[0][1]
 
     def pictures(name, variant):
         return [images.pop(f"effect|{name}|{variant}|{moment}")[0][1] for moment in range(3)]
 
-    failures, sheet = [], [("original", original)]
+    failures, plains = [], {}
     for name, effect in effects.items():
         plain = pictures(name, "plain")
-        sheet.append((name, plain[0]))
+        plains[name] = plain
         if max(differs(original, picture) for picture in plain) < 0.005:
             failures.append(f"{name} does not change the picture")
         for variant in effect["variants"]:
             if variant == "plain":
                 continue
             changed = pictures(name, variant)
-            sheet.append((f"{name} {variant}", changed[0]))
             if max(differs(a, b) for a, b in zip(plain, changed)) < 0.005:
                 failures.append(f"{name}: the {variant} setting changes nothing")
-    save_sheet("effects", sheet, 8)
+
+    names = list(plains)
+    closest = []
+    for index, first in enumerate(names):
+        for second in names[index + 1:]:
+            apart = 0.0
+            for a, b in zip(plains[first], plains[second]):
+                apart = max(apart, differs(a, b))
+                if apart >= 0.2:
+                    break
+            if apart < 0.05:
+                failures.append(f"{first} and {second} look the same")
+            elif apart < 0.2:
+                closest.append(f"{first}/{second} {apart:.2f}")
+    print(f"{len(names)} effects. Closest pairs: {', '.join(closest) or 'none under 0.2'}")
+
+    # Contact sheets to look over: every effect as first added, at two moments.
+    per_page, columns = 20, 5
+    for page in range(0, len(names), per_page):
+        part = names[page:page + per_page]
+        rows = (len(part) + columns - 1) // columns
+        sheet = Image.new("RGB", (columns * 282, rows * 256), (40, 40, 40))
+        draw = ImageDraw.Draw(sheet)
+        for index, name in enumerate(part):
+            x, y = (index % columns) * 282, (index // columns) * 256
+            draw.text((x + 4, y + 3), name, fill=(255, 255, 0))
+            for column, moment in enumerate((0, 2)):
+                sheet.paste(plains[name][moment].resize((135, 240)), (x + column * 137, y + 16))
+        sheet.save(out / f"effects-{page // per_page + 1}.png")
     return failures
 
 
