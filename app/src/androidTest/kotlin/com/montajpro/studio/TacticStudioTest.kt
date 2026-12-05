@@ -280,6 +280,8 @@ class TacticStudioTest {
         app.click("tactics-back")
         app.awaitTag("timeline")
         app.await("the analysis lanes") { compose.onAllNodesWithTag("lane-TACTIC").fetchSemanticsNodes().size >= 1 }
+        // The editor's own picture comes up with the drawing's video under it.
+        app.awaitFilledPreview("after leaving the studio", 60_000)
         app.screenshot("tactics-in-editor")
         app.tool("tactics")
         app.awaitTag("tactics-tools")
@@ -337,6 +339,11 @@ class TacticStudioTest {
         }
         assertTrue("The moved ring is not in the exported file: $yellow", yellow > 20)
         assertTrue("Too little of the drawing is in the exported file: $drawn", drawn > 300)
+        // The see-through zone has to come out as light as it was drawn, not darkened a second time.
+        val zone = during.getPixel(during.width / 2, (during.height * 0.18f).toInt())
+        val seen = "${Color.red(zone)}, ${Color.green(zone)}, ${Color.blue(zone)}"
+        assertTrue("The zone is darker than the studio showed it: $seen", Color.red(zone) > 232)
+        assertTrue("The zone is not in the exported file: $seen", Color.green(zone) + Color.blue(zone) > 12)
         // The elements lasted four seconds; after them the second clip is plain green.
         val after = video.frame(5.0)
         app.save("tactics-frame-5000ms", after)

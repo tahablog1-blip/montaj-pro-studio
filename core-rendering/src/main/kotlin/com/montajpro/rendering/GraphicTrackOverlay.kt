@@ -9,20 +9,15 @@ import com.montajpro.core.graphics.GraphicEngine
 import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.graphics.Scene
 import com.montajpro.core.render.GraphicCue
-import com.montajpro.core.render.TacticCue
-import com.montajpro.core.tactics.TacticEngine
-import com.montajpro.core.tactics.TacticShot
 
 /**
- * Burns the tactical drawing and the match graphics that are on screen at a composition time into
- * each frame, at the frame's own size, the graphics on top. One frame-sized bitmap is kept and only
- * redrawn when what it shows changes.
+ * Burns the match graphics that are on screen at a composition time into each frame, at the frame's
+ * own size. One frame-sized bitmap is kept and only redrawn when what it shows changes.
  */
 internal class GraphicTrackOverlay(
     private val cues: List<GraphicCue>,
     private val match: MatchIdentity,
     private val renderer: GraphicRenderer,
-    private val tactics: List<TacticCue> = emptyList(),
 ) : BitmapOverlay() {
 
     private var frameWidth = 1
@@ -41,13 +36,7 @@ internal class GraphicTrackOverlay(
     }
 
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
-        val drawing = TacticEngine.scene(
-            tactics
-                .filter { presentationTimeUs >= it.startUs && presentationTimeUs < it.endUs }
-                .map { TacticShot(it.spec, presentationTimeUs - it.startUs, it.endUs - it.startUs) },
-            frameWidth, frameHeight,
-        )
-        val graphics = cues
+        val scenes = cues
             .filter { presentationTimeUs >= it.startUs && presentationTimeUs < it.endUs }
             .map {
                 GraphicEngine.scene(
@@ -55,7 +44,7 @@ internal class GraphicTrackOverlay(
                     presentationTimeUs - it.startUs, it.endUs - it.startUs,
                 )
             }
-        val scenes = (listOf(drawing) + graphics).filterNot { it.isEmpty }
+            .filterNot { it.isEmpty }
         if (scenes.isEmpty()) return empty
         val current = frame
         if (current != null && scenes == shown) return current

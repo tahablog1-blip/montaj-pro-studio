@@ -505,10 +505,11 @@ class QuranFlowTest {
         val row = hasTestTag("recitations-state-$KAWTHAR")
         compose.onNodeWithTag("recitations-list").performScrollToNode(row)
         app.click("recitations-download-$KAWTHAR")
+        // The row offers deleting as soon as one file is in, so wait for all of them as well.
         app.await("the surah to arrive", 240_000) {
-            app.exists("recitations-delete-$KAWTHAR") && !app.exists("recitations-download-$KAWTHAR")
+            files.all { it.length() > 1_000 } && app.exists("recitations-delete-$KAWTHAR") &&
+                !app.exists("recitations-download-$KAWTHAR")
         }
-        assertTrue("Missing files: $files", files.all { it.length() > 1_000 })
         app.screenshot("quran-recitations-downloaded")
 
         app.click("recitations-delete-$KAWTHAR")
