@@ -239,14 +239,20 @@ class TacticStudioTest {
 
     private fun landscape() {
         val automation = instrumentation.uiAutomation
+        // Stopped inside the first, red clip: the picture has to survive turning the phone.
+        compose.onNodeWithTag("tactics-seek").performTouchInput { click(Offset(width * 0.2f, height / 2f)) }
+        app.await("the first clip") { pictureIsRed() }
         try {
             automation.setRotation(UiAutomation.ROTATION_FREEZE_90)
             Thread.sleep(2_500)
             compose.waitForIdle()
             app.awaitTag("tactics-tools")
+            app.await("the picture after turning") { pictureIsRed() }
             app.screenshot("tactics-landscape-tools")
             app.click("tactics-list")
-            compose.onAllNodesWithTag("tactics-element").onFirst().performClick()
+            // A row is chosen by its name; its middle holds the buttons.
+            compose.onAllNodesWithTag("tactics-element").onFirst()
+                .performTouchInput { click(Offset(width / 2f, height * 0.2f)) }
             app.awaitTag("tactics-properties")
             Thread.sleep(1_000)
             app.screenshot("tactics-landscape-properties")
@@ -257,6 +263,16 @@ class TacticStudioTest {
             automation.setRotation(UiAutomation.ROTATION_UNFREEZE)
         }
         compose.waitForIdle()
+        app.await("the picture after turning back") { pictureIsRed() }
+    }
+
+    /** Whether the video can be seen near the left edge of the stage, clear of what is drawn on it. */
+    private fun pictureIsRed(): Boolean {
+        val stage = compose.onNodeWithTag("tactics-stage").fetchSemanticsNode().boundsInWindow
+        val screen = instrumentation.uiAutomation.takeScreenshot() ?: return false
+        val x = (stage.left + stage.width * 0.06f).toInt().coerceIn(0, screen.width - 1)
+        val y = (stage.top + stage.height * 0.5f).toInt().coerceIn(0, screen.height - 1)
+        return screen.getPixel(x, y).isRed()
     }
 
     private fun editorAndBack() {

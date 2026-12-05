@@ -194,6 +194,14 @@ class PreviewController(
         }
     }
 
+    /** Draws the frame on screen again, for a surface that has only just appeared. */
+    fun redrawFrame() {
+        val current = mutablePlayer.value ?: return
+        if (mutablePlaying.value) return
+        redraw?.cancel()
+        redrawWhenSettled(current)
+    }
+
     fun release() {
         forgetRange()
         discardPlayer()
@@ -224,7 +232,8 @@ class PreviewController(
         redraw = scope.launch {
             delay(SETTLE_MS)
             if (mutablePlayer.value === stopped) {
-                stopped.seekTo((stopped.currentPosition - 1).coerceAtLeast(0))
+                val at = stopped.currentPosition
+                stopped.seekTo(if (at > 0) at - 1 else at + 1)
             }
         }
     }

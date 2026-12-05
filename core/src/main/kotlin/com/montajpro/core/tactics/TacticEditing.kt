@@ -14,6 +14,9 @@ enum class HandleRole { POINT, BEND, SIZE, DIRECTION }
 /** Something of the selected element that can be dragged; [x] and [y] are parts of the frame. */
 data class TacticHandle(val role: HandleRole, val index: Int, val x: Float, val y: Float)
 
+/** How far outside its element the handle that sizes it stands, in design units. */
+private const val SIZE_HANDLE_GAP = 45f
+
 /** Changing the places of an element: its fixed points, or the keys it follows over time. */
 object TacticEditing {
     fun keyAt(spec: TacticSpec, localUs: Long): GeometryKey? =
@@ -179,10 +182,11 @@ object TacticEditing {
         val points = dots.mapIndexed { i, dot -> at(HandleRole.POINT, dot, i) }
         val size = spec.sizePermille.toFloat()
         val first = dots[0]
+        // The handle that sizes an element stands clear of it: its mark would hide a small one.
         return when (spec.kind) {
             TacticKind.CIRCLE -> {
                 val extra = ArrayList<TacticHandle>()
-                extra += at(HandleRole.SIZE, Dot(first.x + size / 2, first.y))
+                extra += at(HandleRole.SIZE, Dot(first.x + size / 2 + SIZE_HANDLE_GAP, first.y))
                 spec.directionDegrees?.let { degrees ->
                     val angle = Math.toRadians(degrees.toDouble())
                     extra += at(
@@ -195,7 +199,8 @@ object TacticEditing {
                 }
                 points + extra
             }
-            TacticKind.SPOTLIGHT -> points + at(HandleRole.SIZE, Dot(first.x + size * 0.58f, first.y))
+            TacticKind.SPOTLIGHT ->
+                points + at(HandleRole.SIZE, Dot(first.x + size * 0.58f + SIZE_HANDLE_GAP, first.y))
             TacticKind.ARROW -> {
                 val path = TacticGeometry.arc(dots[0], dots[1], spec.bendPercent)
                 val half = TacticGeometry.length(path) / 2
@@ -204,11 +209,11 @@ object TacticEditing {
             }
             TacticKind.TAG -> {
                 val whole = TacticEngine.card(spec, first).whole
-                points + at(HandleRole.SIZE, Dot(whole.right, whole.y))
+                points + at(HandleRole.SIZE, Dot(whole.right + SIZE_HANDLE_GAP, whole.y))
             }
             TacticKind.LABEL -> {
                 val box = TacticEngine.labelBox(spec, first)
-                points + at(HandleRole.SIZE, Dot(box.right, box.bottom))
+                points + at(HandleRole.SIZE, Dot(box.right + SIZE_HANDLE_GAP, box.bottom))
             }
             TacticKind.LINE, TacticKind.ZONE -> points
         }
@@ -232,7 +237,7 @@ object TacticEditing {
         return when (handle.role) {
             HandleRole.POINT -> movePoint(spec, handle.index, x, y, localUs)
             HandleRole.SIZE -> {
-                val wide = abs(to.x - first.x)
+                val wide = (abs(to.x - first.x) - SIZE_HANDLE_GAP).coerceAtLeast(0f)
                 val size = when (spec.kind) {
                     TacticKind.SPOTLIGHT -> wide / 0.58f
                     TacticKind.TAG, TacticKind.LABEL -> {

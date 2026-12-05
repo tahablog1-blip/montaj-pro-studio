@@ -1,4 +1,7 @@
-@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@file:androidx.annotation.OptIn(
+    androidx.media3.common.util.UnstableApi::class,
+    androidx.media3.common.util.ExperimentalApi::class,
+)
 
 package com.montajpro.feature.tactics
 
@@ -82,7 +85,9 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
             val heightPx = with(density) { height.toPx() }
 
             Box(Modifier.size(width, height).testTag("tactics-stage")) {
-                PreviewSurface(player, frame, Modifier.fillMaxSize())
+                // Turning the phone lays the screen out anew, and a stopped player leaves the new
+                // surface black until it is asked for the frame again.
+                PreviewSurface(player, frame, Modifier.fillMaxSize(), viewModel.preview::redrawFrame)
 
                 val shots = shots(state, position, playing)
                 Overlay(shots, widthPx, heightPx, viewModel.renderer, Modifier.fillMaxSize())
@@ -205,7 +210,10 @@ private fun Marks(viewModel: TacticStudioViewModel, state: StudioUiState, positi
     val local = selected?.let { viewModel.localUs(it.clip, positionUs) }
     val handles: List<TacticHandle> =
         if (selected != null && local != null && !selected.track.muted && !selected.track.locked) {
+            // An element placed by one point is simply dragged: a mark in its middle would hide it.
+            val onePoint = selected.spec.kind.maxPoints == 1
             TacticEditing.handles(selected.spec, local, state.frame.width, state.frame.height)
+                .filterNot { onePoint && it.role == HandleRole.POINT }
         } else {
             emptyList()
         }

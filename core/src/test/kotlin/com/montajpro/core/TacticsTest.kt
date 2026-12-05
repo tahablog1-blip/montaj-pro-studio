@@ -216,8 +216,15 @@ class TacticsTest {
         val ring = spec(TacticTool.DIRECTION_RING)
         val size = TacticEditing.handles(ring, 0, W, H).first { it.role == HandleRole.SIZE }
         val (width, _) = TacticEngine.designSize(W, H)
-        val grown = TacticEditing.drag(ring, size, 0.5f + 100f / width, 0.5f, 0, W, H)
+        // The handle stands outside the ring, and taking hold of it without moving changes nothing.
+        assertTrue(size.x > 0.5f + ring.sizePermille / 2f / width)
+        assertEquals(ring.sizePermille, TacticEditing.drag(ring, size, size.x, size.y, 0, W, H).sizePermille)
+        val gap = size.x - 0.5f - ring.sizePermille / 2f / width
+        val grown = TacticEditing.drag(ring, size, 0.5f + 100f / width + gap, 0.5f, 0, W, H)
         assertEquals(200, grown.sizePermille)
+        // The middle of the ring is nearer to its own handle than to the sizing one: it moves the ring.
+        val middle = TacticEditing.handles(ring, 0, W, H).first { it.role == HandleRole.POINT }
+        assertEquals(0.5f, middle.x, 0.001f)
         val direction = TacticEditing.handles(ring, 0, W, H).first { it.role == HandleRole.DIRECTION }
         assertEquals(90, TacticEditing.drag(ring, direction, 0.5f, 0.9f, 0, W, H).directionDegrees)
 
