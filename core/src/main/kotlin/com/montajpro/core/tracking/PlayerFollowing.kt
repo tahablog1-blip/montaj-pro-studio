@@ -128,8 +128,10 @@ object PlayerFollowing {
         val following = follower ?: return FollowOutcome.NobodyThere
         val map = checkNotNull(mapping)
         val result = following.finish(if (stopped || stopRequested()) TrackEnd.STOPPED else TrackEnd.REACHED)
+        val tapUs = target.filmUs(target.fromUs)
         val points = TrackSmoothing.smooth(result.samples).map { sample ->
-            val filmUs = target.filmUs(sample.timeUs)
+            // The frame on screen when he was pointed at may be stamped a moment earlier.
+            val filmUs = maxOf(target.filmUs(sample.timeUs), tapUs)
             val pose = target.pose(filmUs)
             FilmPoint(
                 filmUs,

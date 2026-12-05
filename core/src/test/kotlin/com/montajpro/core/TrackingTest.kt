@@ -34,6 +34,7 @@ import com.montajpro.core.tracking.TrackResult
 import com.montajpro.core.tracking.TrackSample
 import com.montajpro.core.tracking.TrackSmoothing
 import com.montajpro.core.tracking.Yolox
+import com.montajpro.core.tracking.YuvPicture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -473,6 +474,31 @@ class TrackingTest {
         // He is 72 of the film's 360 lines: 200 thousandths of its short side.
         assertEquals(130, TrackBinding.ringSize(points(0, 5), W, H))
         assertEquals(null, TrackBinding.ringSize(emptyList(), W, H))
+    }
+
+    @Test
+    fun readsADecodedFrameTheWayItIsShown() {
+        // Four by two as stored: bright at the left of the top row, dark elsewhere.
+        val y = byteArrayOf(235.toByte(), 16, 16, 16, 16, 16, 16, 126)
+        val u = byteArrayOf(128.toByte(), 128.toByte())
+        val v = byteArrayOf(128.toByte(), 128.toByte())
+        val upright = YuvPicture(4, 2, y, u, v)
+        assertEquals(0xFFFFFF, upright.rgb(0, 0))
+        assertEquals(0x000000, upright.rgb(1, 0))
+        assertEquals(255, upright.luma(0, 0))
+
+        // Turned a quarter clockwise it is two wide, and the stored top left is its top right.
+        val turned = YuvPicture(4, 2, y, u, v, rotationDegrees = 90)
+        assertEquals(2, turned.width)
+        assertEquals(4, turned.height)
+        assertEquals(0xFFFFFF, turned.rgb(1, 0))
+        assertEquals(0x000000, turned.rgb(0, 0))
+        assertEquals(0xFFFFFF, YuvPicture(4, 2, y, u, v, rotationDegrees = 180).rgb(3, 1))
+        assertEquals(0xFFFFFF, YuvPicture(4, 2, y, u, v, rotationDegrees = 270).rgb(0, 3))
+
+        // Pure red the television way (BT.709, limited range).
+        val red = YuvPicture(2, 2, ByteArray(4) { 63 }, byteArrayOf(102), byteArrayOf(240.toByte())).rgb(1, 1)
+        assertTrue("red was $red", (red shr 16) >= 252 && (red shr 8 and 0xFF) <= 3 && (red and 0xFF) <= 3)
     }
 
     @Test
