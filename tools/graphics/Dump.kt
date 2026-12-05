@@ -25,6 +25,8 @@ private fun shape(s: Shape): String = when (s) {
     is Shape.Oval -> """{"t":"oval","b":${box(s.box)}}"""
     is Shape.Poly -> """{"t":"poly","p":${nums(s.points)}}"""
     is Shape.Arc -> """{"t":"arc","b":${box(s.box)},"a":${num(s.start)},"s":${num(s.sweep)}}"""
+    is Shape.Line -> """{"t":"line","p":${nums(s.points)}}"""
+    is Shape.Cutout -> """{"t":"cutout","b":${box(s.outer)},"holes":${s.holes.joinToString(",", "[", "]") { box(it) }}}"""
 }
 
 private fun fill(f: Fill?): String = when (f) {
@@ -34,7 +36,7 @@ private fun fill(f: Fill?): String = when (f) {
     is Fill.Radial -> """{"t":"radial","p":${nums(listOf(f.cx, f.cy, f.radius))},"c":${f.colors.joinToString(",", "[", "]") { color(it) }}}"""
 }
 
-private fun stroke(s: Stroke?) = if (s == null) "null" else """{"c":${color(s.argb)},"w":${num(s.width)}}"""
+private fun stroke(s: Stroke?) = if (s == null) "null" else """{"c":${color(s.argb)},"w":${num(s.width)},"dash":${num(s.dash)},"gap":${num(s.gap)},"phase":${num(s.phase)},"round":${s.round}}"""
 private fun shadow(s: Shadow?) = if (s == null) "null" else """{"c":${color(s.argb)},"blur":${num(s.blur)},"dx":${num(s.dx)},"dy":${num(s.dy)}}"""
 
 fun node(n: Node): String = when (n) {

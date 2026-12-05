@@ -7,6 +7,7 @@ import com.montajpro.core.model.EffectValue
 import com.montajpro.core.model.Keyframe
 import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.US_PER_MS
+import com.montajpro.core.tactics.TacticEditing
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -144,5 +145,6 @@ fun Clip.shiftPinned(byUs: Long): Clip {
     return copy(
         effects = effects.map { it.shifted(byUs) },
         transformKeys = transformKeys.mapValues { Keyframes.shift(it.value, byUs) },
+        tactic = tactic?.let { TacticEditing.shiftKeys(it, byUs) },
     )
 }

@@ -43,9 +43,10 @@ class ProjectFormatException(message: String, cause: Throwable? = null) : Except
  * 4: match graphics and the match they describe.
  * 5: clips that cover the frame.
  * 6: captions that show Quran text.
+ * 7: tactical drawing.
  */
 object ProjectCodec {
-    const val SCHEMA_VERSION = 6
+    const val SCHEMA_VERSION = 7
 
     fun encode(project: Project): String = Json.write(
         mapOf(
@@ -123,6 +124,9 @@ object ProjectCodec {
             if (track.type == TrackType.GRAPHIC) {
                 require(track.clips.all { it.graphic != null }) { "Graphic clip without a design" }
             }
+            if (track.type == TrackType.TACTIC) {
+                require(track.clips.all { it.tactic != null }) { "Tactical layer without an element" }
+            }
             if (track.type.isAudio) require(track.clips.all { it.media != null }) { "Audio clip without media" }
         }
     }
@@ -157,6 +161,7 @@ object ProjectCodec {
         }
         clip.text?.let { put("text", it) }
         clip.graphic?.let { put("graphic", GraphicCodec.spec(it)) }
+        clip.tactic?.let { put("tactic", TacticCodec.spec(it)) }
         clip.textStyle?.let { put("style", style(it)) }
         clip.verse?.let { put("verse", mapOf("surah" to it.surah, "ayah" to it.ayah)) }
         if (clip.effects.isNotEmpty()) put("effects", clip.effects.map(::effect))
@@ -252,6 +257,7 @@ object ProjectCodec {
         text = map["text"] as String?,
         textStyle = map["style"]?.asMap()?.let(::readStyle),
         graphic = GraphicCodec.readSpec(map["graphic"]),
+        tactic = TacticCodec.readSpec(map["tactic"]),
         effects = (map["effects"] as? List<Any?>).orEmpty()
             .mapNotNull { readEffect(it.asMap()) }
             .distinctBy { it.type },

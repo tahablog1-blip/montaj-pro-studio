@@ -32,6 +32,12 @@ import com.montajpro.core.motion.Keyframes
 import com.montajpro.core.motion.shiftPinned
 import com.montajpro.core.motion.shifted
 import com.montajpro.core.quran.QuranFonts
+import com.montajpro.core.tactics.TacticEditing
+import com.montajpro.core.tactics.TacticEnter
+import com.montajpro.core.tactics.TacticExit
+import com.montajpro.core.tactics.TacticSpec
+import com.montajpro.core.tactics.accepts
+import com.montajpro.core.tactics.sanitised
 
 enum class RejectReason {
     TRACK_LOCKED, TOO_SHORT, NOT_FOUND, WRONG_KIND, NO_CHANGE,
@@ -159,6 +165,51 @@ class TimelineEditor(private val newId: () -> String) {
         return success(placed.project.withoutEmptyExtraTracks(), clipId)
     }
 
+    // region tactical elements
+
+    /** Puts a new element on a layer of its own above the others. */
+    fun addTactic(project: Project, spec: TacticSpec, atUs: Long, durationUs: Long): EditResult {
+        if (!spec.kind.accepts(spec.points)) return reject(RejectReason.WRONG_KIND)
+        val clip = Clip(
+            id = newId(),
+            startUs = atUs.coerceAtLeast(0),
+            sourceInUs = 0,
+            sourceOutUs = durationUs.coerceIn(MIN_CLIP_US, MAX_STILL_US),
+            tactic = spec.sanitised(),
+        )
+        val track = Track(newId(), TrackType.TACTIC, listOf(clip))
+        return success(project.copy(tracks = project.tracks + track), clip.id)
+    }
+
+    fun updateTactic(project: Project, clipId: String, spec: TacticSpec): EditResult {
+        val (_, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (!clip.isTactic || !spec.kind.accepts(spec.points)) return reject(RejectReason.WRONG_KIND)
+        return edit(project, clipId) { it.copy(tactic = spec.sanitised()) }
+    }
+
+    /** Moves a layer of tactical drawing [steps] up (towards the viewer) or, when negative, down. */
+    fun moveTacticLayer(project: Project, trackId: String, steps: Int): EditResult {
+        val layers = project.tracks.filter { it.type == TrackType.TACTIC }.toMutableList()
+        val from = layers.indexOfFirst { it.id == trackId }
+        if (from < 0) return reject(RejectReason.NOT_FOUND)
+        val to = (from + steps).coerceIn(0, layers.lastIndex)
+        if (from == to) return reject(RejectReason.NO_CHANGE)
+        layers.add(to, layers.removeAt(from))
+        var next = 0
+        val tracks = project.tracks.map { if (it.type == TrackType.TACTIC) layers[next++] else it }
+        return success(project.copy(tracks = tracks), null)
+    }
+
+    private fun duplicateLayer(project: Project, source: Track, copy: Clip): EditResult {
+        val spec = copy.tactic ?: return reject(RejectReason.WRONG_KIND)
+        val moved = copy.copy(tactic = TacticEditing.nudge(spec, 0.03f, 0.03f))
+        val tracks = project.tracks.toMutableList()
+        tracks.add(tracks.indexOfFirst { it.id == source.id } + 1, Track(newId(), TrackType.TACTIC, listOf(moved)))
+        return success(project.copy(tracks = tracks), moved.id)
+    }
+
+    // endregion
+
     fun setMatch(project: Project, match: MatchIdentity): EditResult =
         if (project.match == match) reject(RejectReason.NO_CHANGE) else success(project.copy(match = match), null)
 
@@ -249,7 +300,11 @@ class TimelineEditor(private val newId: () -> String) {
         if (delta == 0L) return reject(RejectReason.NO_CHANGE)
 
         val trimmed = if (clip.isStill) {
-            clip.copy(sourceOutUs = clip.sourceOutUs - delta, startUs = clip.startUs + delta)
+            clip.copy(
+                sourceOutUs = clip.sourceOutUs - delta,
+                startUs = clip.startUs + delta,
+                tactic = clip.tactic?.let { TacticEditing.shiftKeys(it, -delta) },
+            )
         } else {
             clip.copy(sourceInUs = clip.sourceInUs + delta, startUs = clip.startUs + delta)
         }.clampFades()
@@ -303,8 +358,15 @@ class TimelineEditor(private val newId: () -> String) {
             right = clip.copy(id = newId(), startUs = atUs, sourceInUs = cut, fadeInUs = 0)
         }
         // The arrival stays with the first half and the departure with the second.
-        left = left.copy(motion = left.motion.copy(exit = EdgeMotion.NONE))
-        right = right.copy(motion = right.motion.copy(enter = EdgeMotion.NONE), transition = TransitionSpec())
+        left = left.copy(
+            motion = left.motion.copy(exit = EdgeMotion.NONE),
+            tactic = left.tactic?.let { it.copy(motion = it.motion.copy(exit = TacticExit.NONE)) },
+        )
+        right = right.copy(
+            motion = right.motion.copy(enter = EdgeMotion.NONE),
+            transition = TransitionSpec(),
+            tactic = right.tactic?.let { it.copy(motion = it.motion.copy(enter = TacticEnter.NONE, delayUs = 0)) },
+        )
         val clips = track.clips.toMutableList()
         val index = clips.indexOfFirst { it.id == clipId }
         clips[index] = left.clampFades()
@@ -330,6 +392,7 @@ class TimelineEditor(private val newId: () -> String) {
         val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
         if (track.locked) return reject(RejectReason.TRACK_LOCKED)
         val copy = clip.copy(id = newId())
+        if (track.type == TrackType.TACTIC) return duplicateLayer(project, track, copy)
         return if (track.id == MAIN_TRACK_ID) {
             val clips = track.clips.toMutableList()
             clips.add(clips.indexOfFirst { it.id == clipId } + 1, copy)

@@ -29,6 +29,12 @@ sealed interface Shape {
 
     /** Part of an oval's outline, in degrees clockwise from the right. Only stroked. */
     data class Arc(val box: Box, val start: Float, val sweep: Float) : Shape
+
+    /** x, y pairs joined in order and left open. Only stroked. */
+    data class Line(val points: List<Float>) : Shape
+
+    /** [outer] with the ovals of [holes] cut out of it. */
+    data class Cutout(val outer: Box, val holes: List<Box>) : Shape
 }
 
 /** Colours are 0xAARRGGBB. */
@@ -38,7 +44,17 @@ sealed interface Fill {
     data class Radial(val cx: Float, val cy: Float, val radius: Float, val colors: List<Int>) : Fill
 }
 
-data class Stroke(val argb: Int, val width: Float)
+data class Stroke(
+    val argb: Int,
+    val width: Float,
+    /** Length of each dash and of the gap after it; a dash of zero draws a solid line. */
+    val dash: Float = 0f,
+    val gap: Float = 0f,
+    /** How far along the pattern the line begins; moving it makes the dashes march. */
+    val phase: Float = 0f,
+    /** Round ends and corners rather than square ones. */
+    val round: Boolean = false,
+)
 
 /** A shadow when offset, a glow when not. */
 data class Shadow(val argb: Int, val blur: Float, val dx: Float = 0f, val dy: Float = 0f)

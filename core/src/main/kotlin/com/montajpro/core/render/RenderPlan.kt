@@ -16,6 +16,7 @@ import com.montajpro.core.model.TrackType
 import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.US_PER_MS
+import com.montajpro.core.tactics.TacticSpec
 
 /**
  * A flat, engine-independent description of what must be rendered. Preview and export are both
@@ -30,6 +31,8 @@ data class RenderPlan(
     /** Drawn over the video and under the captions, in this order. */
     val graphics: List<GraphicCue> = emptyList(),
     val match: MatchIdentity = MatchIdentity(),
+    /** Tactical drawing: over the video, under the graphics; the later ones on top. */
+    val tactics: List<TacticCue> = emptyList(),
 )
 
 data class VideoSegment(
@@ -82,6 +85,14 @@ data class TextCue(
 data class GraphicCue(
     val clipId: String,
     val spec: GraphicSpec,
+    val startUs: Long,
+    val endUs: Long,
+)
+
+/** One tactical element, with the times it is on screen. */
+data class TacticCue(
+    val clipId: String,
+    val spec: TacticSpec,
     val startUs: Long,
     val endUs: Long,
 )
@@ -144,8 +155,15 @@ object RenderPlanner {
             .filter { it.startUs < duration && it.graphic != null }
             .map { GraphicCue(it.id, it.graphic!!, it.startUs, minOf(it.endUs, duration)) }
 
+        val tactics = project.tracks
+            .filter { it.type == TrackType.TACTIC && !it.muted }
+            .flatMap { it.clips }
+            .filter { it.startUs < duration && it.tactic != null }
+            .map { TacticCue(it.id, it.tactic!!, it.startUs, minOf(it.endUs, duration)) }
+
         return RenderPlan(
             duration, project.aspect, video, audioLanes, texts,
+            tactics = tactics,
             graphics = graphics,
             // The match matters only when something reads it; changing it alone must not rebuild a preview.
             match = if (graphics.isEmpty()) MatchIdentity() else project.match,

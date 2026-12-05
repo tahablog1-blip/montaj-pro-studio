@@ -2,6 +2,7 @@ package com.montajpro.core.model
 
 import com.montajpro.core.graphics.GraphicSpec
 import com.montajpro.core.graphics.MatchIdentity
+import com.montajpro.core.tactics.TacticSpec
 
 /** Every time value in the project is an integral number of microseconds. No floating point. */
 const val US_PER_MS = 1_000L
@@ -35,7 +36,10 @@ enum class TrackType {
     VIDEO, TEXT, MUSIC, SFX, VOICE,
 
     /** Match graphics, drawn over the video and under the captions. */
-    GRAPHIC;
+    GRAPHIC,
+
+    /** Tactical drawing: one element to a track, so that each is a layer of its own. */
+    TACTIC;
 
     val isAudio: Boolean get() = this == MUSIC || this == SFX || this == VOICE
 }
@@ -116,6 +120,8 @@ data class Clip(
     val graphic: GraphicSpec? = null,
     /** Set on a caption that shows Quran text, whose words and letters the editor does not change. */
     val verse: VerseRef? = null,
+    /** A tactical element of a [TrackType.TACTIC] track. */
+    val tactic: TacticSpec? = null,
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 
@@ -126,6 +132,7 @@ data class Clip(
     val isStill: Boolean get() = media == null || media.kind == MediaKind.IMAGE
     val isText: Boolean get() = text != null
     val isGraphic: Boolean get() = graphic != null
+    val isTactic: Boolean get() = tactic != null
 }
 
 data class Track(

@@ -26,6 +26,12 @@ function path(g, s) {
   if (s.t === 'rect') { const [x,y,w,h] = s.b; if (w > 0 && h > 0) g.roundRect(x, y, w, h, Math.min(s.r, w/2, h/2)); }
   else if (s.t === 'oval') { const [x,y,w,h] = s.b; g.ellipse(x+w/2, y+h/2, Math.abs(w/2), Math.abs(h/2), 0, 0, Math.PI*2); }
   else if (s.t === 'poly') { const p = s.p; g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i+1]); g.closePath(); }
+  else if (s.t === 'line') { const p = s.p; g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i+1]); }
+  else if (s.t === 'cutout') {
+    g.rect(...s.b);
+    // The app cuts each hole out in turn; here overlapping holes would fill back in.
+    for (const [x,y,w,h] of s.holes) { g.moveTo(x+w, y+h/2); g.ellipse(x+w/2, y+h/2, w/2, h/2, 0, 0, Math.PI*2); }
+  }
   else { const [x,y,w,h] = s.b; g.ellipse(x+w/2, y+h/2, w/2, h/2, 0, s.a*Math.PI/180, (s.a+s.s)*Math.PI/180); }
 }
 function paint(g, f) {
@@ -43,8 +49,15 @@ function setShadow(g, s, unit) {
 function draw(g, n, unit) {
   if (n.n === 'shape') {
     path(g, n.shape);
-    if (n.fill) { setShadow(g, n.shadow, unit); g.fillStyle = paint(g, n.fill); g.fill(); }
-    if (n.stroke) { setShadow(g, n.fill ? null : n.shadow, unit); g.strokeStyle = css(n.stroke.c); g.lineWidth = n.stroke.w; g.stroke(); }
+    const open = n.shape.t === 'arc' || n.shape.t === 'line';
+    if (n.fill && !open) { setShadow(g, n.shadow, unit); g.fillStyle = paint(g, n.fill); g.fill(n.shape.t === 'cutout' ? 'evenodd' : 'nonzero'); }
+    if (n.stroke) {
+      setShadow(g, n.fill && !open ? null : n.shadow, unit); g.strokeStyle = css(n.stroke.c); g.lineWidth = n.stroke.w;
+      g.lineCap = n.stroke.round ? 'round' : 'butt'; g.lineJoin = n.stroke.round ? 'round' : 'miter';
+      g.setLineDash(n.stroke.dash > 0 && n.stroke.gap > 0 ? [n.stroke.dash, n.stroke.gap] : []);
+      g.lineDashOffset = n.stroke.phase;
+      g.stroke(); g.setLineDash([]);
+    }
     setShadow(g, null, unit);
   } else if (n.n === 'text') {
     let size = n.size;
