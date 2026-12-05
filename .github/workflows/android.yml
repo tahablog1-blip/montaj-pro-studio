@@ -31,12 +31,18 @@ jobs:
           java-version: 17
           cache: gradle
 
+      # Builds the way the real run does, then looks at what became of the new module.
       - name: Look at what the processors make of the Quran module
         run: |
           mkdir -p ci-out
-          ./gradlew :feature-quran:compileDebugKotlin --no-build-cache > ci-out/compile.log 2>&1 || true
-          ./gradlew :feature-quran:kspDebugKotlin --rerun --no-build-cache --info > ci-out/ksp.log 2>&1 || true
-          find feature-quran/build/generated feature-export/build/generated -type f 2>/dev/null > ci-out/generated.txt || true
+          ./gradlew :app:assembleDebug --info > full.log 2>&1 || true
+          find feature-quran/build/generated/ksp feature-export/build/generated/ksp -type f 2>/dev/null > ci-out/generated-after-full.txt || true
+          for task in feature-quran:kspDebugKotlin feature-quran:compileDebugJavaWithJavac feature-export:compileDebugJavaWithJavac; do
+            echo "===== $task"
+            awk -v t=":$task" '$0 ~ ("^> Task " t) {p=1; n=0} p && /^> Task / && $0 !~ ("^> Task " t) {p=0} p && n<80 {print substr($0,1,600); n++}' full.log
+          done > ci-out/tasks.log
+          grep -n "feature-quran" full.log | grep -v "Resolve mutations" | cut -c1-600 | head -200 > ci-out/quran-lines.log || true
+          grep -n "BUILD \|^e: \|\[ksp\]" full.log | grep -v "has not opted" | cut -c1-600 | head -80 > ci-out/errors.log || true
           printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > ci-out/STATUS.txt
 
       - name: Publish results to the ci-results branch
