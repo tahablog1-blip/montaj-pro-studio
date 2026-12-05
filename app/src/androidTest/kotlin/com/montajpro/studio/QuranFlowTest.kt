@@ -24,6 +24,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.montajpro.core.engine.TimelineEditor
+import com.montajpro.core.export.ExportSettings
+import com.montajpro.core.export.FrameSize
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.MediaKind
@@ -40,11 +42,19 @@ import com.montajpro.core.quran.RECITERS
 import com.montajpro.core.quran.SURAHS
 import com.montajpro.core.quran.TOTAL_AYAT
 import com.montajpro.core.quran.audioNeeded
-import com.montajpro.core.quran.ayahMark
+import com.montajpro.core.quran.ayahTail
 import com.montajpro.core.quran.ayahNumber
 import com.montajpro.core.quran.quranLook
+import com.montajpro.core.render.AudioLane
+import com.montajpro.core.render.AudioSegment
+import com.montajpro.core.render.RenderPlan
+import com.montajpro.core.render.VideoSegment
 import com.montajpro.feature.quran.TextVerseFitter
+import com.montajpro.media.quran.RecitationStore
+import com.montajpro.media.stock.StockHttp
+import com.montajpro.rendering.CompositionFactory
 import com.montajpro.rendering.DrawnText
+import com.montajpro.rendering.ExportEngine
 import com.montajpro.rendering.TextRenderer
 import com.montajpro.studio.support.DeviceSetup
 import com.montajpro.studio.support.EditorRobot
@@ -57,6 +67,7 @@ import java.io.File
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.sqrt
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -78,6 +89,13 @@ private const val WINDOW_MS = 10
 
 /** How far the sound of an ayah may sit from where its words are shown. */
 private const val SYNC_MS = 150
+
+/** How much that distance may differ from one ayah to another: it must not add up. */
+private const val DRIFT_MS = 40
+
+/** The long recitation: this many files one after another, listened for in finer steps. */
+private const val PARTS = 30
+private const val FINE_MS = 5
 
 /**
  * The Quran templates: every ayah is written whole with the real fonts, a surah is taken from the
@@ -173,7 +191,7 @@ class QuranFlowTest {
             val wanted = if (ayah == 0) {
                 checkNotNull(QuranText.bundled.basmala(surah))
             } else {
-                QuranText.bundled.ayah(surah, ayah) + " " + ayahMark(ayah)
+                QuranText.bundled.ayah(surah, ayah) + ayahTail(ayah)
             }
             // The pages, put together again, have to be the ayah and nothing else.
             if (pages.joinToString(" ") { checkNotNull(it.text) } != wanted) problems += "$surah:$ayah is not whole"
@@ -297,7 +315,7 @@ class QuranFlowTest {
         assertEquals(voice.map { it.endUs }, words.map { it.endUs })
         assertEquals(QuranText.bundled.basmala(IKHLAS), words[0].text)
         for (ayah in 1..4) {
-            assertEquals(QuranText.bundled.ayah(IKHLAS, ayah) + " " + ayahMark(ayah), words[ayah].text)
+            assertEquals(QuranText.bundled.ayah(IKHLAS, ayah) + ayahTail(ayah), words[ayah].text)
         }
         val captions = made.tracks.filter { it.type == TrackType.TEXT }.flatMap { it.clips }.mapNotNull { it.text }
         assertTrue("No surah name in $captions", "سورة الإخلاص" in captions)
@@ -363,7 +381,7 @@ class QuranFlowTest {
 
         // Each recitation file is looked for in the film's sound around the moment its words appear.
         val heard = video.sound().loudness(WINDOW_MS)
-        voice(project).forEachIndexed { index, clip ->
+        val shifts = voice(project).mapIndexed { index, clip ->
             val file = Uri.parse(checkNotNull(clip.media).uri)
             val recited = ExportedVideo(context, file).sound().loudness(WINDOW_MS)
             val at = (clip.startUs / 1000 / WINDOW_MS).toInt()
@@ -371,7 +389,12 @@ class QuranFlowTest {
             Log.i("Acceptance", "Quran sync: part $index is ${shift * WINDOW_MS} ms from its words, likeness $likeness")
             assertTrue("Part $index of the recitation is not heard ($likeness)", likeness > 0.8)
             assertTrue("Part $index is ${shift * WINDOW_MS} ms from its words", abs(shift * WINDOW_MS) <= SYNC_MS)
+            shift * WINDOW_MS
         }
+        // The parts follow one another, so an error in the length of each would add up: over a
+        // hundred ayat even a few milliseconds apiece would be heard.
+        val drift = shifts.maxOf { it } - shifts.minOf { it }
+        assertTrue("The recitation drifts from its words: $shifts ms", drift <= DRIFT_MS)
     }
 
     /**
@@ -403,6 +426,67 @@ class QuranFlowTest {
             }
         }
         return best to bestLikeness
+    }
+
+    // endregion
+
+    // region a long recitation
+
+    /**
+     * Thirty ayah files one after another, exported by the app's own engine: the last has to be heard
+     * where the timeline puts it as exactly as the first. The picture is tiny and slow, since only
+     * the sound is looked at.
+     */
+    @Test
+    fun aLongRecitationDoesNotDrift() = runBlocking<Unit> {
+        val store = RecitationStore(context, StockHttp())
+        val reciter = RECITERS.first()
+        val numbers = listOf(1) + (1..4).map { ayahNumber(IKHLAS, it) }
+        val files = numbers.map { number ->
+            store.fetch(reciter, number)
+            store.media(reciter, number, "$number")
+        }
+        val parts = List(PARTS) { files[it % files.size] }
+        var length = 0L
+        val starts = parts.map { media -> length.also { length += media.durationUs } }
+
+        val picture = File(context.cacheDir, "drift.png")
+        Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888).also { bitmap ->
+            picture.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+        }
+        val still = MediaRef(Uri.fromFile(picture).toString(), "still", MediaKind.IMAGE, 0, 320, 180)
+        val voice = parts.mapIndexed { index, media ->
+            AudioSegment("part-$index", media, 0, 0, media.durationUs, 100, 0, 0)
+        }
+        val plan = RenderPlan(
+            durationUs = length,
+            aspect = AspectRatio.R16_9,
+            video = listOf(VideoSegment("still", still, 0, length, 100, 0, 0, 0, false)),
+            audioLanes = listOf(AudioLane(TrackType.VOICE, voice)),
+            texts = emptyList(),
+        )
+        val graphics = EntryPointAccessors
+            .fromApplication(context.applicationContext, InspectionEntryPoint::class.java)
+            .graphics()
+        val output = File(context.cacheDir, "drift.mp4")
+        output.delete()
+        ExportEngine(context, CompositionFactory(renderer, graphics))
+            .export(plan, FrameSize(320, 180), ExportSettings(frameRate = 5), output) {}
+
+        val heard = ExportedVideo(context, Uri.fromFile(output)).sound().loudness(FINE_MS)
+        val recited = files.map { ExportedVideo(context, Uri.parse(it.uri)).sound().loudness(FINE_MS) }
+        val shifts = starts.mapIndexed { index, start ->
+            val at = ((start + FINE_MS * 500L) / (FINE_MS * 1000L)).toInt()
+            val (shift, likeness) = closest(recited[index % recited.size], heard, at, 1_000 / FINE_MS)
+            assertTrue("Part $index is not heard ($likeness)", likeness > 0.8)
+            shift * FINE_MS
+        }
+        Log.i("Acceptance", "Long recitation of ${length / 1000} ms: shifts $shifts ms")
+        output.delete()
+        val drift = shifts.maxOf { it } - shifts.minOf { it }
+        assertTrue("The recitation drifts over $PARTS parts: $shifts ms", drift <= DRIFT_MS)
+        assertTrue("The recitation is late or early: $shifts ms", shifts.all { abs(it) <= SYNC_MS })
     }
 
     // endregion

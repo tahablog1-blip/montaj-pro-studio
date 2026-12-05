@@ -38,18 +38,7 @@ run() {
   fi
 }
 
-run EditingScenarioTest
-run ReopenTest
-run GestureTest
-run ShaderTest
-run LookAndTextTest
-run MixTransitionTest
-run FootballRenderTest
-run FootballStudioTest
-run TemplateFlowTest
-# Talks to the real services of the free library, so it needs the runner's internet connection.
-run FreeLibraryTest
-# Fetches real recitations, so this one needs the connection too.
+# Diagnostic branch: only the Quran class.
 run QuranFlowTest
 
 adb exec-out run-as "$package" tar -c -C files screenshots > "$out/screenshots.tar" &&

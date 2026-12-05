@@ -4,8 +4,9 @@ package com.montajpro.core.quran
 data class SurahInfo(val number: Int, val arabic: String, val english: String, val ayat: Int, val meccan: Boolean)
 
 /**
- * The surahs in the order of the mushaf. Arabic names and counts are those of the Tanzil text the app
- * carries (a test compares them); the Latin names and places of revelation are Tanzil's metadata.
+ * The surahs in the order of the mushaf. The counts are those of the Tanzil text the app carries (a
+ * test compares them). The names, Latin names and places of revelation are from Tanzil's metadata,
+ * with six Arabic names given their usual spelling here; the text of the mushaf itself is untouched.
  */
 val SURAHS: List<SurahInfo> = listOf(
     SurahInfo(1, "الفاتحة", "Al-Faatiha", 7, true),
@@ -21,7 +22,7 @@ val SURAHS: List<SurahInfo> = listOf(
     SurahInfo(11, "هود", "Hud", 123, true),
     SurahInfo(12, "يوسف", "Yusuf", 111, true),
     SurahInfo(13, "الرعد", "Ar-Ra'd", 43, false),
-    SurahInfo(14, "ابراهيم", "Ibrahim", 52, true),
+    SurahInfo(14, "إبراهيم", "Ibrahim", 52, true),
     SurahInfo(15, "الحجر", "Al-Hijr", 99, true),
     SurahInfo(16, "النحل", "An-Nahl", 128, true),
     SurahInfo(17, "الإسراء", "Al-Israa", 111, true),
@@ -41,7 +42,7 @@ val SURAHS: List<SurahInfo> = listOf(
     SurahInfo(31, "لقمان", "Luqman", 34, true),
     SurahInfo(32, "السجدة", "As-Sajda", 30, true),
     SurahInfo(33, "الأحزاب", "Al-Ahzaab", 73, false),
-    SurahInfo(34, "سبإ", "Saba", 54, true),
+    SurahInfo(34, "سبأ", "Saba", 54, true),
     SurahInfo(35, "فاطر", "Faatir", 45, true),
     SurahInfo(36, "يس", "Yaseen", 83, true),
     SurahInfo(37, "الصافات", "As-Saaffaat", 182, true),
@@ -83,15 +84,15 @@ val SURAHS: List<SurahInfo> = listOf(
     SurahInfo(73, "المزمل", "Al-Muzzammil", 20, true),
     SurahInfo(74, "المدثر", "Al-Muddaththir", 56, true),
     SurahInfo(75, "القيامة", "Al-Qiyaama", 40, true),
-    SurahInfo(76, "الانسان", "Al-Insaan", 31, false),
+    SurahInfo(76, "الإنسان", "Al-Insaan", 31, false),
     SurahInfo(77, "المرسلات", "Al-Mursalaat", 50, true),
-    SurahInfo(78, "النبإ", "An-Naba", 40, true),
+    SurahInfo(78, "النبأ", "An-Naba", 40, true),
     SurahInfo(79, "النازعات", "An-Naazi'aat", 46, true),
     SurahInfo(80, "عبس", "Abasa", 42, true),
     SurahInfo(81, "التكوير", "At-Takwir", 29, true),
-    SurahInfo(82, "الإنفطار", "Al-Infitaar", 19, true),
+    SurahInfo(82, "الانفطار", "Al-Infitaar", 19, true),
     SurahInfo(83, "المطففين", "Al-Mutaffifin", 36, true),
-    SurahInfo(84, "الإنشقاق", "Al-Inshiqaaq", 25, true),
+    SurahInfo(84, "الانشقاق", "Al-Inshiqaaq", 25, true),
     SurahInfo(85, "البروج", "Al-Burooj", 22, true),
     SurahInfo(86, "الطارق", "At-Taariq", 17, true),
     SurahInfo(87, "الأعلى", "Al-A'laa", 19, true),

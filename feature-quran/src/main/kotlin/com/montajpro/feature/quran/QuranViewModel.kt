@@ -29,7 +29,7 @@ import com.montajpro.core.quran.Reciter
 import com.montajpro.core.quran.SURAHS
 import com.montajpro.core.quran.VersePages
 import com.montajpro.core.quran.audioNeeded
-import com.montajpro.core.quran.ayahMark
+import com.montajpro.core.quran.ayahTail
 import com.montajpro.core.quran.ayahNumber
 import com.montajpro.core.quran.needsBasmala
 import com.montajpro.core.quran.quranLook
@@ -278,7 +278,7 @@ class QuranViewModel @Inject constructor(
         }
         val quran = QuranText.bundled
         val verse = QuranStyles.verse(asked.font, asked.look, PREVIEW_VERSE_SIZE)
-        val mark = if (asked.ayahNumbers) " " + ayahMark(asked.from) else ""
+        val mark = if (asked.ayahNumbers) ayahTail(asked.from) else ""
         val fitter = TextVerseFitter(renderer)
         val words = quran.ayah(asked.surah, asked.from)
         val pages = VersePages.split(words) { fitter.fits(it + mark, verse, asked.aspect) }

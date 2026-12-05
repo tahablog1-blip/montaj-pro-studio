@@ -13,6 +13,8 @@ import com.montajpro.core.model.US_PER_SECOND
 import com.montajpro.core.model.VerseRef
 import com.montajpro.core.quran.MAX_AYAT_PER_VIDEO
 import com.montajpro.core.quran.QURAN_LOOKS
+import com.montajpro.core.quran.QuranFonts
+import com.montajpro.core.quran.QuranStyles
 import com.montajpro.core.quran.QuranRequest
 import com.montajpro.core.quran.QuranText
 import com.montajpro.core.quran.QuranVideoBuilder
@@ -23,6 +25,7 @@ import com.montajpro.core.quran.VerseFitter
 import com.montajpro.core.quran.VersePages
 import com.montajpro.core.quran.audioNeeded
 import com.montajpro.core.quran.ayahMark
+import com.montajpro.core.quran.ayahTail
 import com.montajpro.core.quran.ayahNumber
 import com.montajpro.core.quran.quranLook
 import com.montajpro.core.render.RenderPlanner
@@ -161,7 +164,7 @@ class QuranTest {
         assertEquals(voice.map { it.endUs }, verses.map { it.endUs })
         assertEquals(1, project.tracks.count { it.type == TrackType.VOICE })
         assertEquals(text.basmala(112), verses[0].text)
-        assertEquals(text.ayah(112, 1) + " " + ayahMark(1), verses[1].text)
+        assertEquals(text.ayah(112, 1) + "\u00A0۝١", verses[1].text)
         assertEquals("۝٢٨٦", ayahMark(286))
         assertEquals(20_600_000L, project.durationUs)
 
@@ -177,7 +180,7 @@ class QuranTest {
         val verses = project.verses()
         assertTrue(verses.size > 5)
         assertTrue(verses.all { it.verse == VerseRef(2, 282) })
-        val mark = " " + ayahMark(282)
+        val mark = ayahTail(282)
         assertEquals(text.ayah(2, 282) + mark, verses.joinToString(" ") { it.text!! })
         assertTrue(verses.last().text!!.endsWith(mark))
         assertEquals(0L, verses.first().startUs)
@@ -209,6 +212,19 @@ class QuranTest {
     @Test(expected = IllegalArgumentException::class)
     fun tooManyAyatAreRefused() {
         build(request(2, 1, MAX_AYAT_PER_VIDEO + 1))
+    }
+
+    @Test
+    fun anotherFontKeepsTheSizeSeenAndBringsItsOwnLineSpacing() {
+        val style = QuranStyles.verse("amiriquran", quranLook("night"))
+        val amiri = QuranFonts.restyle(style, "amiri")
+        assertEquals(style.sizePermille, amiri.sizePermille)
+        assertEquals(125, amiri.lineSpacingPercent)
+        val lateef = QuranFonts.restyle(style, "lateef")
+        assertEquals((style.sizePermille * 14 + 5) / 10, lateef.sizePermille)
+        assertEquals(QuranStyles.verse("lateef", quranLook("night")).lineSpacingPercent, lateef.lineSpacingPercent)
+        val back = QuranFonts.restyle(lateef, "amiriquran")
+        assertEquals(style, back)
     }
 
     @Test
