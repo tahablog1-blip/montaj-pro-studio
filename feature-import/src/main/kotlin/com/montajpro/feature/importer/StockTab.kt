@@ -64,8 +64,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -94,6 +96,7 @@ import com.montajpro.ui.MpThumbnail
 import com.montajpro.ui.R
 import com.montajpro.ui.formatBytes
 import com.montajpro.ui.ltr
+import java.text.Bidi
 
 /** How one result stands with respect to the selection. */
 private data class ItemState(val downloading: Boolean, val progress: Float?, val selectedUri: String?)
@@ -231,7 +234,9 @@ private fun Header(stock: StockViewModel, state: StockUiState, onCredits: () -> 
                     )
                 }
             }
-            TextButton(onClick = onCredits) { Text(stringResource(R.string.stock_credits)) }
+            TextButton(onClick = onCredits, modifier = Modifier.testTag("stock-credits-open")) {
+                Text(stringResource(R.string.stock_credits))
+            }
         }
         OutlinedTextField(
             value = state.query,
@@ -349,13 +354,11 @@ private fun PictureTile(
             )
         }
         Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
-            Text(item.title, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
+            WorkText(item.title, MaterialTheme.typography.labelMedium)
+            WorkText(
                 listOf(item.license.label, item.creator).filter { it.isNotEmpty() }.joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall,
+                MaterialTheme.typography.labelSmall,
                 color = MpColors.Muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -376,22 +379,34 @@ private fun SoundRow(index: Int, item: StockItem, status: ItemState, onDetails: 
         Icon(MpIcons.Play, contentDescription = stringResource(R.string.picker_preview))
         Spacer(Modifier.width(MpDimens.SpaceM))
         Column(Modifier.weight(1f)) {
-            Text(item.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            WorkText(item.title, MaterialTheme.typography.bodyMedium)
             val details = listOfNotNull(
                 item.durationMs.takeIf { it > 0 }?.let { TimeFormat.short(it * 1000) },
                 item.license.label,
                 item.creator.ifEmpty { null },
             ).joinToString(" · ")
-            Text(
-                details,
-                style = MaterialTheme.typography.bodySmall,
-                color = MpColors.Muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            WorkText(details, MaterialTheme.typography.bodySmall, color = MpColors.Muted)
         }
         ActionButton(index, status, onAct, Modifier)
     }
+}
+
+/**
+ * The words of a work itself, laid out in their own direction. A Latin line aligned to the right of
+ * an Arabic screen lost its first letter when shortened, and its punctuation moved to the front.
+ */
+@Composable
+private fun WorkText(text: String, style: TextStyle, color: Color = Color.Unspecified, maxLines: Int = 1) {
+    val leftToRight = remember(text) { Bidi(text, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight() }
+    Text(
+        text,
+        style = style.copy(textDirection = if (leftToRight) TextDirection.Ltr else TextDirection.Rtl),
+        color = color,
+        textAlign = if (leftToRight) TextAlign.Left else TextAlign.Right,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -441,7 +456,7 @@ private fun DetailsDialog(
                 verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
             ) {
                 Preview(item, stock)
-                Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 3)
+                WorkText(item.title, MaterialTheme.typography.titleSmall, maxLines = 3)
                 Fact(stringResource(R.string.stock_from, item.provider.title))
                 // Isolated, so that a closing full stop stays at the end of a Latin name.
                 val creator = item.creator.takeIf { it.isNotEmpty() }?.let(::isolate)
@@ -588,7 +603,11 @@ private fun CreditsDialog(credits: List<StockCredit>, onDismiss: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
                 ) {
                     if (unique.isEmpty()) Fact(stringResource(R.string.stock_credits_empty))
-                    unique.forEach { Text(ltr(it.text()), style = MaterialTheme.typography.bodySmall) }
+                    // Credits are pasted as they are, so they are shown as they will read.
+                    val asWritten = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr)
+                    unique.forEach {
+                        Text(it.text(), style = asWritten, textAlign = TextAlign.Left, modifier = Modifier.fillMaxWidth())
+                    }
                 }
                 if (copied) Fact(stringResource(R.string.stock_credits_copied))
                 Row {
@@ -599,7 +618,9 @@ private fun CreditsDialog(credits: List<StockCredit>, onDismiss: () -> Unit) {
                         },
                         enabled = unique.isNotEmpty(),
                     ) { Text(stringResource(R.string.stock_credits_copy)) }
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
+                    TextButton(onClick = onDismiss, modifier = Modifier.testTag("stock-credits-close")) {
+                        Text(stringResource(R.string.common_close))
+                    }
                 }
             }
         }

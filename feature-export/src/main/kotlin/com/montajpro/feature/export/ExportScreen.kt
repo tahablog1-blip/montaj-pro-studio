@@ -42,6 +42,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -291,7 +293,14 @@ private fun Credits(text: String) {
     ) {
         Text(stringResource(R.string.export_credits_title), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.export_credits_body), style = MaterialTheme.typography.bodySmall)
-        Text(ltr(text), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+        // Credits are pasted as they are, so they are shown as they will read.
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+            color = MpColors.Muted,
+            textAlign = TextAlign.Left,
+            modifier = Modifier.fillMaxWidth(),
+        )
         TextButton(
             onClick = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

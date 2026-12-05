@@ -140,6 +140,11 @@ class FreeLibraryTest {
         details("library-openverse-sound-details")
         downloadOneOfThree()
         app.screenshot("library-sound-added")
+        app.click("stock-credits-open")
+        app.awaitTag("stock-credits-close")
+        settle(1_500)
+        app.screenshot("library-credits-list")
+        app.click("stock-credits-close")
         app.click("picker-confirm")
         app.awaitTag("timeline")
         val project = app.awaitSaved(projectId, "the sound") { project ->
