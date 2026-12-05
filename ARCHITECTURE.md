@@ -13,8 +13,8 @@ Clean Architecture مع MVVM. الواجهة تعتمد على النطاق (`co
 | `core-rendering` | بناء تركيب Media3، رسم النص، محرك التصدير |
 | `core-audio` | مغلف مستوى الصوت والتلاشي، استخراج الموجات |
 | `core-data` | Room وDataStore |
-| `feature-home` / `-import` / `-editor` / `-timeline` / `-text` / `-audio` / `-export` / `-settings` / `-football` | الشاشات |
-| `core-ai`، `feature-effects`، `feature-templates` | محجوزة لمراحل لاحقة (وثيقة فقط) |
+| `feature-home` / `-import` / `-editor` / `-timeline` / `-text` / `-audio` / `-export` / `-settings` / `-football` / `-templates` | الشاشات |
+| `core-ai`، `feature-effects` | محجوزة لمراحل لاحقة (وثيقة فقط) |
 
 ## قرارات التصميم
 
@@ -66,6 +66,13 @@ Compose  →  ViewModel  →  TimelineEditor (خالص)  →  History
 - Freesound لا يصنّف أصواته، لذلك يطلب قسم المؤثرات المصدر `source=freesound` لا الفئة `sound_effect`.
 - إضافة مصدر: قيمة في `StockProvider` وقارئ في `core/library` وفرع في `StockCatalog`. المصادر التي تحتاج مفتاحاً لا يُحفظ مفتاحها في Git.
 
+## القوالب
+
+- `core/templates`: ‏`TemplateCatalog` (24 قالباً بيانات خالصة) و`TemplateBuilder` الذي يبني المشروع بعمليات `TimelineEditor` نفسها، فلا يصنع القالب شيئاً لا يستطيع المحرر تعديله.
+- `feature-templates`: المعرض وشاشة القالب. صور البطاقات والرسوم التجريبية يرسمها `TemplateScenes` بالكود، والنصوص بـ `TextRenderer` المستعمل في التصدير.
+- `feature-editor`: ‏`ProjectPreview` يعرض مشروعاً متكرراً بمحرك المعاينة نفسه. يمرره `app` إلى شاشة القالب فلا تعتمد القوالب على وحدة المحرر.
+- ملء الإطار: `Clip.fillFrame` ← `VideoSegment.fillFrame` ← قص `Presentation` لكل مقطع بنسبة الإطار بعد تدويره، قبل تحجيم التركيب.
+
 ## رسوم كرة القدم
 
 - `core/graphics` (‏Kotlin خالص): كل تصميم دالة ترسم **مشهداً** (أشكال ونصوص وصور) للحظة معينة بوحدات مستقلة عن الدقة (أقصر ضلع = 1000)، و`Motion` يطبق حركات الدخول والبقاء والخروج على أجزائه.
@@ -100,6 +107,6 @@ Compose  →  ViewModel  →  TimelineEditor (خالص)  →  History
 
 `Project { id, name, aspect, tracks[], createdAtMs, updatedAtMs }`
 `Track { id, type: VIDEO|TEXT|MUSIC|SFX|VOICE, muted, locked, clips[] }`
-`Clip { id, startUs, sourceInUs, sourceOutUs, media?, text?, textStyle?, volumePercent, fadeInUs, fadeOutUs, rotationDegrees, mirrored }`
+`Clip { id, startUs, sourceInUs, sourceOutUs, media?, text?, textStyle?, volumePercent, fadeInUs, fadeOutUs, rotationDegrees, mirrored, fillFrame }`
 
 الوسائط تُشار إليها بعناوين `content://` ولا تُنسخ. إذا حُذف الملف الأصلي ينبّه المحرر باسمه.

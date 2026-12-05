@@ -156,7 +156,7 @@ private val social = listOf(
         ),
         texts = listOf(
             slot("title", TITLE, Said("حكاية يوم", "A day's story"), Moment.Opening, line(470, 100), delayMs = 400),
-            slot("subtitle", SUBTITLE, Said("فيلم قصير", "A short film"), Moment.Opening, line(660, 45, GOLD), delayMs = 900),
+            slot("subtitle", SUBTITLE, Said("فيلم قصير", "A short film"), Moment.Opening, line(660, 60, GOLD), delayMs = 900),
             slot("end", ENDING, Said("النهاية", "The end"), Moment.Closing, line(500, 80), delayMs = 900),
         ),
         topArgb = 0xFF2C5364,
@@ -471,7 +471,7 @@ private val occasions = listOf(
             3200, TransitionKind.MIX_DISSOLVE, 900, LoopMotion.KEN_BURNS_IN, 30, ColorFilter.CANDLE, 80,
             listOf(fx(VisualEffect.BOKEH_LIGHTS, 40)),
         ),
-        headlineStyle = big(360, 124, GOLD).copy(glowArgb = 0xFFF4A93B),
+        headlineStyle = big(360, 112, GOLD).copy(glowArgb = 0xFFF4A93B),
         wishStyle = line(500, 60),
         maxShots = 5,
         top = 0xFF1A1A40,
@@ -575,7 +575,7 @@ private val channel = listOf(
         texts = listOf(
             slot("thanks", TITLE, Said("شكراً للمشاهدة", "Thanks for watching"), Moment.Whole, big(330, 120), EdgeMotion.ZOOM_IN),
             slot("subscribe", Said("دعوة للاشتراك", "Call to subscribe"), Said("اشترك وفعّل الجرس", "Subscribe for more"), Moment.Whole, tag(580, RED, WHITE, 66), EdgeMotion.POP, LoopMotion.PULSE, delayMs = 600),
-            slot("next", ENDING, Said("انتظرونا في الحلقة القادمة", "See you next episode"), Moment.Closing, line(810, 52), delayMs = 1500),
+            slot("next", ENDING, Said("انتظرونا في الحلقة القادمة", "See you next episode"), Moment.Closing, line(810, 60), delayMs = 1500),
         ),
         topArgb = 0xFF373B44,
         bottomArgb = 0xFF4286F4,

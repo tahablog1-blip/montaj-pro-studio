@@ -13,7 +13,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -326,9 +326,9 @@ class TemplateFlowTest {
         }
     }
 
-    private fun lit(vararg points: Pair<Float, Float>) = lit("template-preview", points.toList())
+    private fun lit(vararg points: Pair<Float, Float>): Boolean = lit("template-preview", points.toList())
 
-    private fun editorSidesLit() = lit("preview", listOf(0.04f to 0.5f, 0.96f to 0.5f))
+    private fun editorSidesLit(): Boolean = lit("preview", listOf(0.04f to 0.5f, 0.96f to 0.5f))
 
     /** Lets drawing happen before the screen is photographed; frames are only drawn while synced. */
     private fun settle(milliseconds: Long) {
