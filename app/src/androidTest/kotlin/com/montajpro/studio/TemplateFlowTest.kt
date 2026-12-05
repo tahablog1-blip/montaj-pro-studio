@@ -57,6 +57,7 @@ import org.junit.runner.RunWith
 
 private const val RETYPED = "رحلة العمر"
 private const val DARK_SUM = 60
+private const val RETYPED_PICTURES = 12
 
 /**
  * Ready-made templates: every one lays out its words inside the frame with the real fonts, and one
@@ -226,8 +227,12 @@ class TemplateFlowTest {
         settle(2_500)
         app.screenshot("template-preview-2")
         compose.onNodeWithTag("template-text-title").performScrollTo().performTextReplacement(RETYPED)
-        settle(3_000)
-        app.screenshot("template-preview-retyped")
+        // The film loops: it is photographed through a whole turn, so that its first shot is
+        // seen again with the new words on it.
+        repeat(RETYPED_PICTURES) {
+            settle(1_500)
+            app.screenshot("template-preview-retyped-$it")
+        }
     }
 
     private fun tooFew() {
@@ -237,6 +242,9 @@ class TemplateFlowTest {
         val expected = compose.activity.getString(R.string.template_too_few, 2, 1)
         app.await("the message about too few") { app.exists("template-use") }
         compose.onNodeWithText(expected).assertExists()
+        // The player was given up to the picker; the sample film has to be built again.
+        app.await("the preview to come back", 60_000) { lit(0.5f to 0.5f, 0.1f to 0.5f) }
+        app.screenshot("template-preview-back")
     }
 
     private fun project() {
