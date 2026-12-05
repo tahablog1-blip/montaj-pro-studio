@@ -60,5 +60,6 @@ keyPassword=...
 | `tools/gen_strings.py` | مصدر نصوص الواجهة؛ عدّله ثم شغّله |
 | `tools/check_resources.py` | يتأكد أن كل نص مستعمل معرَّف |
 | `tools/test-core.sh` | اختبار `core` دون Android SDK |
+| `tools/check_generated.py` | بعد البناء: يتأكد أن Hilt ولّد كود كل صنف محقون |
 | `tools/make_test_media.sh` | يولد وسائط الاختبار (يحتاج ffmpeg) |
 | `tools/ci-acceptance.sh` | يشغل اختبارات المحاكي ويجمع الأدلة |

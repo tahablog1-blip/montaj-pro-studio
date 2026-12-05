@@ -53,6 +53,10 @@ jobs:
       - name: Build the app and its tests
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --continue --stacktrace 2>&1 | tee ci-out/build.log
 
+      # A processor can come up with nothing and the build still pass; stop here if it did.
+      - name: Check that the injected classes were generated
+        run: python3 tools/check_generated.py 2>&1 | tee ci-out/generated.log
+
       # Saved straight away: the tests below may fail, and the key must survive that.
       - name: Keep the debug signing key
         if: ${{ !cancelled() && steps.debug-key.outputs.cache-hit != 'true' }}

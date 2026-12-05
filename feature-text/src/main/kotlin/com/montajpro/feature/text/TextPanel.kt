@@ -326,7 +326,7 @@ private fun VerseFontPicker(
         }
         items(fonts, key = { it.id }) { font ->
             FontCard(font, basmala, false, font.id == style.font, Modifier.fillMaxWidth()) {
-                choose(style.copy(font = font.id))
+                choose(QuranFonts.restyle(style, font.id))
             }
         }
     }

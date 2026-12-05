@@ -40,7 +40,7 @@ import com.montajpro.core.quran.RECITERS
 import com.montajpro.core.quran.SURAHS
 import com.montajpro.core.quran.TOTAL_AYAT
 import com.montajpro.core.quran.audioNeeded
-import com.montajpro.core.quran.ayahMark
+import com.montajpro.core.quran.ayahTail
 import com.montajpro.core.quran.ayahNumber
 import com.montajpro.core.quran.quranLook
 import com.montajpro.feature.quran.TextVerseFitter
@@ -173,7 +173,7 @@ class QuranFlowTest {
             val wanted = if (ayah == 0) {
                 checkNotNull(QuranText.bundled.basmala(surah))
             } else {
-                QuranText.bundled.ayah(surah, ayah) + " " + ayahMark(ayah)
+                QuranText.bundled.ayah(surah, ayah) + ayahTail(ayah)
             }
             // The pages, put together again, have to be the ayah and nothing else.
             if (pages.joinToString(" ") { checkNotNull(it.text) } != wanted) problems += "$surah:$ayah is not whole"
@@ -297,7 +297,7 @@ class QuranFlowTest {
         assertEquals(voice.map { it.endUs }, words.map { it.endUs })
         assertEquals(QuranText.bundled.basmala(IKHLAS), words[0].text)
         for (ayah in 1..4) {
-            assertEquals(QuranText.bundled.ayah(IKHLAS, ayah) + " " + ayahMark(ayah), words[ayah].text)
+            assertEquals(QuranText.bundled.ayah(IKHLAS, ayah) + ayahTail(ayah), words[ayah].text)
         }
         val captions = made.tracks.filter { it.type == TrackType.TEXT }.flatMap { it.clips }.mapNotNull { it.text }
         assertTrue("No surah name in $captions", "سورة الإخلاص" in captions)

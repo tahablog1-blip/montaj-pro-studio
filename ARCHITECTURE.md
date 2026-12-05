@@ -13,7 +13,7 @@ Clean Architecture مع MVVM. الواجهة تعتمد على النطاق (`co
 | `core-rendering` | بناء تركيب Media3، رسم النص، محرك التصدير |
 | `core-audio` | مغلف مستوى الصوت والتلاشي، استخراج الموجات |
 | `core-data` | Room وDataStore |
-| `feature-home` / `-import` / `-editor` / `-timeline` / `-text` / `-audio` / `-export` / `-settings` / `-football` / `-templates` | الشاشات |
+| `feature-home` / `-import` / `-editor` / `-timeline` / `-text` / `-audio` / `-export` / `-settings` / `-football` / `-templates` / `-quran` | الشاشات |
 | `core-ai`، `feature-effects` | محجوزة لمراحل لاحقة (وثيقة فقط) |
 
 ## قرارات التصميم
@@ -33,7 +33,7 @@ Clean Architecture مع MVVM. الواجهة تعتمد على النطاق (`co
 | المعاينة تُحرَّر عند مغادرة المحرر | إفساح مفككات الفيديو للتصدير |
 | `values-ar` نسخة من `values` | حتى لا يرى من لغته الثانية الإنجليزية واجهة إنجليزية |
 | أيقونات الخط الزمني والتشغيل من اليسار لليمين دائماً | عُرف برامج المونتاج ومشغلات الوسائط |
-| `INTERNET` للمكتبة المجانية فقط، و`usesCleartextTraffic=false`، و`allowBackup=false` | لا اتصال قبل موافقة المستخدم، ولا رفع، ولا http |
+| `INTERNET` للمكتبة المجانية وتلاوات القرآن فقط، و`usesCleartextTraffic=false`، و`allowBackup=false` | لا اتصال قبل موافقة المستخدم، ولا رفع، ولا http |
 | الشبكة بـ `HttpURLConnection` ومحلّل JSON في `core`، دون مكتبات جديدة | طلبات قراءة قليلة؛ لا حاجة إلى اعتماديات |
 | تصغير الكود (R8) معطّل | إلى أن تمر النسخة المصغرة بالاختبارات |
 
@@ -72,6 +72,13 @@ Compose  →  ViewModel  →  TimelineEditor (خالص)  →  History
 - `feature-templates`: المعرض وشاشة القالب. صور البطاقات والرسوم التجريبية يرسمها `TemplateScenes` بالكود، والنصوص بـ `TextRenderer` المستعمل في التصدير.
 - `feature-editor`: ‏`ProjectPreview` يعرض مشروعاً متكرراً بمحرك المعاينة نفسه. يمرره `app` إلى شاشة القالب فلا تعتمد القوالب على وحدة المحرر.
 - ملء الإطار: `Clip.fillFrame` ← `VideoSegment.fillFrame` ← قص `Presentation` لكل مقطع بنسبة الإطار بعد تدويره، قبل تحجيم التركيب.
+
+## القرآن الكريم
+
+- `core/quran`: النص (`QuranText`، من ملف Tanzil غير معدَّل)، أسماء السور، القراء، الأشكال والخطوط، تقسيم الآية الطويلة (`VersePages`)، و`QuranVideoBuilder` الذي يبني المشروع بعمليات `TimelineEditor` نفسها (Kotlin خالص ومُختبر).
+- مقطع الآية نص عادي يحمل `Clip.verse`. `TimelineEditor.updateText` يرفض تغيير كلماته (`RejectReason.SCRIPTURE`)، ولوحة النص تعرضها للقراءة فقط وبخطوط المصحف.
+- `core-media/quran`: ‏`RecitationStore`، ملف لكل آية في `filesDir/recitations/<القارئ>/<رقمها>.mp3`، لا يأخذ اسمه إلا كاملاً. مدة الملف تُحسب إطاراً إطاراً حتى لا يتراكم فرق بين الصوت والكلمات.
+- `feature-quran`: شاشة القوالب، وشاشة التلاوات، و`RecitationDownloadWorker` (خدمة أمامية من نوع `dataSync`)، ورسم الخلفيات (`QuranArt`).
 
 ## رسوم كرة القدم
 

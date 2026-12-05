@@ -109,7 +109,7 @@ class QuranVideoBuilder(
     /** Puts the pages of one ayah on screen for as long as it is recited. */
     private fun write(project: Project, request: QuranRequest, line: Line, startUs: Long): Project {
         // The basmala has no number of its own.
-        val mark = if (request.ayahNumbers && line.ref.ayah > 0) " " + ayahMark(line.ref.ayah) else ""
+        val mark = if (request.ayahNumbers && line.ref.ayah > 0) ayahTail(line.ref.ayah) else ""
         val (pages, style) = pages(line.words, mark, request)
         var result = project
         var cursor = startUs
@@ -212,6 +212,9 @@ class QuranVideoBuilder(
 /** The sign that closes an ayah in the mushaf, holding its number. */
 fun ayahMark(ayah: Int): String = "۝" + ayah.toString().map { '٠' + (it - '0') }.joinToString("")
 
+/** What follows the last word of an ayah: its mark, which stays on the same line as that word. */
+fun ayahTail(ayah: Int): String = "\u00A0" + ayahMark(ayah)
+
 /** How the words of a Quran video look; the maker's preview uses the same. */
 object QuranStyles {
     /** The size of an ayah short enough to stand whole. */
@@ -225,6 +228,7 @@ object QuranStyles {
         bold = false,
         shadow = look.shadow,
         shadowBlurPermille = 160,
+        lineSpacingPercent = QuranFonts.byId(font).lineSpacingPercent,
         maxWidthPercent = VERSE_WIDTH_PERCENT,
         posYPermille = 500,
     )

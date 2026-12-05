@@ -35,6 +35,13 @@ Cairo (خط الواجهة)، وTajawal وAmiri وReem Kufi وLalezar (للنص 
 
 47 عائلة عربية أخرى من [google/fonts](https://github.com/google/fonts) عند الالتزام `968634d4d33dfa242e85beec3f738fbe5db237c4`، كلها برخصة OFL 1.1، منسوخة دون تعديل بواسطة `tools/import_fonts.py`. رخصة كل عائلة في `core-ui/src/main/assets/fontlicenses/`، وحقوقها مجمَّعة مع نص الرخصة في `licenses/OFL-more-fonts.txt`. أسماؤها في `core-ui/src/main/kotlin/com/montajpro/ui/BundledFonts.kt`.
 
+## القرآن الكريم
+
+- **النص:** [Tanzil Uthmani 1.1](https://tanzil.net)، حقوق مشروع Tanzil 2007-2024، برخصة Creative Commons Attribution 3.0. منسوخ دون أي تغيير في `core/src/main/resources/quran/quran-uthmani.xml` مع إشعار الحقوق كاملاً. شرطه: ذكر المصدر ورابطه، وعدم تغيير النص. يظهر ذلك في شاشة قوالب القرآن وفي «التراخيص».
+- **الخطوط:** Amiri Quran وAmiri وScheherazade New وNoto Naskh Arabic وLateef وHarmattan، برخصة OFL 1.1.
+- **التلاوات (لا تُوزَّع مع التطبيق):** تُنزَّل بطلب المستخدم من خادم Islamic Network ‏(`cdn.islamic.network`، انظر [alquran.cloud/cdn](https://alquran.cloud/cdn)). حقوق كل تلاوة لقارئها أو ناشرها، ولا يمنح التطبيق ترخيصاً تجارياً لها. على الناشر مراجعة [شروط الخدمة](https://alquran.cloud/terms-and-conditions) قبل النشر في المتجر.
+- **خلفيات القوالب:** مرسومة بكود المشروع.
+
 ## المؤثرات والانتقالات والفلاتر
 
 برامج الرسم (GLSL) وإعدادات الألوان مكتوبة لهذا المشروع، وليست منسوخة من مكتبات خارجية.
