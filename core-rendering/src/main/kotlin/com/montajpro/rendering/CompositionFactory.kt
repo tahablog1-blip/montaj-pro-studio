@@ -19,6 +19,7 @@ import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
+import com.montajpro.audio.ExactLengthProcessor
 import com.montajpro.audio.VolumeEnvelopeProcessor
 import com.montajpro.core.export.FrameSize
 import com.montajpro.core.model.MediaKind
@@ -155,13 +156,16 @@ class CompositionFactory(
             .setUri(Uri.parse(segment.media.uri))
             .setClippingConfiguration(clipping(segment.inUs, segment.outUs))
             .build()
+        val length = segment.outUs - segment.inUs
         val processors: List<AudioProcessor> = listOfNotNull(
             VolumeEnvelopeProcessor.createIfNeeded(
-                segment.outUs - segment.inUs,
+                length,
                 segment.volumePercent,
                 segment.fadeInUs,
                 segment.fadeOutUs,
             ),
+            // Last, so that the sound of one clip never moves the ones after it.
+            ExactLengthProcessor(length),
         )
         return EditedMediaItem.Builder(mediaItem)
             .setDurationUs(segment.media.durationUs)

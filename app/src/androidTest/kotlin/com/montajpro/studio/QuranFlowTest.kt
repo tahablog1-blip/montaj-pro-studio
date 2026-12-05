@@ -79,6 +79,9 @@ private const val WINDOW_MS = 10
 /** How far the sound of an ayah may sit from where its words are shown. */
 private const val SYNC_MS = 150
 
+/** How much that distance may differ from one ayah to another: it must not add up. */
+private const val DRIFT_MS = 40
+
 /**
  * The Quran templates: every ayah is written whole with the real fonts, a surah is taken from the
  * home screen to an exported film whose voice and words are on time, and recitations are fetched
@@ -363,7 +366,7 @@ class QuranFlowTest {
 
         // Each recitation file is looked for in the film's sound around the moment its words appear.
         val heard = video.sound().loudness(WINDOW_MS)
-        voice(project).forEachIndexed { index, clip ->
+        val shifts = voice(project).mapIndexed { index, clip ->
             val file = Uri.parse(checkNotNull(clip.media).uri)
             val recited = ExportedVideo(context, file).sound().loudness(WINDOW_MS)
             val at = (clip.startUs / 1000 / WINDOW_MS).toInt()
@@ -371,7 +374,12 @@ class QuranFlowTest {
             Log.i("Acceptance", "Quran sync: part $index is ${shift * WINDOW_MS} ms from its words, likeness $likeness")
             assertTrue("Part $index of the recitation is not heard ($likeness)", likeness > 0.8)
             assertTrue("Part $index is ${shift * WINDOW_MS} ms from its words", abs(shift * WINDOW_MS) <= SYNC_MS)
+            shift * WINDOW_MS
         }
+        // The parts follow one another, so an error in the length of each would add up: over a
+        // hundred ayat even a few milliseconds apiece would be heard.
+        val drift = shifts.maxOf { it } - shifts.minOf { it }
+        assertTrue("The recitation drifts from its words: $shifts ms", drift <= DRIFT_MS)
     }
 
     /**
