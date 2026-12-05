@@ -25,24 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: gradle
-
-      # Builds the way the real run does, then looks at what became of the new module.
-      - name: Look at what the processors make of the Quran module
+      - name: Look at the recitation files
         run: |
           mkdir -p ci-out
-          ./gradlew :app:assembleDebug --info > full.log 2>&1 || true
-          find feature-quran/build/generated/ksp feature-export/build/generated/ksp -type f 2>/dev/null > ci-out/generated-after-full.txt || true
-          for task in feature-quran:kspDebugKotlin feature-quran:compileDebugJavaWithJavac feature-export:compileDebugJavaWithJavac; do
-            echo "===== $task"
-            awk -v t=":$task" '$0 ~ ("^> Task " t) {p=1; n=0} p && /^> Task / && $0 !~ ("^> Task " t) {p=0} p && n<80 {print substr($0,1,600); n++}' full.log
-          done > ci-out/tasks.log
-          grep -n "feature-quran" full.log | grep -v "Resolve mutations" | cut -c1-600 | head -200 > ci-out/quran-lines.log || true
-          grep -n "BUILD \|^e: \|\[ksp\]" full.log | grep -v "has not opted" | cut -c1-600 | head -80 > ci-out/errors.log || true
+          which ffmpeg || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg; }
+          python3 tools/inspect_mp3.py 2>&1 | tee ci-out/mp3.log
           printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > ci-out/STATUS.txt
 
       - name: Publish results to the ci-results branch
