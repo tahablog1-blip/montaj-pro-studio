@@ -70,6 +70,7 @@ private val LIBRARIES = listOf(
     "Dagger Hilt" to "Apache-2.0",
     "Kotlin & kotlinx.coroutines" to "Apache-2.0",
     "Cairo, Tajawal, Amiri, Reem Kufi, Lalezar and the other caption fonts" to "OFL-1.1",
+    "Quran text: Tanzil Project, tanzil.net (Uthmani 1.1, unchanged)" to "CC-BY-3.0",
 )
 
 @Composable

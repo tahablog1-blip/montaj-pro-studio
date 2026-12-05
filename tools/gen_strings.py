@@ -248,24 +248,30 @@ STRINGS = {
     "privacy_policy_text": (
         "المونتاج والتصدير يتمّان بالكامل على جهازك.\n\n"
         "• لا يرفع التطبيق أي فيديو أو صورة أو صوت أو مشروع.\n"
-        "• يُستخدم الإنترنت في «المكتبة المجانية» فقط، وبعد موافقتك. عند البحث أو المعاينة أو التنزيل "
+        "• يُستخدم الإنترنت في أمرين فقط. الأول «المكتبة المجانية» بعد موافقتك: عند البحث أو المعاينة أو التنزيل "
         "تصل كلمات البحث وعنوان اتصالك بالشبكة إلى Openverse أو NASA وإلى الموقع الذي يستضيف الملف.\n"
+        "• والثاني تنزيل تلاوات القرآن حين تطلبه: يصل إلى خادم cdn.islamic.network عنوان اتصالك بالشبكة "
+        "واسم التطبيق وإصداره والقارئ والآيات المطلوبة. نص القرآن داخل التطبيق.\n"
         "• لا توجد حسابات ولا إعلانات ولا أدوات تتبّع أو تحليلات.\n"
         "• يقرأ فقط الملفات التي تسمح له بها، لعرضها وتحريرها. ولا يعدّل ملفاتك الأصلية.\n"
         "• تُخزَّن مشاريعك داخل مساحة التطبيق على جهازك، وتُحذف عند إزالة التطبيق.\n"
         "• يُحفظ الفيديو المصدَّر في معرضك، ولا يُشارك إلا إذا اخترت أنت المشاركة.\n\n"
-        "الأذونات: قراءة الوسائط لعرض ملفاتك، والإشعارات لإظهار تقدم التصدير، "
-        "والخدمة الأمامية لإكمال التصدير، والكتابة على التخزين في أندرويد 9 وأقدم لحفظ الفيديو.",
+        "الأذونات: قراءة الوسائط لعرض ملفاتك، والإشعارات لإظهار تقدم التصدير والتنزيل، "
+        "والخدمة الأمامية لإكمالهما، والكتابة على التخزين في أندرويد 9 وأقدم لحفظ الفيديو.",
         "Editing and export happen entirely on your device.\n\n"
         "• The app never uploads your video, photos, audio or projects.\n"
-        "• The internet is used only by the free library, after you agree. When you search, preview or "
-        "download, your search words and network address reach Openverse or NASA and the site hosting the file.\n"
+        "• The internet is used for two things only. First, the free library, after you agree: when you search, "
+        "preview or download, your search words and network address reach Openverse or NASA and the site "
+        "hosting the file.\n"
+        "• Second, downloading Quran recitations when you ask: the server cdn.islamic.network receives your "
+        "network address, the app’s name and version, and the reciter and ayat wanted. The Quran text is "
+        "inside the app.\n"
         "• There are no accounts, ads, trackers or analytics.\n"
         "• It only reads files you allow, to show and edit them. Your originals are never modified.\n"
         "• Projects are stored in the app’s own space and removed when you uninstall it.\n"
         "• Exported videos go to your gallery and are shared only if you choose to share.\n\n"
-        "Permissions: media access to list your files, notifications to show export progress, "
-        "a foreground service to finish exports, and storage writing on Android 9 and older to save videos.",
+        "Permissions: media access to list your files, notifications to show export and download progress, "
+        "a foreground service to finish them, and storage writing on Android 9 and older to save videos.",
     ),
 
     "tool_effects": ("المؤثرات", "Effects"),
