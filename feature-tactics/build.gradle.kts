@@ -25,6 +25,7 @@ dependencies {
     implementation(libs.media3.common)
     implementation(libs.media3.transformer)
     implementation(project(":core"))
+    implementation(project(":core-ai"))
     implementation(project(":core-ui"))
     implementation(project(":core-media"))
     implementation(project(":core-rendering"))

@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -75,6 +76,7 @@ internal fun ToolPanel(
     elementCount: Int,
     tall: Boolean,
     onTool: (TacticTool, String) -> Unit,
+    onFollow: () -> Unit,
     onList: () -> Unit,
 ) {
     var group by rememberSaveable { mutableStateOf(TacticGroup.PLAYERS) }
@@ -101,6 +103,7 @@ internal fun ToolPanel(
         val tools = TacticTool.entries.filter { it.group == group }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             val cards: @Composable () -> Unit = {
+                if (group == TacticGroup.PLAYERS) FollowCard(onFollow)
                 tools.forEach { tool -> ToolCard(renderer, tool, labelText, onClick = { onTool(tool, labelText) }) }
             }
             if (tall) {
@@ -122,6 +125,33 @@ internal fun ToolPanel(
                 modifier = Modifier.padding(horizontal = MpDimens.SpaceM),
             )
         }
+    }
+}
+
+/** Starts following a player: the ring that results goes where he goes. */
+@Composable
+private fun FollowCard(onClick: () -> Unit) {
+    Column(
+        Modifier
+            .width(CardWidth)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MpColors.SurfaceHigh)
+            .border(1.5.dp, MpColors.VioletLight, MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("tactics-follow-new"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth().height(PictureHeight), contentAlignment = Alignment.Center) {
+            Icon(MpIcons.Tactics, contentDescription = null, tint = MpColors.VioletLight, modifier = Modifier.size(30.dp))
+        }
+        Text(
+            stringResource(R.string.tactics_follow_new),
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = MpDimens.SpaceXs, vertical = MpDimens.SpaceXs),
+        )
     }
 }
 

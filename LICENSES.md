@@ -18,6 +18,13 @@
 | AndroidX Hilt | 1.4.0 | Apache 2.0 |
 | Dagger Hilt | 2.60.1 | Apache 2.0 |
 | AndroidX Media3 (common, exoplayer, effect, transformer, ui-compose) | 1.11.1 | Apache 2.0 |
+| ONNX Runtime (Android) | 1.32.0 | MIT |
+
+## نموذج كشف اللاعبين
+
+`core-ai/src/main/assets/models/yolox_tiny.onnx`: نموذج [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) ‏(Megvii) بحجم Tiny، من الإصدار `0.1.1rc0` دون تعديل، برخصة Apache 2.0. درّبه أصحابه على مجموعة صور COCO. حجمه 20,219,662 بايت وبصمته:
+`sha256: 427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7`
+يعمل على الجهاز، ولا يُقرأ منه إلا صنف «شخص». طريقة التتبع (على نهج ByteTrack) مكتوبة لهذا المشروع.
 
 ## أدوات البناء والاختبار (لا تُوزَّع مع التطبيق)
 
@@ -50,7 +57,7 @@ Cairo (خط الواجهة)، وTajawal وAmiri وReem Kufi وLalezar (للنص 
 
 - الأيقونات: مرسومة خصيصاً للمشروع.
 - الشعار: قدّمه صاحب المشروع.
-- وسائط الاختبار: مولَّدة بالكود (ألوان ونغمات)، ولا تُوزَّع مع التطبيق.
+- وسائط الاختبار: مولَّدة بالكود (ألوان ونغمات)، ولا تُوزَّع مع التطبيق. إلا `montaj_walk.mp4` (أربع ثوانٍ لأشخاص يمشون) فهو مقتطع من `samples/data/vtest.avi` في مستودع [OpenCV](https://github.com/opencv/opencv) ‏(Apache 2.0)، لاختبار التتبع فقط.
 - لا موسيقى ولا قوالب ولا ملفات LUT مرفقة.
 
 ## محتوى المكتبة المجانية (لا يُوزَّع مع التطبيق)

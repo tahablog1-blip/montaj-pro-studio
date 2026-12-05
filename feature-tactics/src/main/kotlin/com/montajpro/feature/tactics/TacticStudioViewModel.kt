@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.montajpro.ai.PlayerTrackingEngine
 import com.montajpro.core.codec.ProjectFormatException
 import com.montajpro.core.domain.ProjectRepository
 import com.montajpro.core.domain.SettingsRepository
@@ -36,6 +37,11 @@ import com.montajpro.core.tactics.between
 import com.montajpro.core.tactics.placement
 import com.montajpro.core.tactics.through
 import com.montajpro.core.time.TimeFormat
+import com.montajpro.core.tracking.FollowOutcome
+import com.montajpro.core.tracking.FollowTarget
+import com.montajpro.core.tracking.Place
+import com.montajpro.core.tracking.TrackBinding
+import com.montajpro.core.tracking.TrackEnd
 import com.montajpro.feature.editor.PreviewController
 import com.montajpro.feature.editor.ProjectSaver
 import com.montajpro.rendering.CompositionFactory
@@ -67,9 +73,30 @@ private const val PREVIEW_DEBOUNCE_MS = 120L
 private const val FRAME_RATE = 30
 private const val FRAME_US = 1_000_000L / FRAME_RATE
 
+/** Fewer looks than this are no run worth keeping: he was lost as soon as he was found. */
+private const val FEWEST_POINTS = 4
+
 enum class StudioTab { SHAPE, MOTION, TIME }
 
 enum class StudioMessage { LOCKED, SAVE_FAILED }
+
+/** Following a player, from choosing him to the end of the run. */
+sealed interface Following {
+    /** Waiting for a touch on the player. Without an [elementId] a new ring is made for him. */
+    data class Picking(val elementId: String?) : Following
+
+    data class Working(val progress: Float = 0f, val stopping: Boolean = false) : Following
+}
+
+enum class FollowProblem { NO_VIDEO, NOBODY, UNREADABLE, LOST_AT_ONCE, FAILED }
+
+/** What the last attempt at following came to, shown until put away. */
+sealed interface FollowNote {
+    data class Problem(val problem: FollowProblem) : FollowNote
+
+    /** Times are the film's. [doubts] are stretches to look at before trusting them. */
+    data class Done(val end: TrackEnd, val fromUs: Long, val untilUs: Long, val doubts: List<LongRange>) : FollowNote
+}
 
 /** One element and the layer it is on, as the list of elements shows it. */
 data class StudioElement(val clip: Clip, val track: Track) {
@@ -97,6 +124,8 @@ data class StudioUiState(
     val canRedo: Boolean = false,
     val unsaved: Boolean = false,
     val message: StudioMessage? = null,
+    val following: Following? = null,
+    val followNote: FollowNote? = null,
 ) {
     val selected: StudioElement? get() = elements.firstOrNull { it.clip.id == selectedId }
 }
@@ -113,6 +142,9 @@ private sealed interface Touch {
     data class Handle(val id: String, val handle: TacticHandle, val base: TacticSpec, val atUs: Long,
         override val x: Float, override val y: Float) : Touch
 
+    /** Pointing at a player to follow. */
+    data class Pick(override val x: Float, override val y: Float) : Touch
+
     /** [tapId] is what a touch without movement selects. */
     data class Move(val id: String?, val base: TacticSpec?, val atUs: Long, val tapId: String?,
         override val x: Float, override val y: Float) : Touch
@@ -125,6 +157,7 @@ class TacticStudioViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val editor: TimelineEditor,
     private val saver: ProjectSaver,
+    private val tracking: PlayerTrackingEngine,
     val renderer: GraphicRenderer,
     compositions: CompositionFactory,
     @ApplicationContext context: Context,
@@ -145,6 +178,13 @@ class TacticStudioViewModel @Inject constructor(
     private var previewJob: Job? = null
     private var visible = true
     private var touch: Touch? = null
+    private var followJob: Job? = null
+
+    /** Read by the thread that follows. */
+    @Volatile
+    private var stopRequested = false
+
+    private val working: Boolean get() = state.value.following is Following.Working
 
     /** The words a new element starts with, given by the screen in the language it shows. */
     private var newText = ""
@@ -294,12 +334,14 @@ class TacticStudioViewModel @Inject constructor(
     }
 
     fun undo() {
+        if (working) return
         preview.pause()
         history = history?.undo()
         publish()
     }
 
     fun redo() {
+        if (working) return
         preview.pause()
         history = history?.redo()
         publish()
@@ -312,10 +354,12 @@ class TacticStudioViewModel @Inject constructor(
     // region playback
 
     fun togglePlay() {
+        if (working) return
         if (preview.isPlaying.value) {
             preview.pause()
         } else {
             disarm()
+            cancelFollowing()
             preview.play()
         }
     }
@@ -336,7 +380,8 @@ class TacticStudioViewModel @Inject constructor(
         newText = text
         mutableState.update {
             val armed = tool.takeUnless { chosen -> chosen == it.armed }
-            it.copy(armed = armed, points = emptyList(), stroke = null, selectedId = null, listOpen = false)
+            it.copy(armed = armed, points = emptyList(), stroke = null, selectedId = null, listOpen = false,
+                following = null, followNote = null)
         }
     }
 
@@ -372,14 +417,19 @@ class TacticStudioViewModel @Inject constructor(
 
     /** Selects an element and, if it is not on screen now, goes to where it is. */
     fun select(id: String?) {
+        if (working) return
         mutableState.update {
-            it.copy(selectedId = id, armed = null, points = emptyList(), stroke = null, listOpen = false)
+            it.copy(selectedId = id, armed = null, points = emptyList(), stroke = null, listOpen = false,
+                following = null)
         }
         val clip = id?.let { project?.findClip(it)?.second } ?: return
         if (localUs(clip) == null) seekTo(clip.startUs)
     }
 
-    fun openList(open: Boolean) = mutableState.update { it.copy(listOpen = open, armed = null, points = emptyList()) }
+    fun openList(open: Boolean) {
+        if (working) return
+        mutableState.update { it.copy(listOpen = open, armed = null, points = emptyList(), following = null) }
+    }
 
     fun setTab(tab: StudioTab) = mutableState.update { it.copy(tab = tab) }
 
@@ -396,8 +446,16 @@ class TacticStudioViewModel @Inject constructor(
      * finger reaches in the same terms, and [slop] the same in design units.
      */
     fun touchStart(x: Float, y: Float, reachX: Float, reachY: Float, slop: Float) {
+        if (working) {
+            touch = null
+            return
+        }
         preview.pause()
         val current = state.value
+        if (current.following is Following.Picking) {
+            touch = Touch.Pick(x, y)
+            return
+        }
         val armed = current.armed
         if (armed != null) {
             touch = if (armed.placement == Placement.DRAG) Touch.Draw(armed, x, y) else Touch.Place(x, y)
@@ -448,7 +506,7 @@ class TacticStudioViewModel @Inject constructor(
                 }
             }
 
-            is Touch.Place, null -> Unit
+            is Touch.Place, is Touch.Pick, null -> Unit
         }
     }
 
@@ -459,6 +517,9 @@ class TacticStudioViewModel @Inject constructor(
         val current = state.value
         val frame = current.frame
         when (now) {
+            // A finger that slid a little still means the player it came down on.
+            is Touch.Pick -> follow(now.x, now.y)
+
             is Touch.Draw -> {
                 val spec = current.stroke
                     ?: now.tool.create(now.x, now.y, frame.width, frame.height).worded()
@@ -493,6 +554,131 @@ class TacticStudioViewModel @Inject constructor(
 
     private fun TacticSpec.worded(): TacticSpec =
         if (kind == com.montajpro.core.tactics.TacticKind.LABEL && text.isBlank()) copy(text = newText) else this
+
+    // endregion
+
+    // region following a player
+
+    /** Asks for a touch on a player: the element [elementId] goes with him, or else a new ring. */
+    fun startFollowing(elementId: String?) {
+        if (working) return
+        preview.pause()
+        val current = project ?: return
+        val element = state.value.elements.firstOrNull { it.clip.id == elementId }
+        if (element?.track?.locked == true) {
+            mutableState.update { it.copy(message = StudioMessage.LOCKED) }
+            return
+        }
+        if (followTarget(current) == null) {
+            mutableState.update { it.copy(followNote = FollowNote.Problem(FollowProblem.NO_VIDEO)) }
+            return
+        }
+        mutableState.update {
+            it.copy(following = Following.Picking(element?.clip?.id), followNote = null, armed = null,
+                points = emptyList(), stroke = null, listOpen = false)
+        }
+    }
+
+    /** Ends the run where it is, keeping what has been followed. */
+    fun stopFollowing() {
+        stopRequested = true
+        mutableState.update { state ->
+            val now = state.following as? Following.Working ?: return@update state
+            state.copy(following = now.copy(stopping = true))
+        }
+    }
+
+    /** Leaves following, throwing away a run that is under way. */
+    fun cancelFollowing() {
+        followJob?.cancel()
+        followJob = null
+        mutableState.update { it.copy(following = null) }
+    }
+
+    fun dismissFollowNote() = mutableState.update { it.copy(followNote = null) }
+
+    private fun followTarget(current: Project): FollowTarget? {
+        val plan = RenderPlanner.plan(current) ?: return null
+        return FollowTarget.at(plan, ExportMath.frameSize(current, previewShortSide), preview.positionUs.value)
+    }
+
+    private fun follow(x: Float, y: Float) {
+        val picking = state.value.following as? Following.Picking ?: return
+        val current = project ?: return
+        val target = followTarget(current)
+        if (target == null) {
+            mutableState.update { it.copy(following = null, followNote = FollowNote.Problem(FollowProblem.NO_VIDEO)) }
+            return
+        }
+        preview.pause()
+        stopRequested = false
+        mutableState.update { it.copy(following = Following.Working(), followNote = null) }
+        followJob = viewModelScope.launch {
+            val outcome = try {
+                tracking.follow(target, Place(x, y), { stopRequested }, ::followed)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not follow the player", e)
+                null
+            } catch (e: LinkageError) {
+                // The model's engine has no code for this kind of processor.
+                Log.e(TAG, "Could not load the detector", e)
+                null
+            }
+            when (outcome) {
+                null -> notFollowed(FollowProblem.FAILED, null)
+                FollowOutcome.Unreadable -> notFollowed(FollowProblem.UNREADABLE, null)
+                FollowOutcome.NobodyThere -> notFollowed(FollowProblem.NOBODY, picking)
+                is FollowOutcome.Followed -> if (outcome.points.size < FEWEST_POINTS && !stopRequested) {
+                    notFollowed(FollowProblem.LOST_AT_ONCE, picking)
+                } else {
+                    hang(picking.elementId, outcome, x, y)
+                }
+            }
+        }
+    }
+
+    private fun followed(progress: Float) = mutableState.update { state ->
+        val now = state.following as? Following.Working ?: return@update state
+        state.copy(following = now.copy(progress = progress))
+    }
+
+    /** [again] keeps waiting for a better touch. */
+    private fun notFollowed(problem: FollowProblem, again: Following.Picking?) =
+        mutableState.update { it.copy(following = again, followNote = FollowNote.Problem(problem)) }
+
+    /** Puts what was followed into the project, as one step that one undo takes back. */
+    private fun hang(elementId: String?, run: FollowOutcome.Followed, x: Float, y: Float) {
+        val current = project ?: return
+        val frame = state.value.frame
+        var base = current
+        var id = elementId
+        var size: Int? = null
+        if (id == null) {
+            val ring = TacticTool.PLAYER_RING.create(x, y, frame.width, frame.height)
+            val added = editor.addTactic(base, ring, run.points.first().filmUs, NEW_ELEMENT_US)
+            if (added !is EditResult.Success) return notFollowed(FollowProblem.FAILED, null)
+            base = added.project
+            id = added.selectedClipId ?: return notFollowed(FollowProblem.FAILED, null)
+            size = TrackBinding.ringSize(run.points, frame.width, frame.height)
+        }
+        val result = editor.followPlayer(base, id, run.points, run.stepUs, size)
+        if (result !is EditResult.Success || !commit(result)) {
+            return notFollowed(FollowProblem.FAILED, null)
+        }
+        val first = run.points.first().filmUs
+        mutableState.update {
+            it.copy(
+                following = null,
+                followNote = FollowNote.Done(run.end, first, run.points.last().filmUs, run.doubts),
+                selectedId = result.selectedClipId,
+                tab = StudioTab.SHAPE,
+            )
+        }
+        // Back to where he was pointed at, ready to be played and checked.
+        seekTo(first)
+    }
 
     // endregion
 

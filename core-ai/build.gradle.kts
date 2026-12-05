@@ -1,13 +1,18 @@
-// Phase 3 (on-device AI). Intentionally has no code yet; see README.md in this folder.
+// On-device AI: finding players in video frames. Nothing leaves the phone.
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+android {
+    namespace = "com.montajpro.ai"
 }
 
-kotlin {
-    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+dependencies {
+    implementation(project(":core"))
+    implementation(libs.coroutines.android)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.onnxruntime.android)
 }

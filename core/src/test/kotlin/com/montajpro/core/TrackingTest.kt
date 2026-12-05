@@ -10,6 +10,7 @@ import com.montajpro.core.tracking.FilmPoint
 import com.montajpro.core.render.RenderPlanner
 import com.montajpro.core.model.Project
 import com.montajpro.core.export.FrameSize
+import com.montajpro.core.engine.EditResult
 import com.montajpro.core.engine.TimelineEditor
 import com.montajpro.core.tactics.GeometryKey
 import com.montajpro.core.tactics.TacticGeometry
@@ -457,16 +458,50 @@ class TrackingTest {
         assertEquals(0.5f, TacticGeometry.pointsAt(clip.tactic!!, 0)[0], 0.002f)
         assertEquals(0.3f, TacticGeometry.pointsAt(clip.tactic!!, 1_000_000 + 10 * STEP_US)[0], 0.003f)
 
-        // Pointed at him after the element had ended: it begins there instead.
-        project = e.followPlayer(project, id, points(6_000_000, 10), STEP_US).ok()
+        // Pointed at him again from the middle: the same element, ending where the new run ends.
+        project = e.followPlayer(project, id, points(2_000_000, 5), STEP_US).ok()
         clip = project.findClip(id)!!.second
-        assertEquals(6_000_000L, clip.startUs)
-        assertEquals(10 * STEP_US, clip.durationUs)
-        assertEquals(0.25f, TacticGeometry.pointsAt(clip.tactic!!, 5 * STEP_US)[0], 0.003f)
+        assertEquals(0L, clip.startUs)
+        assertEquals(2_000_000 + 5 * STEP_US, clip.endUs)
+        assertEquals(0.3f, TacticGeometry.pointsAt(clip.tactic!!, 1_000_000 + 10 * STEP_US)[0], 0.003f)
 
-        // It cannot run past the film.
+        // Pointed at him long after it had ended: it stays, and a copy of it goes with him.
+        val before = project.findClip(id)!!.second
+        val result = e.followPlayer(project, id, points(6_000_000, 10), STEP_US) as EditResult.Success
+        assertEquals(before, result.project.findClip(id)!!.second)
+        val copy = result.project.findClip(result.selectedClipId!!)!!.second
+        assertTrue(copy.id != id)
+        assertEquals(90, copy.tactic!!.sizePermille)
+        assertEquals(6_000_000L, copy.startUs)
+        assertEquals(10 * STEP_US, copy.durationUs)
+        assertEquals(0.25f, TacticGeometry.pointsAt(copy.tactic!!, 5 * STEP_US)[0], 0.003f)
+    }
+
+    @Test
+    fun aStillElementMovesToWhereHeIsFollowedAndStaysInTheFilm() {
+        val e = editor()
+        var project = e.addTactic(matchProject(e), TacticSpec(TacticKind.CIRCLE, listOf(0.5f, 0.5f)), 0, 2_000_000).ok()
+        val id = project.tracks.last().clips.single().id
         project = e.followPlayer(project, id, points(9_800_000, 10), STEP_US).ok()
-        assertEquals(project.durationUs, project.findClip(id)!!.second.endUs)
+        val clip = project.findClip(id)!!.second
+        assertEquals(9_800_000L, clip.startUs)
+        assertEquals(project.durationUs, clip.endUs)
+    }
+
+    @Test
+    fun followingASecondManDoesNotStretchALine() {
+        val e = editor()
+        val line = TacticSpec(TacticKind.LINE, listOf(0.2f, 0.6f, 0.8f, 0.7f))
+        var project = e.addTactic(matchProject(e), line, 0, 4_000_000).ok()
+        val id = project.tracks.last().clips.single().id
+        project = e.followPlayer(project, id, points(0, 20), STEP_US).ok()
+        assertEquals(20 * STEP_US, project.findClip(id)!!.second.endUs)
+        val other = (0 until 40).map { FilmPoint(it * STEP_US, Place(0.8f, 0.5f), Place(0.8f, 0.75f)) }
+        project = e.followPlayer(project, id, other, STEP_US).ok()
+        val clip = project.findClip(id)!!.second
+        assertEquals(20 * STEP_US, clip.endUs)
+        val at = TacticGeometry.pointsAt(clip.tactic!!, 10 * STEP_US)
+        listOf(0.3f, 0.6f, 0.8f, 0.75f).forEachIndexed { i, expected -> assertEquals(expected, at[i], 0.003f) }
     }
 
     @Test

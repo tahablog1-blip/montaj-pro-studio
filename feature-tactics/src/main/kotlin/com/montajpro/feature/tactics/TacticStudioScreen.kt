@@ -92,6 +92,7 @@ fun TacticStudioScreen(
     }
     BackHandler {
         when {
+            state.following != null -> viewModel.cancelFollowing()
             state.listOpen -> viewModel.openList(false)
             state.armed != null -> viewModel.disarm()
             state.selectedId != null -> viewModel.select(null)
@@ -115,7 +116,7 @@ fun TacticStudioScreen(
                 val sideWidth = (maxWidth * 0.42f).coerceAtMost(360.dp)
                 BoxWithConstraints(Modifier.imePadding()) {
                     val panelHeight = when {
-                        state.armed != null || (state.selected == null && !state.listOpen) -> ToolsHeight
+                        state.following != null || state.armed != null || (state.selected == null && !state.listOpen) -> ToolsHeight
                         // With the keyboard up there is little left, and the box being typed in needs it.
                         maxHeight < 560.dp -> maxHeight * 0.62f
                         else -> (maxHeight * 0.46f).coerceAtMost(420.dp)
@@ -171,7 +172,10 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
     Box(modifier) {
         val armed = state.armed
         val selected = state.selected
+        val following = state.following
         when {
+            following != null -> FollowPanel(viewModel, following)
+
             armed != null -> PlacingPanel(
                 tool = armed,
                 pointCount = state.points.size / 2,
@@ -187,6 +191,7 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
                 elementCount = state.elements.size,
                 tall = wide,
                 onTool = viewModel::arm,
+                onFollow = { viewModel.startFollowing(null) },
                 onList = { viewModel.openList(true) },
             )
         }
@@ -236,6 +241,7 @@ private fun TopBar(
             onClick = onExport,
             icon = MpIcons.Export,
             modifier = Modifier.testTag("tactics-export"),
+            enabled = state.following !is Following.Working,
         )
     }
 }
@@ -260,6 +266,14 @@ private fun Messages(viewModel: TacticStudioViewModel, state: StudioUiState) {
             onDismiss = viewModel::dismissMessage,
             isError = true,
             modifier = Modifier.padding(horizontal = MpDimens.SpaceS),
+        )
+    }
+    state.followNote?.let { note ->
+        MpBanner(
+            message = followNoteText(note),
+            onDismiss = viewModel::dismissFollowNote,
+            isError = note is FollowNote.Problem,
+            modifier = Modifier.padding(horizontal = MpDimens.SpaceS).testTag("tactics-follow-note"),
         )
     }
     previewError?.let { error ->

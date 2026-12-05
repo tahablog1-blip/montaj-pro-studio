@@ -69,7 +69,9 @@ jobs:
       - name: Keep the APK and check its network rules
         if: ${{ !cancelled() }}
         run: |
-          apk=app/build/outputs/apk/debug/app-debug.apk
+          # The one for recent phones is published; the emulator is tested with the x86_64 one.
+          apk=app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+          ls -l app/build/outputs/apk/debug/*.apk | tee ci-out/apk-sizes.txt || true
           if [ ! -f "$apk" ]; then
             echo "No APK was built"
             exit 0
@@ -87,6 +89,12 @@ jobs:
           # The certificate fingerprint, to check that two builds can update one another.
           apksigner="$(dirname "$aapt2")/apksigner"
           "$apksigner" verify --print-certs "$apk" | grep -i 'SHA-256' | tee ci-out/signing.txt || true
+          # Newer phones use 16 KB memory pages; native libraries have to be laid out for them.
+          mkdir -p /tmp/apk-libs
+          unzip -o -q "$apk" 'lib/*' -d /tmp/apk-libs || true
+          for so in /tmp/apk-libs/lib/arm64-v8a/*.so; do
+            [ -f "$so" ] && echo "$(basename "$so") $(stat -c %s "$so") align=$(readelf -lW "$so" | awk '/LOAD/{print $NF}' | sort -u | tr '\n' ' ')"
+          done | tee ci-out/native-libs.txt
           ./gradlew --stop
 
       # The emulator wants 7.2 GB free whatever disk-size says, and the runner

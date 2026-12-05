@@ -35,6 +35,8 @@ import com.montajpro.core.quran.QuranFonts
 import com.montajpro.core.tactics.TacticEditing
 import com.montajpro.core.tactics.TacticEnter
 import com.montajpro.core.tactics.TacticExit
+import com.montajpro.core.tactics.TacticGeometry
+import com.montajpro.core.tactics.TacticKind
 import com.montajpro.core.tactics.TacticSpec
 import com.montajpro.core.tactics.accepts
 import com.montajpro.core.tactics.sanitised
@@ -191,8 +193,12 @@ class TimelineEditor(private val newId: () -> String) {
     }
 
     /**
-     * Hangs the element [clipId] on a followed player. It still begins where it did if the first
-     * point falls inside it, and otherwise at that point; it ends where following ended.
+     * Hangs the element [clipId] on a followed player, and ends it where following ended.
+     *
+     * Followed from a moment inside it, what it did before is kept. From outside it, an element
+     * that stood still moves there; one that already moves is left as it is and a copy of its look
+     * goes with the player, so that nothing is drawn in between. A line, which holds several
+     * players, is not made longer than it was by following one more of them.
      */
     fun followPlayer(
         project: Project,
@@ -206,12 +212,25 @@ class TimelineEditor(private val newId: () -> String) {
         if (track.locked) return reject(RejectReason.TRACK_LOCKED)
         if (points.isEmpty()) return reject(RejectReason.NO_CHANGE)
         val first = points.first().filmUs
+        val inside = first >= clip.startUs && first < clip.endUs
+        if (!inside && spec.keys.isNotEmpty()) {
+            val still = spec.copy(points = TacticGeometry.pointsAt(spec, clip.durationUs - 1), keys = emptyList())
+            return when (val added = addTactic(project, still, first, MIN_CLIP_US)) {
+                is EditResult.Success ->
+                    followPlayer(added.project, checkNotNull(added.selectedClipId), points, stepUs, sizePermille)
+
+                is EditResult.Rejected -> added
+            }
+        }
         val others = track.clips.filter { it.id != clipId }
         // A neighbour on the same layer sets the limits.
         val before = others.filter { it.startUs <= first }.maxOfOrNull { it.endUs } ?: 0L
         val after = others.filter { it.startUs > first }.minOfOrNull { it.startUs } ?: Long.MAX_VALUE
-        val start = maxOf(if (first >= clip.startUs && first < clip.endUs) clip.startUs else first, before)
-        val end = minOf(maxOf(points.last().filmUs + stepUs, start + MIN_CLIP_US), project.durationUs, after)
+        val start = maxOf(if (inside) clip.startUs else first, before)
+        val followedTo = maxOf(points.last().filmUs + stepUs, start + MIN_CLIP_US)
+        // The other corners of a line are only known for as long as it already lasted.
+        val known = if (spec.kind == TacticKind.LINE && spec.keys.isNotEmpty()) clip.endUs else Long.MAX_VALUE
+        val end = minOf(followedTo, project.durationUs, after, known)
         if (end - start < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
 
         val path = points.filter { it.filmUs >= start && it.filmUs < end }

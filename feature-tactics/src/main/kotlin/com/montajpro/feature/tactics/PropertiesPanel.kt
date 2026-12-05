@@ -52,6 +52,7 @@ import com.montajpro.ui.MpDurationSlider
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpLabeledSlider
+import com.montajpro.ui.MpPrimaryButton
 import com.montajpro.ui.R
 import com.montajpro.ui.labelRes as easeLabelRes
 import com.montajpro.ui.ltr
@@ -123,7 +124,22 @@ internal fun PropertiesPanel(viewModel: TacticStudioViewModel, state: StudioUiSt
                 verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
             ) {
                 when (state.tab) {
-                    StudioTab.SHAPE -> ShapeSettings(viewModel, element)
+                    StudioTab.SHAPE -> {
+                        MpPrimaryButton(
+                            stringResource(
+                                if (element.spec.keys.isEmpty()) {
+                                    R.string.tactics_follow_attach
+                                } else {
+                                    R.string.tactics_follow_again
+                                },
+                            ),
+                            { viewModel.startFollowing(element.clip.id) },
+                            Modifier.fillMaxWidth().testTag("tactics-follow-element"),
+                            icon = MpIcons.Tactics,
+                            enabled = !element.track.locked,
+                        )
+                        ShapeSettings(viewModel, element)
+                    }
                     StudioTab.MOTION -> MotionSettings(viewModel, element.spec)
                     StudioTab.TIME -> TimeSettings(viewModel, state, element)
                 }
