@@ -83,6 +83,9 @@ data class TextStyleSpec(
     val maxWidthPercent: Int = 92,
 )
 
+/** The ayah a caption shows. [ayah] is 0 for the basmala that opens a surah. */
+data class VerseRef(val surah: Int, val ayah: Int)
+
 data class Clip(
     val id: String,
     val startUs: Long,
@@ -111,6 +114,8 @@ data class Clip(
     val transformKeys: Map<TransformValue, List<Keyframe>> = emptyMap(),
     /** A match graphic of a [TrackType.GRAPHIC] track. */
     val graphic: GraphicSpec? = null,
+    /** Set on a caption that shows Quran text, whose words and letters the editor does not change. */
+    val verse: VerseRef? = null,
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 

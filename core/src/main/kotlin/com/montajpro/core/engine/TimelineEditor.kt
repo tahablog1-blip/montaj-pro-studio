@@ -31,8 +31,14 @@ import com.montajpro.core.model.VisualEffect
 import com.montajpro.core.motion.Keyframes
 import com.montajpro.core.motion.shiftPinned
 import com.montajpro.core.motion.shifted
+import com.montajpro.core.quran.QuranFonts
 
-enum class RejectReason { TRACK_LOCKED, TOO_SHORT, NOT_FOUND, WRONG_KIND, NO_CHANGE }
+enum class RejectReason {
+    TRACK_LOCKED, TOO_SHORT, NOT_FOUND, WRONG_KIND, NO_CHANGE,
+
+    /** A change that would alter Quran text, or set it in a font that cannot write all of it. */
+    SCRIPTURE,
+}
 
 /** The parts of a clip's look that can be copied to all clips. */
 enum class LookPart { EFFECTS, COLOR, MOTION, TRANSITION }
@@ -488,11 +494,27 @@ class TimelineEditor(private val newId: () -> String) {
             if (track.type != TrackType.TEXT || track.locked) {
                 track
             } else {
-                track.copy(clips = track.clips.map { it.copy(textStyle = source.textStyle, motion = source.motion) })
+                track.copy(clips = track.clips.map { restyled(it, source) })
             }
         }
         if (tracks == project.tracks) return reject(RejectReason.NO_CHANGE)
         return success(project.copy(tracks = tracks), sourceClipId)
+    }
+
+    /**
+     * Gives [clip] the look of [source]. Ayat only take the look of an ayah, and each keeps its own
+     * size, which was chosen so that it fits the frame; ordinary captions only take ordinary looks.
+     */
+    private fun restyled(clip: Clip, source: Clip): Clip {
+        if ((clip.verse == null) != (source.verse == null)) return clip
+        val style = source.textStyle
+        val own = clip.textStyle
+        val applied = if (clip.verse != null && style != null && own != null) {
+            style.copy(sizePermille = own.sizePermille)
+        } else {
+            style
+        }
+        return clip.copy(textStyle = applied, motion = source.motion)
     }
 
     // endregion
@@ -520,6 +542,9 @@ class TimelineEditor(private val newId: () -> String) {
         val (_, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
         if (!clip.isText) return reject(RejectReason.WRONG_KIND)
         if (text.isBlank()) return reject(RejectReason.NO_CHANGE)
+        if (clip.verse != null && (text != clip.text || style.font !in QuranFonts.ids)) {
+            return reject(RejectReason.SCRIPTURE)
+        }
         return edit(project, clipId) { it.copy(text = text, textStyle = style) }
     }
 

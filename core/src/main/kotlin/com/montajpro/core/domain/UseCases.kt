@@ -6,6 +6,10 @@ import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.MediaRef
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.quran.QuranRequest
+import com.montajpro.core.quran.QuranText
+import com.montajpro.core.quran.QuranVideoBuilder
+import com.montajpro.core.quran.VerseFitter
 import com.montajpro.core.subtitle.Srt
 import com.montajpro.core.subtitle.SubtitleCue
 import com.montajpro.core.templates.MontageTemplate
@@ -33,6 +37,20 @@ class CreateProjectFromTemplate(
     suspend operator fun invoke(name: String, template: MontageTemplate, choice: TemplateChoice): Project {
         val empty = repository.create(name, template.aspect)
         val built = TemplateBuilder(editor).build(empty, template, choice)
+        repository.save(built)
+        return built
+    }
+}
+
+/** Creates a project from a choice of ayat, a reciter and a look. */
+class CreateQuranVideo(
+    private val repository: ProjectRepository,
+    private val editor: TimelineEditor,
+    private val fitter: VerseFitter,
+) {
+    suspend operator fun invoke(name: String, text: QuranText, request: QuranRequest): Project {
+        val empty = repository.create(name, request.aspect)
+        val built = QuranVideoBuilder(editor, text, fitter).build(empty, request)
         repository.save(built)
         return built
     }

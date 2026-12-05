@@ -29,6 +29,7 @@ import com.montajpro.core.model.TrackType
 import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.TransitionSpec
+import com.montajpro.core.model.VerseRef
 import com.montajpro.core.model.VisualEffect
 
 class ProjectFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -41,9 +42,10 @@ class ProjectFormatException(message: String, cause: Throwable? = null) : Except
  * 3: the settings of each effect, keyframes, and the position of clips.
  * 4: match graphics and the match they describe.
  * 5: clips that cover the frame.
+ * 6: captions that show Quran text.
  */
 object ProjectCodec {
-    const val SCHEMA_VERSION = 5
+    const val SCHEMA_VERSION = 6
 
     fun encode(project: Project): String = Json.write(
         mapOf(
@@ -156,6 +158,7 @@ object ProjectCodec {
         clip.text?.let { put("text", it) }
         clip.graphic?.let { put("graphic", GraphicCodec.spec(it)) }
         clip.textStyle?.let { put("style", style(it)) }
+        clip.verse?.let { put("verse", mapOf("surah" to it.surah, "ayah" to it.ayah)) }
         if (clip.effects.isNotEmpty()) put("effects", clip.effects.map(::effect))
         if (clip.transform.isNotEmpty()) put("transform", clip.transform.mapKeys { it.key.name })
         if (clip.transformKeys.isNotEmpty()) put("transformKeys", keyTracks(clip.transformKeys))
@@ -257,6 +260,7 @@ object ProjectCodec {
         transition = map["transition"]?.asMap()?.let(::readTransition) ?: TransitionSpec(),
         transform = map["transform"]?.asMap()?.let(::readTransform).orEmpty(),
         transformKeys = readKeyTracks<TransformValue>(map["transformKeys"]) { it.range },
+        verse = map["verse"]?.asMap()?.let { VerseRef(it.int("surah", 0), it.int("ayah", 0)) },
     )
 
     private fun readTransform(map: Map<String, Any?>): Map<TransformValue, Int> =
