@@ -2,6 +2,7 @@ package com.montajpro.core.tracking
 
 import com.montajpro.core.motion.Keyframes
 import com.montajpro.core.tactics.GeometryKey
+import com.montajpro.core.tactics.TacticEngine
 import com.montajpro.core.tactics.TacticGeometry
 import com.montajpro.core.tactics.TacticKind
 import com.montajpro.core.tactics.TacticRanges
@@ -22,8 +23,22 @@ object TrackBinding {
     /** Keys closer than this to the straight way between their neighbours are left out. */
     private const val TOLERANCE = 0.0025f
 
+    /** A ring's width for each unit of the player's height. */
+    private const val RING_PER_HEIGHT = 0.65f
+
     /** Further back than the reach within which two keys count as one. */
     private const val PIN_US = Keyframes.SNAP_US + 10_000L
+
+    /**
+     * The width a ring needs to sit under this player, in the thousandths of the film's short side
+     * that elements are measured in. His middle height over the run decides it.
+     */
+    fun ringSize(points: List<FilmPoint>, filmWidth: Int, filmHeight: Int): Int? {
+        val (width, height) = TacticEngine.designSize(filmWidth, filmHeight)
+        val tall = points.map { hypot((it.feet.x - it.head.x) * width, (it.feet.y - it.head.y) * height) }.sorted()
+        if (tall.isEmpty()) return null
+        return (tall[tall.size / 2] * RING_PER_HEIGHT).toInt().coerceIn(TacticRanges.SIZE)
+    }
 
     /** The place on the player an element of this kind holds on to. */
     fun anchor(kind: TacticKind, point: PathPoint): Place =

@@ -38,6 +38,9 @@ import com.montajpro.core.tactics.TacticExit
 import com.montajpro.core.tactics.TacticSpec
 import com.montajpro.core.tactics.accepts
 import com.montajpro.core.tactics.sanitised
+import com.montajpro.core.tracking.FilmPoint
+import com.montajpro.core.tracking.PathPoint
+import com.montajpro.core.tracking.TrackBinding
 
 enum class RejectReason {
     TRACK_LOCKED, TOO_SHORT, NOT_FOUND, WRONG_KIND, NO_CHANGE,
@@ -185,6 +188,44 @@ class TimelineEditor(private val newId: () -> String) {
         val (_, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
         if (!clip.isTactic || !spec.kind.accepts(spec.points)) return reject(RejectReason.WRONG_KIND)
         return edit(project, clipId) { it.copy(tactic = spec.sanitised()) }
+    }
+
+    /**
+     * Hangs the element [clipId] on a followed player. It still begins where it did if the first
+     * point falls inside it, and otherwise at that point; it ends where following ended.
+     */
+    fun followPlayer(
+        project: Project,
+        clipId: String,
+        points: List<FilmPoint>,
+        stepUs: Long,
+        sizePermille: Int? = null,
+    ): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        val spec = clip.tactic ?: return reject(RejectReason.WRONG_KIND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (points.isEmpty()) return reject(RejectReason.NO_CHANGE)
+        val first = points.first().filmUs
+        val others = track.clips.filter { it.id != clipId }
+        // A neighbour on the same layer sets the limits.
+        val before = others.filter { it.startUs <= first }.maxOfOrNull { it.endUs } ?: 0L
+        val after = others.filter { it.startUs > first }.minOfOrNull { it.startUs } ?: Long.MAX_VALUE
+        val start = maxOf(if (first >= clip.startUs && first < clip.endUs) clip.startUs else first, before)
+        val end = minOf(maxOf(points.last().filmUs + stepUs, start + MIN_CLIP_US), project.durationUs, after)
+        if (end - start < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+
+        val path = points.filter { it.filmUs >= start && it.filmUs < end }
+            .map { PathPoint(it.filmUs - start, it.head, it.feet) }
+        if (path.isEmpty()) return reject(RejectReason.TOO_SHORT)
+        val sized = if (sizePermille == null) spec else spec.copy(sizePermille = sizePermille)
+        val bound = TrackBinding.boundPoints(sized, path.first().localUs, path.first())
+        val changed = clip.copy(
+            startUs = start,
+            sourceInUs = 0,
+            sourceOutUs = end - start,
+            tactic = TrackBinding.bind(sized, path, bound).sanitised(),
+        ).clampFades()
+        return success(project.withClipReplaced(track, changed), clipId)
     }
 
     /** Moves a layer of tactical drawing [steps] up (towards the viewer) or, when negative, down. */

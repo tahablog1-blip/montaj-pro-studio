@@ -1,6 +1,16 @@
 package com.montajpro.core
 
 import com.montajpro.core.motion.Pose
+import kotlinx.coroutines.runBlocking
+import com.montajpro.core.tracking.PlayerFollowing
+import com.montajpro.core.tracking.FrameSource
+import com.montajpro.core.tracking.FollowTarget
+import com.montajpro.core.tracking.FollowOutcome
+import com.montajpro.core.tracking.FilmPoint
+import com.montajpro.core.render.RenderPlanner
+import com.montajpro.core.model.Project
+import com.montajpro.core.export.FrameSize
+import com.montajpro.core.engine.TimelineEditor
 import com.montajpro.core.tactics.GeometryKey
 import com.montajpro.core.tactics.TacticGeometry
 import com.montajpro.core.tactics.TacticKind
@@ -349,6 +359,120 @@ class TrackingTest {
         assertEquals(0.1f, TacticGeometry.pointsAt(redone, 15 * STEP_US)[0], 0.003f)
         assertEquals(0.7f, TacticGeometry.pointsAt(redone, 15 * STEP_US)[2], 0.003f)
         assertTrue(redone.keys.zipWithNext().all { (a: GeometryKey, b: GeometryKey) -> b.atUs > a.atUs })
+    }
+
+    /** A project whose one clip is the made-up match, shown as it is. */
+    private fun matchProject(e: TimelineEditor) =
+        e.appendToMain(Project("p", "match"), listOf(video("m", 10, W, H))).ok()
+
+    private fun source(film: Film) = FrameSource { from, to, _, onFrame ->
+        var time = from
+        while (time <= to && onFrame(time, film.picture((time / STEP_US).toInt()))) time += STEP_US
+    }
+
+    private fun target(project: Project, atUs: Long) =
+        FollowTarget.at(RenderPlanner.plan(project)!!, FrameSize(W, H), atUs)!!
+
+    private fun runner() = Film(listOf(Actor(WHITE, WHITE) { f -> (100f + 3f * f) to 220f }))
+
+    /** Where the middle of the runner is on the film at a frame. */
+    private fun tapOn(frame: Int) = Place((100f + 3f * frame) / W, (220f - 30f) / H)
+
+    @Test
+    fun followingFromATapGivesPlacesOnTheFilm() = runBlocking {
+        val film = runner()
+        val progress = ArrayList<Float>()
+        val outcome = PlayerFollowing.follow(
+            film.detector, source(film), target(matchProject(editor()), 8 * STEP_US), tapOn(8),
+            onProgress = { progress.add(it) },
+        )
+        val followed = outcome as FollowOutcome.Followed
+        assertEquals(STEP_US, followed.stepUs)
+        assertEquals(8 * STEP_US, followed.points.first().filmUs)
+        assertTrue(followed.points.size > 40)
+        for (point in followed.points) {
+            val frame = (point.filmUs / STEP_US).toInt()
+            assertEquals((100f + 3f * frame) / W, point.feet.x, 0.01f)
+            assertEquals(220f / H, point.feet.y, 0.012f)
+            assertEquals(160f / H, point.head.y, 0.012f)
+        }
+        assertTrue(progress.isNotEmpty() && progress.zipWithNext().all { (a, b) -> b >= a })
+    }
+
+    @Test
+    fun followingSaysWhenNobodyIsThereOrNothingCanBeRead() = runBlocking {
+        val film = runner()
+        val target = target(matchProject(editor()), 0)
+        val empty = PlayerFollowing.follow(film.detector, source(film), target, Place(0.9f, 0.2f))
+        assertEquals(FollowOutcome.NobodyThere, empty)
+        val unreadable = PlayerFollowing.follow(film.detector, { _, _, _, _ -> }, target, tapOn(0))
+        assertEquals(FollowOutcome.Unreadable, unreadable)
+    }
+
+    @Test
+    fun stoppingKeepsWhatWasFollowed() = runBlocking {
+        val film = runner()
+        var frames = 0
+        val outcome = PlayerFollowing.follow(
+            film.detector, source(film), target(matchProject(editor()), 0), tapOn(0),
+            stopRequested = { frames > 10 },
+            onProgress = { frames++ },
+        )
+        val followed = outcome as FollowOutcome.Followed
+        assertEquals(TrackEnd.STOPPED, followed.end)
+        assertEquals(12, followed.points.size)
+    }
+
+    @Test
+    fun onlyVideoUnderThePlayheadCanBeFollowed() {
+        val e = editor()
+        val project = e.appendToMain(Project("p", "t"), listOf(video("m", 4, W, H), image("still"))).ok()
+        val plan = RenderPlanner.plan(project)!!
+        val film = FrameSize(W, H)
+        val inside = FollowTarget.at(plan, film, 1_000_000)!!
+        assertEquals(1_000_000, inside.fromUs)
+        assertEquals(4_000_000, inside.toUs)
+        assertEquals(null, FollowTarget.at(plan, film, 4_500_000))
+        assertEquals(null, FollowTarget.at(plan, film, project.durationUs + 1))
+    }
+
+    private fun points(fromUs: Long, count: Int) = (0 until count).map { i ->
+        val x = 0.2f + 0.01f * i
+        FilmPoint(fromUs + i * STEP_US, Place(x, 0.4f), Place(x, 0.6f))
+    }
+
+    @Test
+    fun aFollowedElementLastsAsLongAsHeWasFollowed() {
+        val e = editor()
+        var project = e.addTactic(matchProject(e), TacticSpec(TacticKind.CIRCLE, listOf(0.5f, 0.5f)), 0, 4_000_000).ok()
+        val id = project.tracks.last().clips.single().id
+
+        // Pointed at him one second in: the ring keeps its beginning and waits where he will be found.
+        project = e.followPlayer(project, id, points(1_000_000, 26), STEP_US, sizePermille = 90).ok()
+        var clip = project.findClip(id)!!.second
+        assertEquals(0L, clip.startUs)
+        assertEquals(1_000_000 + 26 * STEP_US, clip.endUs)
+        assertEquals(90, clip.tactic!!.sizePermille)
+        assertEquals(0.5f, TacticGeometry.pointsAt(clip.tactic!!, 0)[0], 0.002f)
+        assertEquals(0.3f, TacticGeometry.pointsAt(clip.tactic!!, 1_000_000 + 10 * STEP_US)[0], 0.003f)
+
+        // Pointed at him after the element had ended: it begins there instead.
+        project = e.followPlayer(project, id, points(6_000_000, 10), STEP_US).ok()
+        clip = project.findClip(id)!!.second
+        assertEquals(6_000_000L, clip.startUs)
+        assertEquals(10 * STEP_US, clip.durationUs)
+        assertEquals(0.25f, TacticGeometry.pointsAt(clip.tactic!!, 5 * STEP_US)[0], 0.003f)
+
+        // It cannot run past the film.
+        project = e.followPlayer(project, id, points(9_800_000, 10), STEP_US).ok()
+        assertEquals(project.durationUs, project.findClip(id)!!.second.endUs)
+    }
+
+    @Test
+    fun theRingIsSizedForThePlayer() {
+        // He is 72 of the film's 360 lines: 200 thousandths of its short side.
+        assertEquals(130, TrackBinding.ringSize(points(0, 5), W, H))
+        assertEquals(null, TrackBinding.ringSize(emptyList(), W, H))
     }
 
     @Test
