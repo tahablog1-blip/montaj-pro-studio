@@ -427,6 +427,7 @@ private fun messageText(message: EditorMessage): String = when (message) {
             RejectReason.NOT_FOUND -> R.string.edit_not_found
             RejectReason.WRONG_KIND -> R.string.edit_wrong_kind
             RejectReason.NO_CHANGE -> R.string.edit_no_change
+            RejectReason.SCRIPTURE -> R.string.edit_scripture
         },
     )
 
@@ -624,6 +625,7 @@ private fun Controls(
                     text = draft.text,
                     style = draft.style,
                     motion = draft.motion,
+                    scripture = draft.scripture,
                     tab = state.textTab,
                     captionCount = project.tracks.filter { it.type == TrackType.TEXT }.sumOf { it.clips.size },
                     onTab = viewModel::setTextTab,

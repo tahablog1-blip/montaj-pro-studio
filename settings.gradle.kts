@@ -41,5 +41,6 @@ include(
     ":feature-audio",
     ":feature-export",
     ":feature-templates",
+    ":feature-quran",
     ":feature-settings",
 )

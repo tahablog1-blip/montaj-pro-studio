@@ -49,6 +49,8 @@ run FootballStudioTest
 run TemplateFlowTest
 # Talks to the real services of the free library, so it needs the runner's internet connection.
 run FreeLibraryTest
+# Fetches real recitations, so this one needs the connection too.
+run QuranFlowTest
 
 adb exec-out run-as "$package" tar -c -C files screenshots > "$out/screenshots.tar" &&
   tar -xf "$out/screenshots.tar" -C "$out"

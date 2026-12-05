@@ -137,6 +137,6 @@ class StockHttp @Inject constructor() {
         const val MAX_REDIRECTS = 6
 
         /** Services such as Wikimedia refuse callers that do not say what they are. */
-        const val USER_AGENT = "MontajPro/0.6 (Android video editor; com.montajpro.studio)"
+        const val USER_AGENT = "MontajPro/0.8 (Android video editor; com.montajpro.studio)"
     }
 }

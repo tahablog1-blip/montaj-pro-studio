@@ -265,7 +265,12 @@ class EditorViewModel @Inject constructor(
             val draft = state.textDraft?.let<TextDraft, TextDraft?> { draft ->
                 val id = draft.clipId ?: return@let draft
                 val clip = present.findClip(id)?.second ?: return@let null
-                draft.copy(text = clip.text.orEmpty(), style = clip.textStyle ?: TextStyleSpec(), motion = clip.motion)
+                draft.copy(
+                    text = clip.text.orEmpty(),
+                    style = clip.textStyle ?: TextStyleSpec(),
+                    motion = clip.motion,
+                    scripture = clip.verse != null,
+                )
             }
             val panel = when {
                 state.panel == EditorPanel.TEXT && draft == null -> EditorPanel.NONE
@@ -634,7 +639,7 @@ class EditorViewModel @Inject constructor(
         mutableState.update {
             it.copy(
                 panel = EditorPanel.TEXT,
-                textDraft = TextDraft(clip.id, text, clip.textStyle ?: TextStyleSpec(), clip.motion),
+                textDraft = TextDraft(clip.id, text, clip.textStyle ?: TextStyleSpec(), clip.motion, clip.verse != null),
                 textTab = tab,
             )
         }

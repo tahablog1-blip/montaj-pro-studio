@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -69,6 +70,8 @@ import com.montajpro.core.model.Project
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
 import com.montajpro.core.model.TransitionKind
+import com.montajpro.core.model.VerseRef
+import com.montajpro.core.quran.SURAHS
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpIcons
@@ -320,7 +323,13 @@ private fun ClipBlock(
     val widthPx = max(visibleRight - visibleLeft, 2f)
     val width = with(density) { widthPx.toDp() }
     val graphic = clip.graphic
-    val name = if (graphic != null) stringResource(graphicKind(graphic)) else clip.text ?: clip.media?.name.orEmpty()
+    val verse = clip.verse
+    // A narrow block would cut an ayah in the middle, so it is named by its place instead.
+    val name = when {
+        graphic != null -> stringResource(graphicKind(graphic))
+        verse != null -> verseName(verse)
+        else -> clip.text ?: clip.media?.name.orEmpty()
+    }
     // Captions and graphics are known by what they are, other clips by how long they last.
     val named = clip.isText || clip.isGraphic
     val description = stringResource(R.string.timeline_clip_description, name, TimeFormat.precise(clip.durationUs))
@@ -611,4 +620,15 @@ private fun trackLabel(type: TrackType): Int = when (type) {
     TrackType.MUSIC -> R.string.track_music
     TrackType.SFX -> R.string.track_sfx
     TrackType.VOICE -> R.string.track_voice
+}
+
+@Composable
+private fun verseName(verse: VerseRef): String {
+    val surah = SURAHS[verse.surah - 1]
+    val name = if (LocalConfiguration.current.locales[0].language == "ar") surah.arabic else surah.english
+    return if (verse.ayah == 0) {
+        stringResource(R.string.quran_basmala_name)
+    } else {
+        stringResource(R.string.quran_ayah_name, name, verse.ayah)
+    }
 }

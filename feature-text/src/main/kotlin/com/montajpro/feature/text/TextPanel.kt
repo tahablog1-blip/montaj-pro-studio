@@ -52,6 +52,8 @@ import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.TextAlignSpec
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.hasArabic
+import com.montajpro.core.quran.QuranFonts
+import com.montajpro.core.quran.QuranText
 import com.montajpro.ui.CaptionFont
 import com.montajpro.ui.CaptionFonts
 import com.montajpro.ui.CaptionTypefaces
@@ -65,6 +67,8 @@ import com.montajpro.ui.MpLabeledSlider
 import com.montajpro.ui.MpMotionControls
 import com.montajpro.ui.MpPrimaryButton
 import com.montajpro.ui.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 enum class TextTab { TEXT, FONT, COLOR, OUTLINE, SHADOW, BACKGROUND, LAYOUT, MOTION }
 
@@ -98,6 +102,8 @@ fun TextPanel(
     onImportSubtitles: () -> Unit,
     onExportSubtitles: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Quran text: it can be restyled and moved, but its words stay exactly as they are. */
+    scripture: Boolean = false,
 ) {
     val isNew = clipId == null
     var value by remember(clipId) { mutableStateOf(text) }
@@ -151,7 +157,11 @@ fun TextPanel(
             val body = Modifier.weight(1f).fillMaxWidth()
             // The fonts have their own list, which loads only the families on screen.
             if (tab == TextTab.FONT) {
-                FontPicker(value, style, choose, onStyleChange, onGestureEnd, body)
+                if (scripture) {
+                    VerseFontPicker(style, choose, onStyleChange, onGestureEnd, body)
+                } else {
+                    FontPicker(value, style, choose, onStyleChange, onGestureEnd, body)
+                }
             } else {
                 Column(
                     body
@@ -161,27 +171,32 @@ fun TextPanel(
                 ) {
                     when (tab) {
                         TextTab.TEXT -> {
-                            OutlinedTextField(
-                                value = value,
-                                onValueChange = {
-                                    value = it.take(500)
-                                    onTextChange(value)
-                                },
-                                label = { Text(stringResource(R.string.text_field_label)) },
-                                maxLines = 4,
-                                modifier = Modifier.fillMaxWidth().testTag("text-input"),
-                            )
-                            if (isNew) {
-                                MpPrimaryButton(
-                                    text = stringResource(R.string.text_add_action),
-                                    onClick = {
-                                        dismissKeyboard()
-                                        onAdd()
+                            if (scripture) {
+                                Verse(text, style)
+                                Note(stringResource(R.string.text_scripture_note))
+                            } else {
+                                OutlinedTextField(
+                                    value = value,
+                                    onValueChange = {
+                                        value = it.take(500)
+                                        onTextChange(value)
                                     },
-                                    enabled = value.isNotBlank(),
-                                    icon = MpIcons.Plus,
-                                    modifier = Modifier.fillMaxWidth().testTag("text-add"),
+                                    label = { Text(stringResource(R.string.text_field_label)) },
+                                    maxLines = 4,
+                                    modifier = Modifier.fillMaxWidth().testTag("text-input"),
                                 )
+                                if (isNew) {
+                                    MpPrimaryButton(
+                                        text = stringResource(R.string.text_add_action),
+                                        onClick = {
+                                            dismissKeyboard()
+                                            onAdd()
+                                        },
+                                        enabled = value.isNotBlank(),
+                                        icon = MpIcons.Plus,
+                                        modifier = Modifier.fillMaxWidth().testTag("text-add"),
+                                    )
+                                }
                             }
                             AlignChoice(style, choose)
                             Note(stringResource(R.string.text_drag_hint))
@@ -261,6 +276,61 @@ private val TextTab.labelRes: Int
     }
 
 private fun Int.orDefault(value: Int): Int = if (this == 0) value else this
+
+/** The words of an ayah, shown whole and left alone. */
+@Composable
+private fun Verse(text: String, style: TextStyleSpec) {
+    val context = LocalContext.current
+    val font = CaptionFonts.byId(style.font)
+    val family = remember(font) { FontFamily(Typeface(CaptionTypefaces.load(context, font, false))) }
+    Text(
+        text,
+        fontFamily = family,
+        fontSize = 22.sp,
+        lineHeight = 44.sp,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MpColors.Surface)
+            .padding(MpDimens.SpaceM)
+            .testTag("text-verse"),
+    )
+}
+
+/**
+ * Ayat are set only in fonts that have every letter and mark of the Uthmani text. Each is shown on
+ * the whole basmala, never on part of an ayah.
+ */
+@Composable
+private fun VerseFontPicker(
+    style: TextStyleSpec,
+    choose: (TextStyleSpec) -> Unit,
+    onStyleChange: (TextStyleSpec) -> Unit,
+    onGestureEnd: () -> Unit,
+    modifier: Modifier,
+) {
+    var basmala by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { basmala = withContext(Dispatchers.Default) { QuranText.bundled.ayah(1, 1) } }
+    val fonts = QuranFonts.all.map { CaptionFonts.byId(it.id) }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(1),
+        modifier = modifier.testTag("font-grid"),
+        contentPadding = PaddingValues(bottom = MpDimens.SpaceL),
+        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+    ) {
+        item {
+            StyleSlider(R.string.text_size, style.sizePermille, 20..250, onGestureEnd) {
+                onStyleChange(style.copy(sizePermille = it))
+            }
+        }
+        items(fonts, key = { it.id }) { font ->
+            FontCard(font, basmala, false, font.id == style.font, Modifier.fillMaxWidth()) {
+                choose(style.copy(font = font.id))
+            }
+        }
+    }
+}
 
 /** Each font is chosen by what the user's own words look like in it; no names are written. */
 @Composable

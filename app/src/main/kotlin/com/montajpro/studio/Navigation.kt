@@ -38,6 +38,10 @@ import com.montajpro.feature.home.NewProjectState
 import com.montajpro.feature.home.NewProjectViewModel
 import com.montajpro.feature.importer.MediaPickerScreen
 import com.montajpro.feature.importer.PickerRequest
+import com.montajpro.feature.quran.QuranScreen
+import com.montajpro.feature.quran.QuranStep
+import com.montajpro.feature.quran.QuranViewModel
+import com.montajpro.feature.quran.RecitationsScreen
 import com.montajpro.feature.settings.SettingsScreen
 import com.montajpro.feature.templates.TEMPLATE_ID_ARG
 import com.montajpro.feature.templates.TemplateDetailScreen
@@ -51,6 +55,9 @@ import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
 import com.montajpro.ui.R
 
+/** The reciter whose files the downloads screen opens on. */
+private const val RECITER_ARG = "reciter"
+
 private object Routes {
     const val HOME = "home"
     const val NEW = "new"
@@ -59,12 +66,16 @@ private object Routes {
     const val EXPORT = "export/{${ExportViewModel.PROJECT_ARG}}"
     const val TEMPLATES = "templates"
     const val TEMPLATE = "template/{$TEMPLATE_ID_ARG}"
+    const val QURAN = "quran"
+    const val RECITATIONS = "recitations/{$RECITER_ARG}"
 
     fun editor(id: String) = "editor/$id"
 
     fun export(id: String) = "export/$id"
 
     fun template(id: String) = "template/$id"
+
+    fun recitations(reciter: String) = "recitations/$reciter"
 }
 
 /** Ignores a second tap while the screen is already leaving, which would empty the back stack. */
@@ -88,6 +99,7 @@ fun MontajNavHost() {
                 HomeScreen(
                     onNewProject = { nav.open(Routes.NEW) },
                     onTemplates = { nav.open(Routes.TEMPLATES) },
+                    onQuran = { nav.open(Routes.QURAN) },
                     onOpenProject = { nav.open(Routes.editor(it)) },
                     onSettings = { nav.open(Routes.SETTINGS) },
                 )
@@ -129,6 +141,24 @@ fun MontajNavHost() {
                     onCreated = { id ->
                         nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
                     },
+                    onBack = { nav.back(entry) },
+                )
+            }
+            composable(Routes.QURAN) { entry ->
+                MakeQuranVideo(
+                    onCreated = { id ->
+                        nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
+                    },
+                    onBack = { nav.back(entry) },
+                    onRecitations = { nav.open(Routes.recitations(it)) },
+                )
+            }
+            composable(
+                Routes.RECITATIONS,
+                arguments = listOf(navArgument(RECITER_ARG) { type = NavType.StringType }),
+            ) { entry ->
+                RecitationsScreen(
+                    reciterId = entry.arguments?.getString(RECITER_ARG).orEmpty(),
                     onBack = { nav.back(entry) },
                 )
             }
@@ -227,5 +257,35 @@ private fun UseTemplate(
         }
 
         is TemplateStep.Created -> LaunchedEffect(step.projectId) { onCreated(step.projectId) }
+    }
+}
+
+/** The choice of ayat, reciter and look, then the editor with the video already built. */
+@Composable
+private fun MakeQuranVideo(
+    onCreated: (String) -> Unit,
+    onBack: () -> Unit,
+    onRecitations: (String) -> Unit,
+    viewModel: QuranViewModel = hiltViewModel(),
+) {
+    // Kept here, so that the place in the form is not lost while the picker covers it.
+    val scroll = rememberScrollState()
+
+    when (val step = viewModel.step) {
+        QuranStep.PickingMedia -> MediaPickerScreen(
+            request = PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE)),
+            title = stringResource(R.string.quran_pick_media),
+            onConfirm = viewModel::useMedia,
+            onClose = viewModel::closePicker,
+        )
+
+        is QuranStep.Created -> LaunchedEffect(step.projectId) { onCreated(step.projectId) }
+
+        else -> QuranScreen(
+            viewModel = viewModel,
+            scroll = scroll,
+            onBack = onBack,
+            onRecitations = { onRecitations(viewModel.form.reciterId) },
+        )
     }
 }

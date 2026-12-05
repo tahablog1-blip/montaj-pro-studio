@@ -84,11 +84,11 @@ class QuranVideoBuilder(
         }
         if (request.surahName) {
             val name = if (request.arabic) "سورة ${info.arabic}" else "Surah ${info.english}"
-            project = caption(project, name, headerStyle(request), project.durationUs)
+            project = caption(project, name, QuranStyles.header(request.look, request.aspect), project.durationUs)
         }
         if (request.reciterName) {
             val name = if (request.arabic) "القارئ: ${request.reciter.name.ar}" else request.reciter.name.en
-            project = caption(project, name, reciterStyle(request), project.durationUs)
+            project = caption(project, name, QuranStyles.reciter(request.look, request.aspect), project.durationUs)
         }
         return project
     }
@@ -136,42 +136,12 @@ class QuranVideoBuilder(
     /** The whole ayah at the largest size that fits, or else pages of it at one comfortable size. */
     private fun pages(words: String, mark: String, request: QuranRequest): Pair<List<String>, TextStyleSpec> {
         for (size in SIZES) {
-            val style = verseStyle(request, size)
+            val style = QuranStyles.verse(request.font, request.look, size)
             if (fitter.fits(words + mark, style, request.aspect)) return listOf(words) to style
         }
-        val style = verseStyle(request, PAGE_SIZE)
+        val style = QuranStyles.verse(request.font, request.look, PAGE_SIZE)
         return VersePages.split(words) { fitter.fits(it + mark, style, request.aspect) } to style
     }
-
-    fun verseStyle(request: QuranRequest, size: Int): TextStyleSpec = TextStyleSpec(
-        font = QuranFonts.byId(request.font).id,
-        sizePermille = (size * QuranFonts.byId(request.font).scale).toInt(),
-        colorArgb = request.look.textArgb,
-        bold = false,
-        shadow = request.look.shadow,
-        shadowBlurPermille = 160,
-        maxWidthPercent = VERSE_WIDTH_PERCENT,
-        posYPermille = 500,
-    )
-
-    private fun headerStyle(request: QuranRequest) = TextStyleSpec(
-        font = "cairo",
-        sizePermille = 52,
-        colorArgb = request.look.accentArgb,
-        shadow = request.look.shadow,
-        posYPermille = if (request.aspect.isWide) 110 else 140,
-    )
-
-    private fun reciterStyle(request: QuranRequest) = TextStyleSpec(
-        font = "cairo",
-        sizePermille = 34,
-        colorArgb = request.look.mutedArgb,
-        bold = false,
-        shadow = request.look.shadow,
-        posYPermille = if (request.aspect.isWide) 910 else 870,
-    )
-
-    private val AspectRatio.isWide: Boolean get() = w >= h
 
     /** A line that stays for the whole video; a very long video gets it in several clips. */
     private fun caption(project: Project, words: String, style: TextStyleSpec, lengthUs: Long): Project {
@@ -230,7 +200,6 @@ class QuranVideoBuilder(
     private companion object {
         val SIZES = listOf(88, 78, 70, 62)
         const val PAGE_SIZE = 66
-        const val VERSE_WIDTH_PERCENT = 86
         const val DIM = -40
         const val FADE_US = 300_000L
         const val TAIL_US = US_PER_SECOND * 6 / 10
@@ -242,3 +211,38 @@ class QuranVideoBuilder(
 
 /** The sign that closes an ayah in the mushaf, holding its number. */
 fun ayahMark(ayah: Int): String = "۝" + ayah.toString().map { '٠' + (it - '0') }.joinToString("")
+
+/** How the words of a Quran video look; the maker's preview uses the same. */
+object QuranStyles {
+    /** The size of an ayah short enough to stand whole. */
+    const val VERSE_SIZE = 88
+    private const val VERSE_WIDTH_PERCENT = 86
+
+    fun verse(font: String, look: QuranLook, size: Int = VERSE_SIZE): TextStyleSpec = TextStyleSpec(
+        font = QuranFonts.byId(font).id,
+        sizePermille = (size * QuranFonts.byId(font).scale).toInt(),
+        colorArgb = look.textArgb,
+        bold = false,
+        shadow = look.shadow,
+        shadowBlurPermille = 160,
+        maxWidthPercent = VERSE_WIDTH_PERCENT,
+        posYPermille = 500,
+    )
+
+    fun header(look: QuranLook, aspect: AspectRatio): TextStyleSpec = TextStyleSpec(
+        font = "cairo",
+        sizePermille = 52,
+        colorArgb = look.accentArgb,
+        shadow = look.shadow,
+        posYPermille = if (aspect.w >= aspect.h) 110 else 140,
+    )
+
+    fun reciter(look: QuranLook, aspect: AspectRatio): TextStyleSpec = TextStyleSpec(
+        font = "cairo",
+        sizePermille = 34,
+        colorArgb = look.mutedArgb,
+        bold = false,
+        shadow = look.shadow,
+        posYPermille = if (aspect.w >= aspect.h) 910 else 870,
+    )
+}

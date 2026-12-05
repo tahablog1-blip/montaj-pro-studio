@@ -26,6 +26,8 @@ data class TextDraft(
     val text: String,
     val style: TextStyleSpec,
     val motion: MotionSpec = MotionSpec(),
+    /** A caption holding Quran text, whose words cannot be edited. */
+    val scripture: Boolean = false,
 )
 
 sealed interface EditorMessage {
