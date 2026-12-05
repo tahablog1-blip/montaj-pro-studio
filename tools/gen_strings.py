@@ -245,16 +245,20 @@ STRINGS = {
     "settings_licenses": ("التراخيص", "Licenses"),
     "settings_version": ("الإصدار %1$s", "Version %1$s"),
     "privacy_policy_text": (
-        "مونتاج برو يعمل بالكامل على جهازك.\n\n"
-        "• لا يطلب التطبيق إذن الإنترنت، ولا يرفع أي فيديو أو صورة أو صوت أو بيانات.\n"
+        "المونتاج والتصدير يتمّان بالكامل على جهازك.\n\n"
+        "• لا يرفع التطبيق أي فيديو أو صورة أو صوت أو مشروع.\n"
+        "• يُستخدم الإنترنت في «المكتبة المجانية» فقط، وبعد موافقتك. عند البحث أو المعاينة أو التنزيل "
+        "تصل كلمات البحث وعنوان اتصالك بالشبكة إلى Openverse أو NASA وإلى الموقع الذي يستضيف الملف.\n"
         "• لا توجد حسابات ولا إعلانات ولا أدوات تتبّع أو تحليلات.\n"
         "• يقرأ فقط الملفات التي تسمح له بها، لعرضها وتحريرها. ولا يعدّل ملفاتك الأصلية.\n"
         "• تُخزَّن مشاريعك داخل مساحة التطبيق على جهازك، وتُحذف عند إزالة التطبيق.\n"
         "• يُحفظ الفيديو المصدَّر في معرضك، ولا يُشارك إلا إذا اخترت أنت المشاركة.\n\n"
         "الأذونات: قراءة الوسائط لعرض ملفاتك، والإشعارات لإظهار تقدم التصدير، "
         "والخدمة الأمامية لإكمال التصدير، والكتابة على التخزين في أندرويد 9 وأقدم لحفظ الفيديو.",
-        "Montaj Pro works entirely on your device.\n\n"
-        "• The app does not ask for internet access and never uploads video, photos, audio or data.\n"
+        "Editing and export happen entirely on your device.\n\n"
+        "• The app never uploads your video, photos, audio or projects.\n"
+        "• The internet is used only by the free library, after you agree. When you search, preview or "
+        "download, your search words and network address reach Openverse or NASA and the site hosting the file.\n"
         "• There are no accounts, ads, trackers or analytics.\n"
         "• It only reads files you allow, to show and edit them. Your originals are never modified.\n"
         "• Projects are stored in the app’s own space and removed when you uninstall it.\n"
@@ -1051,6 +1055,66 @@ STRINGS = {
     "fb_t_cinematic_energy": ("هالة الطاقة", "Energy aura"),
     "fb_t_cinematic_smoke": ("دخان وضوء", "Smoke and light"),
     "fb_t_cinematic_freeze": ("إطار الضوء", "Light frame"),
+    "picker_tab_library": ("المكتبة", "Library"),
+    "stock_title": ("المكتبة المجانية", "Free library"),
+    "stock_consent_body": ("ابحث في Openverse وNASA ونزّل منهما صوراً وفيديو وموسيقى وأصواتاً. عند البحث أو المعاينة أو التنزيل تصل إلى الخدمة، وإلى الموقع الذي يستضيف الملف، كلمات بحثك وعنوان اتصالك بالشبكة. لا تُرفع ملفاتك أبداً.", "Search Openverse and NASA and download pictures, video, music and sounds. When you search, preview or download, the service and the site hosting the file receive your search words and network address. Your files are never uploaded."),
+    "stock_consent_action": ("موافق، افتح المكتبة", "Agree and open the library"),
+    "stock_type_video": ("فيديو", "Video"),
+    "stock_type_photo": ("صور", "Photos"),
+    "stock_type_music": ("موسيقى", "Music"),
+    "stock_type_sound": ("أصوات ومؤثرات", "Sounds"),
+    "stock_search": ("ابحث (الإنجليزية تعطي نتائج أكثر)", "Search (English finds the most)"),
+    "stock_search_action": ("بحث", "Search"),
+    "stock_s_nature": ("طبيعة", "Nature"),
+    "stock_s_city": ("مدينة", "City"),
+    "stock_s_cars": ("سيارات", "Cars"),
+    "stock_s_football": ("ملعب كرة", "Football"),
+    "stock_s_earth": ("الأرض", "Earth"),
+    "stock_s_moon": ("القمر", "Moon"),
+    "stock_s_sun": ("الشمس", "Sun"),
+    "stock_s_rocket": ("إطلاق صاروخ", "Rocket launch"),
+    "stock_s_calm": ("هادئة", "Calm"),
+    "stock_s_epic": ("حماسية", "Epic"),
+    "stock_s_happy": ("مبهجة", "Happy"),
+    "stock_s_cinematic": ("سينمائية", "Cinematic"),
+    "stock_s_whoosh": ("مرور سريع", "Whoosh"),
+    "stock_s_applause": ("تصفيق", "Applause"),
+    "stock_s_rain": ("مطر", "Rain"),
+    "stock_commercial_only": ("ما يُسمح باستخدامه تجارياً فقط", "Only files that allow commercial use"),
+    "stock_video_note": ("فيديو هذه المكتبة من NASA فقط: فضاء وعلوم.", "Video here comes from NASA only: space and science."),
+    "stock_start": ("اكتب كلمة أو اختر اقتراحاً.", "Type a word or pick a suggestion."),
+    "stock_no_results": ("لا توجد نتائج. جرّب كلمة إنجليزية أخرى.", "Nothing found. Try another English word."),
+    "stock_error_offline": ("تعذّر الاتصال. تأكد من الإنترنت ثم أعد المحاولة.", "No connection. Check the internet and try again."),
+    "stock_error_limit": ("انتهى الحد المجاني للخدمة مؤقتاً. حاول لاحقاً أو اختر المصدر الآخر.", "The free allowance is used up for now. Try later or the other source."),
+    "stock_error_service": ("لم تُجب الخدمة بشكل صحيح. أعد المحاولة لاحقاً.", "The service did not answer properly. Try again later."),
+    "stock_error_unsupported": ("صيغة هذا الملف لا يدعمها التطبيق أو الجهاز.", "The app or this device cannot use that file."),
+    "stock_error_too_large": ("الملف أكبر من الحد المسموح (400 ميغابايت).", "The file is over the 400 MB limit."),
+    "stock_error_storage": ("تعذّر حفظ الملف. تأكد من المساحة والإذن.", "The file could not be saved. Check space and permission."),
+    "stock_retry": ("إعادة المحاولة", "Try again"),
+    "stock_more": ("المزيد من النتائج", "More results"),
+    "stock_get": ("تنزيل وإضافة", "Download and add"),
+    "stock_added": ("مضاف", "Added"),
+    "stock_downloading": ("جارٍ التنزيل", "Downloading"),
+    "stock_source_page": ("صفحة المصدر", "Source page"),
+    "stock_from": ("المصدر: %1$s", "Source: %1$s"),
+    "stock_by": ("صاحب العمل: %1$s", "By: %1$s"),
+    "stock_unknown_creator": ("غير مذكور", "Not stated"),
+    "stock_license": ("الترخيص: %1$s", "License: %1$s"),
+    "stock_credit_required": ("يجب ذكر صاحب العمل والترخيص عند نشر الفيديو.", "You must credit the author and license when you publish."),
+    "stock_credit_free": ("لا يُشترط ذكر صاحب العمل.", "No credit is required."),
+    "stock_commercial_yes": ("يسمح بالاستخدام التجاري.", "Commercial use is allowed."),
+    "stock_commercial_no": ("لا يسمح بالاستخدام التجاري.", "Commercial use is not allowed."),
+    "stock_share_alike": ("قد يلزم نشر عملك بالترخيص نفسه.", "Your work may have to carry the same license."),
+    "stock_nasa_note": ("لا تستخدم شعار NASA ولا توحِ برعايتها، والأشخاص الظاهرون قد يلزم إذنهم للإعلانات.", "Do not use NASA’s logo or imply its endorsement; people shown may need to agree before advertising use."),
+    "stock_preview_failed": ("تعذّرت المعاينة.", "The preview failed."),
+    "stock_credits": ("حقوق التنزيلات", "Download credits"),
+    "stock_credits_empty": ("لم تنزّل شيئاً بعد.", "Nothing downloaded yet."),
+    "stock_credits_copy": ("نسخ النص", "Copy text"),
+    "stock_credits_copied": ("نُسخ النص.", "Copied."),
+    "stock_size": ("حجم الملف: %1$s", "File size: %1$s"),
+    "stock_cancel": ("إلغاء التنزيل", "Cancel the download"),
+    "export_credits_title": ("حقوق يجب ذكرها", "Credits you must give"),
+    "export_credits_body": ("يستخدم هذا المشروع ملفات تشترط ذكر أصحابها. ضع هذا النص في وصف الفيديو عند نشره.", "This project uses files that require credit. Put this text in the description when you publish."),
 }
 
 

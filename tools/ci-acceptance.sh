@@ -46,6 +46,8 @@ run LookAndTextTest
 run MixTransitionTest
 run FootballRenderTest
 run FootballStudioTest
+# Talks to the real services of the free library, so it needs the runner's internet connection.
+run FreeLibraryTest
 
 adb exec-out run-as "$package" tar -c -C files screenshots > "$out/screenshots.tar" &&
   tar -xf "$out/screenshots.tar" -C "$out"
@@ -54,7 +56,7 @@ adb pull /sdcard/Movies/MontajPro "$out/exported" || true
 adb shell getprop ro.build.version.sdk > "$out/device-api.txt"
 
 kill "$logcat_pid" 2>/dev/null
-grep -E 'Acceptance|MontajMix|AndroidRuntime|FATAL|ANR in|MontajExport|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
+grep -E 'Acceptance|MontajMix|AndroidRuntime|FATAL|ANR in|MontajExport|StockHttp|StockDownloader|StockViewModel|StockPreview|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
   > "$out/logcat-highlights.txt" || true
 if grep -q "ANR in $package" "$out/logcat.txt"; then
   echo "::error::The app stopped responding during the tests"

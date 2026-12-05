@@ -2,6 +2,8 @@ package com.montajpro.feature.export
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -27,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,7 +90,7 @@ fun ExportScreen(onBack: () -> Unit, viewModel: ExportViewModel = hiltViewModel(
 
                 else -> when (val job = state.job) {
                     is ExportJob.Running -> Progress(job, viewModel::cancel)
-                    is ExportJob.Done -> Finished(job, viewModel::dismissResult)
+                    is ExportJob.Done -> Finished(job, state.credits, viewModel::dismissResult)
                     else -> Options(state, viewModel)
                 }
             }
@@ -134,6 +137,7 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
             verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceM),
         ) {
             val job = state.job
+            if (state.credits.isNotEmpty()) Credits(state.credits)
             if (job is ExportJob.Failed) {
                 MpBanner(
                     message = stringResource(R.string.export_failed, ltr(job.reason)),
@@ -272,6 +276,32 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
     }
 }
 
+/** Licenses that require credit are only honoured if the person publishing knows the words. */
+@Composable
+private fun Credits(text: String) {
+    val context = LocalContext.current
+    var copied by remember(text) { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MpColors.SurfaceHigh, MaterialTheme.shapes.medium)
+            .padding(MpDimens.SpaceM)
+            .testTag("export-credits"),
+        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
+    ) {
+        Text(stringResource(R.string.export_credits_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.export_credits_body), style = MaterialTheme.typography.bodySmall)
+        Text(ltr(text), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+        TextButton(
+            onClick = {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("credits", text))
+                copied = true
+            },
+        ) { Text(stringResource(if (copied) R.string.stock_credits_copied else R.string.stock_credits_copy)) }
+    }
+}
+
 @Composable
 private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs)) {
@@ -310,7 +340,7 @@ private fun Progress(job: ExportJob.Running, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun Finished(job: ExportJob.Done, onAgain: () -> Unit) {
+private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) {
     val context = LocalContext.current
     var noApp by remember { mutableStateOf(false) }
     val uri = Uri.parse(job.uri)
@@ -341,6 +371,7 @@ private fun Finished(job: ExportJob.Done, onAgain: () -> Unit) {
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (credits.isNotEmpty()) Credits(credits)
         if (noApp) {
             MpBanner(stringResource(R.string.export_no_player), { noApp = false }, isError = true)
         }

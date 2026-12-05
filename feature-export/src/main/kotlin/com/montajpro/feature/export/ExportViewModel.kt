@@ -17,7 +17,9 @@ import com.montajpro.core.export.PlatformPreset
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.export.VideoCodecChoice
 import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.library.StockCredits
 import com.montajpro.core.model.Project
+import com.montajpro.media.stock.CreditStore
 import com.montajpro.rendering.EncoderSupport
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -67,6 +69,8 @@ data class ExportUiState(
     val unsupportedFrameRates: Set<Int> = emptySet(),
     val job: ExportJob = ExportJob.Idle,
     val busyElsewhere: Boolean = false,
+    /** The credits owed for downloaded files used in this project; empty when there are none. */
+    val credits: String = "",
 )
 
 private data class Choices(val aspect: String, val startedId: String)
@@ -77,12 +81,13 @@ class ExportViewModel @Inject constructor(
     private val projects: ProjectRepository,
     private val settingsRepository: SettingsRepository,
     private val scheduler: ExportScheduler,
+    private val creditStore: CreditStore,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val projectId: String = checkNotNull(savedState[PROJECT_ARG])
 
-    private class Loaded(val project: Project?)
+    private class Loaded(val project: Project?, val credits: String = "")
 
     private val loaded = MutableStateFlow<Loaded?>(null)
 
@@ -106,7 +111,8 @@ class ExportViewModel @Inject constructor(
                 Log.e("MontajExport", "Project $projectId is damaged", e)
                 null
             }
-            loaded.value = Loaded(project)
+            val used = project?.tracks.orEmpty().flatMap { it.clips }.mapNotNull { it.media?.uri }
+            loaded.value = Loaded(project, StockCredits.textFor(used, creditStore.all()))
         }
         // Adopt an export already running for this project so its result is shown here.
         viewModelScope.launch {
@@ -182,6 +188,7 @@ class ExportViewModel @Inject constructor(
                 .toSet(),
             job = jobFor(jobs, choices.startedId),
             busyElsewhere = jobs.any { !it.state.isFinished && !isMine(it) },
+            credits = loaded.credits,
         )
     }
 

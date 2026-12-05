@@ -36,6 +36,9 @@ enum class PickerTab(val kind: MediaKind?) {
     IMAGE(MediaKind.IMAGE),
     AUDIO(MediaKind.AUDIO),
     FILES(null),
+
+    /** The free online library; the only tab that uses the network. */
+    LIBRARY(null),
 }
 
 sealed interface PickerMessage {
@@ -171,6 +174,11 @@ class MediaPickerViewModel @Inject constructor(
                 accept(result)
             }
         }
+    }
+
+    /** Selects a file that was already checked on this device, such as a finished download. */
+    fun addChecked(media: MediaRef) {
+        if (state.value.selection.none { it.uri == media.uri }) accept(ProbeResult.Ok(media))
     }
 
     fun addDocuments(uris: List<Uri>) {

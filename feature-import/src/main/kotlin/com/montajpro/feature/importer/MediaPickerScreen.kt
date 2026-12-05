@@ -114,13 +114,19 @@ fun MediaPickerScreen(
     onConfirm: (List<MediaRef>) -> Unit,
     onClose: () -> Unit,
     viewModel: MediaPickerViewModel = hiltViewModel(),
+    stock: StockViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val stockState by stock.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var preview by remember { mutableStateOf<PreviewTarget?>(null) }
     var permissionRound by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(request) { viewModel.start(request) }
+    LaunchedEffect(request) {
+        viewModel.start(request)
+        stock.configure(request.kinds)
+    }
+    DisposableEffect(Unit) { onDispose { stock.cancelDownloads() } }
     BackHandler(onBack = onClose)
     // Permissions may change in system settings while the app is in the background.
     LifecycleResumeEffect(Unit) {
@@ -180,6 +186,14 @@ fun MediaPickerScreen(
                         onPreview = { preview = it },
                     )
 
+                    state.tab == PickerTab.LIBRARY -> StockTab(
+                        stock = stock,
+                        state = stockState,
+                        selection = state.selection,
+                        onReady = viewModel::addChecked,
+                        onRemove = viewModel::toggle,
+                    )
+
                     access == Access.NONE -> MpEmptyState(
                         icon = MpIcons.Lock,
                         title = stringResource(R.string.picker_permission_title),
@@ -231,7 +245,8 @@ fun MediaPickerScreen(
                             viewModel.start(request)
                             onConfirm(chosen)
                         },
-                        enabled = state.selection.isNotEmpty() && state.checking.isEmpty(),
+                        enabled = state.selection.isNotEmpty() && state.checking.isEmpty() &&
+                            stockState.downloading.isEmpty(),
                         icon = MpIcons.Check,
                         modifier = Modifier.testTag("picker-confirm"),
                     )
@@ -624,6 +639,7 @@ private fun tabLabel(tab: PickerTab): Int = when (tab) {
     PickerTab.IMAGE -> R.string.picker_tab_image
     PickerTab.AUDIO -> R.string.picker_tab_audio
     PickerTab.FILES -> R.string.picker_tab_files
+    PickerTab.LIBRARY -> R.string.picker_tab_library
 }
 
 private fun sortLabel(sort: LibrarySort): Int = when (sort) {

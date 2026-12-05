@@ -62,7 +62,7 @@ jobs:
           key: debug-keystore-v1
 
       # Runs even when a later part of the build failed: an APK that exists is always published.
-      - name: Keep the APK and verify it cannot use the network
+      - name: Keep the APK and check its network rules
         if: ${{ !cancelled() }}
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
@@ -72,8 +72,10 @@ jobs:
           fi
           aapt2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/aapt2"
           "$aapt2" dump permissions "$apk" | tee ci-out/permissions.txt
-          if grep -q 'android.permission.INTERNET' ci-out/permissions.txt; then
-            echo "::error::The APK requests INTERNET"
+          # The free library needs INTERNET, but only over https.
+          "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > ci-out/manifest.txt
+          if ! grep -E 'usesCleartextTraffic.*=false' ci-out/manifest.txt; then
+            echo "::error::The APK allows unencrypted traffic"
             exit 1
           fi
           cp "$apk" ci-out/montaj-pro-studio-debug.apk
