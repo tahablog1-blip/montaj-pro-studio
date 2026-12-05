@@ -6,6 +6,7 @@ import android.graphics.BitmapShader
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -26,6 +27,7 @@ import com.montajpro.core.graphics.Scene
 import com.montajpro.core.graphics.Shadow
 import com.montajpro.core.graphics.Shape
 import com.montajpro.core.graphics.ShapeNode
+import com.montajpro.core.graphics.Stroke
 import com.montajpro.core.graphics.TextNode
 import com.montajpro.core.model.hasArabic
 import java.io.File
@@ -111,15 +113,14 @@ class GraphicRenderer(private val typefaces: TypefaceResolver) {
 
     private fun shape(canvas: Canvas, node: ShapeNode) {
         val path = path(node.shape)
-        val fill = node.fill.takeUnless { node.shape is Shape.Arc }
+        val fill = node.fill.takeUnless { node.shape is Shape.Arc || node.shape is Shape.Line }
         val stroke = node.stroke?.takeIf { it.width > 0f }
         node.shadow?.let { shadow ->
             if (fill != null) {
                 shadowPaint(shadow, strongestAlpha(fill))?.let { drawShifted(canvas, shadow) { drawPath(path, it) } }
             } else if (stroke != null) {
                 shadowPaint(shadow, Color.alpha(stroke.argb))?.let {
-                    it.style = Paint.Style.STROKE
-                    it.strokeWidth = stroke.width
+                    outline(it, stroke)
                     drawShifted(canvas, shadow) { drawPath(path, it) }
                 }
             }
@@ -130,12 +131,21 @@ class GraphicRenderer(private val typefaces: TypefaceResolver) {
             canvas.drawPath(path, paint)
         }
         if (stroke != null) {
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = stroke.width
-                color = stroke.argb
-            }
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = stroke.argb }
+            outline(paint, stroke)
             canvas.drawPath(path, paint)
+        }
+    }
+
+    private fun outline(paint: Paint, stroke: Stroke) {
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = stroke.width
+        if (stroke.round) {
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.strokeJoin = Paint.Join.ROUND
+        }
+        if (stroke.dash > 0f && stroke.gap > 0f) {
+            paint.pathEffect = DashPathEffect(floatArrayOf(stroke.dash, stroke.gap), stroke.phase)
         }
     }
 
@@ -271,6 +281,20 @@ class GraphicRenderer(private val typefaces: TypefaceResolver) {
                 addOval(rect(shape.box), Path.Direction.CW)
             } else {
                 addArc(rect(shape.box), shape.start, shape.sweep)
+            }
+            is Shape.Line -> {
+                val points = shape.points
+                if (points.size >= 4) {
+                    moveTo(points[0], points[1])
+                    for (i in 2 until points.size - 1 step 2) lineTo(points[i], points[i + 1])
+                }
+            }
+            is Shape.Cutout -> {
+                addRect(rect(shape.outer), Path.Direction.CW)
+                // Taken out one at a time, so that two lights that overlap stay lit where they meet.
+                shape.holes.forEach { hole ->
+                    op(Path().apply { addOval(rect(hole), Path.Direction.CW) }, Path.Op.DIFFERENCE)
+                }
             }
         }
     }

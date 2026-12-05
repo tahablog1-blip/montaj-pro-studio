@@ -69,8 +69,8 @@ class CompositionFactory(
         // On the finished frame, and before what is drawn over it, so that graphics stay sharp.
         videoEffects.addAll(lookEffects(plan.video))
         val overlays = mutableListOf<TextureOverlay>()
-        if (plan.graphics.isNotEmpty()) {
-            overlays.add(GraphicTrackOverlay(plan.graphics, plan.match, graphicRenderer))
+        if (plan.graphics.isNotEmpty() || plan.tactics.isNotEmpty()) {
+            overlays.add(GraphicTrackOverlay(plan.graphics, plan.match, graphicRenderer, plan.tactics))
         }
         // Captions last: they stay readable over a graphic.
         if (plan.texts.isNotEmpty()) overlays.add(TextTrackOverlay(plan.texts, textRenderer))
