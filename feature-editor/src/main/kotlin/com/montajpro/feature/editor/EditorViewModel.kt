@@ -133,6 +133,12 @@ class EditorViewModel @Inject constructor(
 
     private var history: History<Project>? = null
     private var savedProject: Project? = null
+
+    /**
+     * Set while the tactics studio is changing this project, so that this screen neither writes
+     * over its work nor keeps showing the old copy.
+     */
+    private var lent = false
     private var settings = AppSettings()
     private var previewJob: Job? = null
     private var visible = true
@@ -218,6 +224,7 @@ class EditorViewModel @Inject constructor(
 
     /** Writes the project if it changed since the last successful write. */
     suspend fun save(): Boolean {
+        if (lent) return true
         val current = project ?: return true
         if (current == savedProject) return true
         val ok = saver.save(current).await()
@@ -234,9 +241,38 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    /** Saves and steps aside for the tactics studio. False when the project could not be written. */
+    suspend fun lend(): Boolean {
+        preview.pause()
+        if (!save()) return false
+        lent = true
+        return true
+    }
+
+    /** Reads what the studio left. Everything done there is one step to undo here. */
+    private fun takeBack() {
+        viewModelScope.launch {
+            val loaded = try {
+                projects.load(projectId)
+            } catch (e: ProjectFormatException) {
+                Log.e(TAG, "Project $projectId cannot be read back", e)
+                null
+            }
+            val current = history
+            if (loaded != null && current != null &&
+                loaded.copy(updatedAtMs = current.present.updatedAtMs) != current.present
+            ) {
+                history = current.push(loaded)
+                savedProject = loaded
+            }
+            lent = false
+            publish()
+        }
+    }
+
     fun onStart() {
         visible = true
-        refreshPreview()
+        if (lent) takeBack() else refreshPreview()
     }
 
     /** Saves, and frees the decoders so that an export or another app can use them. */
@@ -244,6 +280,7 @@ class EditorViewModel @Inject constructor(
         visible = false
         previewJob?.cancel()
         preview.release()
+        if (lent) return
         val current = project ?: return
         if (current == savedProject) return
         // The write runs in the saver's own scope, so it finishes even if this screen is destroyed.

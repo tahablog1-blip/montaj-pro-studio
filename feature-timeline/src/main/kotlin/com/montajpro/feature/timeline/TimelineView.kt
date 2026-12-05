@@ -77,6 +77,7 @@ import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpThumbnail
 import com.montajpro.ui.R
+import com.montajpro.ui.kindRes
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -269,6 +270,7 @@ private fun laneOrder(type: TrackType): Int = when (type) {
     TrackType.MUSIC -> 3
     TrackType.SFX -> 4
     TrackType.VOICE -> 5
+    TrackType.TACTIC -> 6
 }
 
 @Composable
@@ -324,14 +326,16 @@ private fun ClipBlock(
     val width = with(density) { widthPx.toDp() }
     val graphic = clip.graphic
     val verse = clip.verse
+    val tactic = clip.tactic
     // A narrow block would cut an ayah in the middle, so it is named by its place instead.
     val name = when {
         graphic != null -> stringResource(graphicKind(graphic))
+        tactic != null -> stringResource(tactic.kindRes)
         verse != null -> verseName(verse)
         else -> clip.text ?: clip.media?.name.orEmpty()
     }
     // Captions and graphics are known by what they are, other clips by how long they last.
-    val named = clip.isText || clip.isGraphic
+    val named = clip.isText || clip.isGraphic || clip.isTactic
     val description = stringResource(R.string.timeline_clip_description, name, TimeFormat.precise(clip.durationUs))
     val select by rememberUpdatedState(onSelect)
     val move by rememberUpdatedState(onDrag)
@@ -589,6 +593,7 @@ private fun laneColor(type: TrackType): Color = when (type) {
     TrackType.MUSIC -> MpColors.TrackMusic
     TrackType.SFX -> MpColors.TrackSfx
     TrackType.VOICE -> MpColors.TrackVoice
+    TrackType.TACTIC -> MpColors.TrackTactic
 }
 
 private fun trackIcon(type: TrackType): ImageVector = when (type) {
@@ -598,6 +603,7 @@ private fun trackIcon(type: TrackType): ImageVector = when (type) {
     TrackType.MUSIC -> MpIcons.Music
     TrackType.SFX -> MpIcons.Sfx
     TrackType.VOICE -> MpIcons.Mic
+    TrackType.TACTIC -> MpIcons.Tactics
 }
 
 /** What a graphic on the timeline is called: its kind of design. */
@@ -620,6 +626,7 @@ private fun trackLabel(type: TrackType): Int = when (type) {
     TrackType.MUSIC -> R.string.track_music
     TrackType.SFX -> R.string.track_sfx
     TrackType.VOICE -> R.string.track_voice
+    TrackType.TACTIC -> R.string.track_tactic
 }
 
 @Composable

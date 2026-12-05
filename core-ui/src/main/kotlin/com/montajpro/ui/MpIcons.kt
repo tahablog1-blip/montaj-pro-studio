@@ -78,6 +78,10 @@ object MpIcons {
     val Ball by icon("M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8.5l3.3 2.4-1.3 3.9h-4l-1.3-3.9zM12 8.5V3.5M15.3 10.9l5-1.6M14 14.8l3 4.2M10 14.8l-3 4.2M8.7 10.9l-5-1.6")
     val Compare by icon("M4 5h6v14H4zM14 5h6v14h-6z")
     val Bookmark by icon("M6 4h12v16l-6-4-6 4z")
+    val Eye by icon("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0")
+    val EyeOff by icon("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM4 20L20 4")
+    val Tactics by icon("M3 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0M15 4l5 5M20 4l-5 5M8 14.5C9 9 13 8 16 12M16 12l-.5-3.200M16 12l-3.200.300")
+    val Layers by icon("M12 4l9 5-9 5-9-5zM3 14l9 5 9-5")
 
     private fun icon(path: String, mirror: Boolean = false, filled: Boolean = false): Lazy<ImageVector> = lazy {
         ImageVector.Builder(

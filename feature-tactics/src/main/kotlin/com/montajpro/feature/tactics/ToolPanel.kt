@@ -1,0 +1,230 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+package com.montajpro.feature.tactics
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.montajpro.core.tactics.Placement
+import com.montajpro.core.tactics.TacticEngine
+import com.montajpro.core.tactics.TacticGroup
+import com.montajpro.core.tactics.TacticShot
+import com.montajpro.core.tactics.TacticTool
+import com.montajpro.core.tactics.fewestPoints
+import com.montajpro.core.tactics.placement
+import com.montajpro.rendering.GraphicRenderer
+import com.montajpro.ui.MpChoiceRow
+import com.montajpro.ui.MpColors
+import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpPrimaryButton
+import com.montajpro.ui.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private val CardWidth = 88.dp
+private val PictureHeight = 52.dp
+
+private const val THUMB_WIDTH = 220
+private const val THUMB_HEIGHT = 130
+private const val GRASS = 0xFF1E4A2B.toInt()
+
+/** The tools, each shown by what it draws. [tall] has room for them in rows. */
+@Composable
+internal fun ToolPanel(
+    renderer: GraphicRenderer,
+    elementCount: Int,
+    tall: Boolean,
+    onTool: (TacticTool, String) -> Unit,
+    onList: () -> Unit,
+) {
+    var group by rememberSaveable { mutableStateOf(TacticGroup.PLAYERS) }
+    val labelText = stringResource(R.string.tactics_label_default)
+    Column(Modifier.fillMaxSize().testTag("tactics-tools")) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceS),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MpChoiceRow(
+                options = TacticGroup.entries,
+                selected = group,
+                label = { stringResource(it.labelRes) },
+                onSelect = { group = it },
+                modifier = Modifier.weight(1f),
+                tag = { "tactics-group-${it.name}" },
+            )
+            TextButton(onClick = onList, modifier = Modifier.testTag("tactics-list")) {
+                Icon(MpIcons.Layers, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(MpDimens.SpaceXs))
+                Text(stringResource(R.string.tactics_elements, elementCount), maxLines = 1)
+            }
+        }
+        val tools = TacticTool.entries.filter { it.group == group }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            val cards: @Composable () -> Unit = {
+                tools.forEach { tool -> ToolCard(renderer, tool, labelText, onClick = { onTool(tool, labelText) }) }
+            }
+            if (tall) {
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(MpDimens.SpaceS),
+                    horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+                    verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+                ) { cards() }
+            } else {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(MpDimens.SpaceS),
+                    horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+                ) { cards() }
+            }
+            Text(
+                stringResource(R.string.tactics_hint_select),
+                style = MaterialTheme.typography.bodySmall,
+                color = MpColors.Muted,
+                modifier = Modifier.padding(horizontal = MpDimens.SpaceM),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolCard(renderer: GraphicRenderer, tool: TacticTool, labelText: String, onClick: () -> Unit) {
+    val picture by produceState<ImageBitmap?>(null, tool, labelText) {
+        value = withContext(Dispatchers.Default) { thumbnail(renderer, tool, labelText).asImageBitmap() }
+    }
+    Column(
+        Modifier
+            .width(CardWidth)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MpColors.Surface)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("tactics-tool-${tool.name}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val modifier = Modifier.fillMaxWidth().height(PictureHeight).background(Color(GRASS))
+        picture.let { if (it != null) Image(it, contentDescription = null, modifier) else Spacer(modifier) }
+        Text(
+            stringResource(tool.labelRes),
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = MpDimens.SpaceXs, vertical = MpDimens.SpaceXs),
+        )
+    }
+}
+
+/** The tool's own element drawn on a patch of grass, close enough to be made out. */
+private fun thumbnail(renderer: GraphicRenderer, tool: TacticTool, labelText: String): Bitmap {
+    // How wide a piece of a frame with a short side of 1000 the picture shows.
+    val view = when (tool.placement) {
+        Placement.POINTS -> 760f
+        else -> if (tool == TacticTool.LINE_OFFSIDE) 900f else if (tool == TacticTool.ARROW_ATTACK) 520f else 460f
+    }
+    val feet = when (tool) {
+        TacticTool.NAME_TAG -> 0.55f
+        TacticTool.SPOTLIGHT -> 0.62f
+        TacticTool.PLAYER_FRAME -> 0.57f
+        else -> 0.5f
+    }
+    var spec = tool.create(0.5f, feet, 1000, 1000)
+    spec = when (tool) {
+        TacticTool.LABEL -> spec.copy(text = labelText, sizePermille = 150)
+        TacticTool.NAME_TAG -> spec.copy(sizePermille = 230)
+        TacticTool.PLAYER_RING, TacticTool.PULSE_RING, TacticTool.DIRECTION_RING -> spec.copy(sizePermille = 220)
+        else -> spec
+    }
+    spec = spec.copy(style = spec.style.copy(widthPermille = spec.style.widthPermille + 4))
+    val scene = TacticEngine.scene(listOf(TacticShot(spec, 700_000, 4_000_000, settled = true)), 1000, 1000)
+    val bitmap = Bitmap.createBitmap(THUMB_WIDTH, THUMB_HEIGHT, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(GRASS)
+    val scale = THUMB_WIDTH / view
+    canvas.scale(scale, scale)
+    canvas.translate(view / 2 - 500f, view * THUMB_HEIGHT / THUMB_WIDTH / 2 - 500f)
+    renderer.draw(canvas, scene, 1000, 1000)
+    return bitmap
+}
+
+/** Shown while a chosen tool waits to be put on the picture. */
+@Composable
+internal fun PlacingPanel(
+    tool: TacticTool,
+    pointCount: Int,
+    onDone: () -> Unit,
+    onRemoveLast: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MpDimens.SpaceM).testTag("tactics-placing"),
+        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+    ) {
+        Text(stringResource(tool.labelRes), style = MaterialTheme.typography.titleSmall)
+        Text(
+            when (tool.placement) {
+                Placement.TAP -> stringResource(R.string.tactics_hint_tap)
+                Placement.DRAG -> stringResource(R.string.tactics_hint_drag)
+                Placement.POINTS -> stringResource(R.string.tactics_hint_points, pointCount)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MpColors.Muted,
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (tool.placement == Placement.POINTS) {
+                MpPrimaryButton(
+                    stringResource(R.string.tactics_done),
+                    onDone,
+                    Modifier.testTag("tactics-points-done"),
+                    enabled = pointCount >= tool.fewestPoints,
+                )
+                TextButton(onClick = onRemoveLast, enabled = pointCount > 0) {
+                    Text(stringResource(R.string.tactics_remove_last))
+                }
+            }
+            TextButton(onClick = onCancel, modifier = Modifier.testTag("tactics-placing-cancel")) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        }
+    }
+}

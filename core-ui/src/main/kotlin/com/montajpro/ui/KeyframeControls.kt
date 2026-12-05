@@ -27,7 +27,7 @@ import com.montajpro.core.model.US_PER_MS
 import com.montajpro.core.motion.Keyframes
 import java.util.Locale
 
-private val Easing.labelRes: Int
+val Easing.labelRes: Int
     get() = when (this) {
         Easing.LINEAR -> R.string.ease_linear
         Easing.EASE_IN -> R.string.ease_in

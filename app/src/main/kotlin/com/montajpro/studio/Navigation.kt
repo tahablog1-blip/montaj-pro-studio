@@ -43,6 +43,10 @@ import com.montajpro.feature.quran.QuranStep
 import com.montajpro.feature.quran.QuranViewModel
 import com.montajpro.feature.quran.RecitationsScreen
 import com.montajpro.feature.settings.SettingsScreen
+import com.montajpro.feature.tactics.TACTICS_AT_ARG
+import com.montajpro.feature.tactics.TACTICS_ELEMENT_ARG
+import com.montajpro.feature.tactics.TACTICS_PROJECT_ARG
+import com.montajpro.feature.tactics.TacticStudioScreen
 import com.montajpro.feature.templates.TEMPLATE_ID_ARG
 import com.montajpro.feature.templates.TemplateDetailScreen
 import com.montajpro.feature.templates.TemplateDetailViewModel
@@ -68,6 +72,9 @@ private object Routes {
     const val TEMPLATE = "template/{$TEMPLATE_ID_ARG}"
     const val QURAN = "quran"
     const val RECITATIONS = "recitations/{$RECITER_ARG}"
+    const val ANALYSIS = "analysis"
+    const val TACTICS = "tactics/{$TACTICS_PROJECT_ARG}" +
+        "?$TACTICS_AT_ARG={$TACTICS_AT_ARG}&$TACTICS_ELEMENT_ARG={$TACTICS_ELEMENT_ARG}"
 
     fun editor(id: String) = "editor/$id"
 
@@ -76,6 +83,9 @@ private object Routes {
     fun template(id: String) = "template/$id"
 
     fun recitations(reciter: String) = "recitations/$reciter"
+
+    fun tactics(id: String, atUs: Long = 0, element: String? = null) =
+        "tactics/$id?$TACTICS_AT_ARG=$atUs" + element?.let { "&$TACTICS_ELEMENT_ARG=$it" }.orEmpty()
 }
 
 /** Ignores a second tap while the screen is already leaving, which would empty the back stack. */
@@ -100,6 +110,7 @@ fun MontajNavHost() {
                     onNewProject = { nav.open(Routes.NEW) },
                     onTemplates = { nav.open(Routes.TEMPLATES) },
                     onQuran = { nav.open(Routes.QURAN) },
+                    onTactics = { nav.open(Routes.ANALYSIS) },
                     onOpenProject = { nav.open(Routes.editor(it)) },
                     onSettings = { nav.open(Routes.SETTINGS) },
                 )
@@ -118,6 +129,41 @@ fun MontajNavHost() {
             ) { entry ->
                 EditorScreen(
                     onBack = { nav.back(entry) },
+                    onExport = { nav.open(Routes.export(it)) },
+                    onTactics = { id, atUs, element -> nav.open(Routes.tactics(id, atUs, element)) },
+                )
+            }
+            composable(Routes.ANALYSIS) { entry ->
+                NewAnalysis(
+                    onCreated = { id -> nav.navigate(Routes.tactics(id)) { popUpTo(Routes.HOME) } },
+                    onClose = { nav.back(entry) },
+                )
+            }
+            composable(
+                Routes.TACTICS,
+                arguments = listOf(
+                    navArgument(TACTICS_PROJECT_ARG) { type = NavType.StringType },
+                    navArgument(TACTICS_AT_ARG) {
+                        type = NavType.LongType
+                        defaultValue = 0L
+                    },
+                    navArgument(TACTICS_ELEMENT_ARG) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                ),
+            ) { entry ->
+                val id = entry.arguments?.getString(TACTICS_PROJECT_ARG).orEmpty()
+                TacticStudioScreen(
+                    onBack = {
+                        // Opened straight from the home screen, leaving goes on to the editor.
+                        if (nav.previousBackStackEntry?.destination?.route == Routes.EDITOR) {
+                            nav.back(entry)
+                        } else if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                            nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
+                        }
+                    },
                     onExport = { nav.open(Routes.export(it)) },
                 )
             }
@@ -189,6 +235,48 @@ private fun NewProject(
         NewProjectState.Choosing -> MediaPickerScreen(
             request = PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE)),
             title = stringResource(R.string.home_new_project),
+            onConfirm = { viewModel.create(name, it) },
+            onClose = onClose,
+        )
+
+        NewProjectState.Creating -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+
+        is NewProjectState.Created -> LaunchedEffect(current.projectId) { onCreated(current.projectId) }
+
+        NewProjectState.Failed -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            MpEmptyState(
+                icon = MpIcons.Warning,
+                title = stringResource(R.string.new_project_failed_title),
+                body = stringResource(R.string.new_project_failed_body),
+            ) {
+                MpPrimaryButton(stringResource(R.string.common_back), onClose)
+            }
+        }
+    }
+}
+
+/** A match video is chosen and made into a project, and the tactics studio opens on it. */
+@Composable
+private fun NewAnalysis(
+    onCreated: (String) -> Unit,
+    onClose: () -> Unit,
+    viewModel: NewProjectViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val date = DateUtils.formatDateTime(
+        context,
+        System.currentTimeMillis(),
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
+    )
+    val name = stringResource(R.string.tactics_project_name, date)
+
+    when (val current = state) {
+        NewProjectState.Choosing -> MediaPickerScreen(
+            request = PickerRequest(setOf(MediaKind.VIDEO)),
+            title = stringResource(R.string.tactics_pick_video),
             onConfirm = { viewModel.create(name, it) },
             onClose = onClose,
         )

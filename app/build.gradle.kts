@@ -27,8 +27,8 @@ android {
         applicationId = "com.montajpro.studio"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 8
-        versionName = "0.8.0"
+        versionCode = 9
+        versionName = "0.9.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -81,6 +81,7 @@ dependencies {
     implementation(project(":feature-import"))
     implementation(project(":feature-editor"))
     implementation(project(":feature-football"))
+    implementation(project(":feature-tactics"))
     implementation(project(":feature-export"))
     implementation(project(":feature-settings"))
     implementation(project(":feature-templates"))

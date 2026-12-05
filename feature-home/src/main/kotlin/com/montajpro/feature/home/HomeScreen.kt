@@ -79,6 +79,7 @@ fun HomeScreen(
     onNewProject: () -> Unit,
     onTemplates: () -> Unit,
     onQuran: () -> Unit,
+    onTactics: () -> Unit,
     onOpenProject: (String) -> Unit,
     onSettings: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -145,6 +146,9 @@ fun HomeScreen(
                 }
                 item(key = "quran") {
                     WayCard(MpIcons.Bookmark, R.string.home_quran, R.string.home_quran_hint, "home-quran", onQuran)
+                }
+                item(key = "tactics") {
+                    WayCard(MpIcons.Tactics, R.string.tactics_home, R.string.tactics_home_hint, "home-tactics", onTactics)
                 }
                 item(key = "recent") {
                     Row(verticalAlignment = Alignment.CenterVertically) {

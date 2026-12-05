@@ -1,0 +1,247 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package com.montajpro.feature.tactics
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.montajpro.core.graphics.Scene
+import com.montajpro.core.tactics.HandleRole
+import com.montajpro.core.tactics.TacticEditing
+import com.montajpro.core.tactics.TacticEngine
+import com.montajpro.core.tactics.TacticHandle
+import com.montajpro.core.tactics.TacticShot
+import com.montajpro.core.tactics.through
+import com.montajpro.feature.editor.PreviewSurface
+import com.montajpro.rendering.GraphicRenderer
+import com.montajpro.ui.MpColors
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.withContext
+
+/** The drawing over the picture is no finer than this across its short side. */
+private const val OVERLAY_SHORT_SIDE = 720
+
+/** How far from a handle a finger still takes hold of it, and how near an element counts as on it. */
+private val HandleReach = 24.dp
+private val TouchSlop = 14.dp
+
+/** An element that is only being drawn is given this much time, which only its movement looks at. */
+private const val DRAFT_US = 4_000_000L
+
+/** The video, the tactical drawing over it, and the handles of the element being changed. */
+@Composable
+internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState, modifier: Modifier = Modifier) {
+    val player by viewModel.preview.player.collectAsStateWithLifecycle()
+    val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+    val playing by viewModel.preview.isPlaying.collectAsStateWithLifecycle()
+    val frame = state.frame
+
+    // The picture is never mirrored, in any language.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BoxWithConstraints(modifier.background(Color.Black).clipToBounds(), contentAlignment = Alignment.Center) {
+            val ratio = frame.width.toFloat() / frame.height
+            val width = if (maxWidth / maxHeight > ratio) maxHeight * ratio else maxWidth
+            val height = if (maxWidth / maxHeight > ratio) maxHeight else maxWidth / ratio
+            val density = LocalDensity.current
+            val widthPx = with(density) { width.toPx() }
+            val heightPx = with(density) { height.toPx() }
+
+            Box(Modifier.size(width, height).testTag("tactics-stage")) {
+                PreviewSurface(player, frame, Modifier.fillMaxSize())
+
+                val shots = shots(state, position, playing)
+                Overlay(shots, widthPx, heightPx, viewModel.renderer, Modifier.fillMaxSize())
+                if (!playing) Marks(viewModel, state, position, Modifier.fillMaxSize())
+
+                val reach = with(density) { HandleReach.toPx() }
+                val slop = with(density) { TouchSlop.toPx() }
+                val currentWidth by rememberUpdatedState(widthPx)
+                val currentHeight by rememberUpdatedState(heightPx)
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .testTag("tactics-touch")
+                        .pointerInput(viewModel) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                val w = currentWidth
+                                val h = currentHeight
+                                if (w <= 0f || h <= 0f) return@awaitEachGesture
+                                val start = down.position
+                                viewModel.touchStart(
+                                    start.x / w, start.y / h, reach / w, reach / h,
+                                    viewModel.designUnits(slop, minOf(w, h)),
+                                )
+                                down.consume()
+                                var moved = false
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                    if (change == null || event.changes.any { it.id != down.id && it.pressed }) {
+                                        viewModel.touchCancel()
+                                        break
+                                    }
+                                    if (!change.pressed) {
+                                        change.consume()
+                                        viewModel.touchEnd(moved)
+                                        break
+                                    }
+                                    if (!moved &&
+                                        (change.position - start).getDistance() > viewConfiguration.touchSlop
+                                    ) {
+                                        moved = true
+                                    }
+                                    if (moved) {
+                                        viewModel.touchDrag(change.position.x / w, change.position.y / h)
+                                        change.consume()
+                                    }
+                                }
+                            }
+                        },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * What to draw now. While the film is stopped, elements stand complete so that they can be seen and
+ * adjusted; while it plays they arrive, move and leave exactly as in the exported video.
+ */
+private fun shots(state: StudioUiState, positionUs: Long, playing: Boolean): List<TacticShot> {
+    val shots = state.cues
+        .filter { positionUs >= it.startUs && positionUs < it.endUs }
+        .mapTo(ArrayList()) { TacticShot(it.spec, positionUs - it.startUs, it.endUs - it.startUs, settled = !playing) }
+    val frame = state.frame
+    val draft = state.stroke ?: state.armed?.through(state.points, frame.width, frame.height)
+    if (draft != null) shots.add(TacticShot(draft, 0, DRAFT_US, settled = true))
+    return shots
+}
+
+/** Draws into two bitmaps by turns, and only when the picture would change. */
+private class Frames(width: Int, height: Int) {
+    private val bitmaps = Array(2) { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }
+    private var next = 0
+    private var last: Scene? = null
+
+    fun draw(renderer: GraphicRenderer, shots: List<TacticShot>): ImageBitmap? {
+        val bitmap = bitmaps[next]
+        val scene = TacticEngine.scene(shots, bitmap.width, bitmap.height)
+        if (scene == last) return null
+        last = scene
+        next = 1 - next
+        renderer.draw(bitmap, listOf(scene))
+        return bitmap.asImageBitmap()
+    }
+}
+
+/** The same engine and the same drawing as the export, at the size the picture is shown. */
+@Composable
+private fun Overlay(
+    shots: List<TacticShot>,
+    widthPx: Float,
+    heightPx: Float,
+    renderer: GraphicRenderer,
+    modifier: Modifier,
+) {
+    val short = minOf(widthPx, heightPx)
+    if (short < 2f) return
+    val shrink = minOf(1f, OVERLAY_SHORT_SIDE / short)
+    val width = (widthPx * shrink).roundToInt().coerceAtLeast(2)
+    val height = (heightPx * shrink).roundToInt().coerceAtLeast(2)
+    val frames = remember(width, height) { Frames(width, height) }
+    var picture by remember(width, height) { mutableStateOf<ImageBitmap?>(null) }
+    val latest by rememberUpdatedState(shots)
+
+    LaunchedEffect(frames, renderer) {
+        // When drawing falls behind, only the newest moment is drawn.
+        snapshotFlow { latest }.conflate().collect { now ->
+            val drawn = withContext(Dispatchers.Default) { frames.draw(renderer, now) }
+            if (drawn != null) picture = drawn
+        }
+    }
+    picture?.let { Image(it, contentDescription = null, modifier, contentScale = ContentScale.FillBounds) }
+}
+
+/** Handles of the selected element, and the points touched for a new one. */
+@Composable
+private fun Marks(viewModel: TacticStudioViewModel, state: StudioUiState, positionUs: Long, modifier: Modifier) {
+    val selected = state.selected
+    val local = selected?.let { viewModel.localUs(it.clip, positionUs) }
+    val handles: List<TacticHandle> =
+        if (selected != null && local != null && !selected.track.muted && !selected.track.locked) {
+            TacticEditing.handles(selected.spec, local, state.frame.width, state.frame.height)
+        } else {
+            emptyList()
+        }
+    Canvas(modifier) {
+        val radius = 7.dp.toPx()
+        fun mark(x: Float, y: Float, colour: Color) {
+            val centre = Offset(x * size.width, y * size.height)
+            drawCircle(Color.Black.copy(alpha = 0.45f), radius + 2.dp.toPx(), centre)
+            drawCircle(Color.White, radius, centre)
+            drawCircle(colour, radius - 2.5.dp.toPx(), centre)
+        }
+        handles.forEach { handle ->
+            mark(
+                handle.x,
+                handle.y,
+                when (handle.role) {
+                    HandleRole.POINT -> MpColors.Violet
+                    HandleRole.BEND -> MpColors.Blue
+                    HandleRole.SIZE -> MpColors.Warning
+                    HandleRole.DIRECTION -> MpColors.Success
+                },
+            )
+        }
+        val points = state.points.chunked(2)
+        points.zipWithNext().forEach { (from, to) ->
+            drawLine(
+                Color.White,
+                Offset(from[0] * size.width, from[1] * size.height),
+                Offset(to[0] * size.width, to[1] * size.height),
+                strokeWidth = 2.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())),
+            )
+        }
+        points.forEach { mark(it[0], it[1], MpColors.Violet) }
+        if (state.armed != null) {
+            drawRect(MpColors.VioletLight, style = Stroke(2.dp.toPx()))
+        }
+    }
+}

@@ -159,10 +159,17 @@ object TacticEditing {
     }
 
     /** The topmost of the elements on screen at [atUs] that a touch lands on, or null. */
-    fun pick(cues: List<TacticCue>, atUs: Long, x: Float, y: Float, width: Int, height: Int): String? =
-        cues.lastOrNull { cue ->
-            atUs >= cue.startUs && atUs < cue.endUs && hit(cue.spec, atUs - cue.startUs, x, y, width, height)
-        }?.clipId
+    fun pick(
+        cues: List<TacticCue>,
+        atUs: Long,
+        x: Float,
+        y: Float,
+        width: Int,
+        height: Int,
+        slop: Float = 28f,
+    ): String? = cues.lastOrNull { cue ->
+        atUs >= cue.startUs && atUs < cue.endUs && hit(cue.spec, atUs - cue.startUs, x, y, width, height, slop)
+    }?.clipId
 
     fun handles(spec: TacticSpec, localUs: Long, width: Int, height: Int): List<TacticHandle> {
         val (w, h) = TacticEngine.designSize(width, height)

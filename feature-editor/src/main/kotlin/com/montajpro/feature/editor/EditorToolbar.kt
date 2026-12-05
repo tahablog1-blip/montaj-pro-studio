@@ -39,9 +39,15 @@ private class Tool(
 fun EditorToolbar(
     selection: Pair<Track, Clip>?,
     viewModel: EditorViewModel,
+    /** Opens the tactics studio, on one of its elements when an id is given. */
+    onTactics: (elementId: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tools = if (selection == null) projectTools(viewModel) else clipTools(selection.first, selection.second, viewModel)
+    val tools = if (selection == null) {
+        projectTools(viewModel, onTactics)
+    } else {
+        clipTools(selection.first, selection.second, viewModel, onTactics)
+    }
     Surface(color = MpColors.Surface, modifier = modifier.fillMaxWidth()) {
         // A new scroll position for each kind of selection, starting at the first tool.
         key(selection?.first?.type) {
@@ -61,8 +67,9 @@ fun EditorToolbar(
     }
 }
 
-private fun projectTools(vm: EditorViewModel): List<Tool> = listOf(
+private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): List<Tool> = listOf(
     Tool("add", MpIcons.Plus, R.string.tool_add) { vm.openPicker(PickTarget.Main) },
+    Tool("tactics", MpIcons.Tactics, R.string.tool_tactics) { onTactics(null) },
     Tool("football", MpIcons.Ball, R.string.tool_football) { vm.showStudio(StudioPage.BROWSE) },
     Tool("text", MpIcons.Text, R.string.tool_text) { vm.newText() },
     Tool("effects", MpIcons.Effects, R.string.tool_effects) { vm.openLook(LookTab.EFFECTS) },
@@ -75,7 +82,12 @@ private fun projectTools(vm: EditorViewModel): List<Tool> = listOf(
     Tool("aspect", MpIcons.Aspect, R.string.tool_aspect) { vm.openPanel(EditorPanel.PROJECT) },
 )
 
-private fun clipTools(track: Track, clip: Clip, vm: EditorViewModel): List<Tool> {
+private fun clipTools(
+    track: Track,
+    clip: Clip,
+    vm: EditorViewModel,
+    onTactics: (String?) -> Unit,
+): List<Tool> {
     val free = !track.locked
     val common = listOf(
         Tool("split", MpIcons.Split, R.string.tool_split, free) { vm.split() },
@@ -122,6 +134,10 @@ private fun clipTools(track: Track, clip: Clip, vm: EditorViewModel): List<Tool>
             Tool("delete", MpIcons.Trash, R.string.tool_delete, free) { vm.delete() },
             Tool("duplicate", MpIcons.Duplicate, R.string.tool_duplicate, free) { vm.duplicate() },
         )
+
+        track.type == TrackType.TACTIC -> listOf(
+            Tool("edit-tactic", MpIcons.Tactics, R.string.tool_tactics_edit) { onTactics(clip.id) },
+        ) + common
 
         track.type == TrackType.TEXT -> listOf(
             Tool("edit-text", MpIcons.Text, R.string.tool_edit, free) { vm.editSelectedText() },

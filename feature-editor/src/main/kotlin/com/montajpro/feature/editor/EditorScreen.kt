@@ -106,6 +106,8 @@ private const val EFFECT_THUMB_PX = 200
 fun EditorScreen(
     onBack: () -> Unit,
     onExport: (projectId: String) -> Unit,
+    /** Opens the tactics studio at [atUs], on one of its elements when an id is given. */
+    onTactics: (projectId: String, atUs: Long, elementId: String?) -> Unit,
     viewModel: EditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -196,6 +198,12 @@ fun EditorScreen(
                             state = state,
                             viewModel = viewModel,
                             timeline = timeline,
+                            onTactics = { elementId ->
+                                scope.launch {
+                                    val atUs = viewModel.preview.positionUs.value
+                                    if (viewModel.lend()) onTactics(project.id, atUs, elementId)
+                                }
+                            },
                             onImportSubtitles = { subtitleImport.launch(arrayOf("*/*")) },
                             onExportSubtitles = { subtitleExport.launch("${project.name}.srt") },
                             modifier = modifier,
@@ -611,6 +619,7 @@ private fun Controls(
     state: EditorUiState,
     viewModel: EditorViewModel,
     timeline: TimelineState,
+    onTactics: (elementId: String?) -> Unit,
     onImportSubtitles: () -> Unit,
     onExportSubtitles: () -> Unit,
     modifier: Modifier,
@@ -688,7 +697,7 @@ private fun Controls(
                     actions = viewModel,
                     modifier = Modifier.weight(1f),
                 )
-                EditorToolbar(selection, viewModel)
+                EditorToolbar(selection, viewModel, onTactics)
             }
         }
     }

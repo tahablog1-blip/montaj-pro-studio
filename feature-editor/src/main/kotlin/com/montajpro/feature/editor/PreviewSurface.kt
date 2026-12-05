@@ -24,7 +24,7 @@ import com.montajpro.core.export.FrameSize
  * and it rejects a request to clear any surface other than its current one.
  */
 @Composable
-internal fun PreviewSurface(player: Player?, size: FrameSize, modifier: Modifier = Modifier) {
+fun PreviewSurface(player: Player?, size: FrameSize, modifier: Modifier = Modifier) {
     var surface by remember { mutableStateOf<SurfaceView?>(null) }
     AndroidView(
         factory = { context ->
