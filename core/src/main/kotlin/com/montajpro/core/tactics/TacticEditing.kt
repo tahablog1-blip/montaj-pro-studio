@@ -3,6 +3,7 @@ package com.montajpro.core.tactics
 import com.montajpro.core.graphics.Box
 import com.montajpro.core.model.Easing
 import com.montajpro.core.motion.Keyframes
+import com.montajpro.core.render.TacticCue
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -130,6 +131,38 @@ object TacticEditing {
         fun shrink(points: List<Float>) = points.filterIndexed { i, _ -> i / 2 != index }
         return spec.copy(points = shrink(spec.points), keys = spec.keys.map { it.copy(points = shrink(it.points)) })
     }
+
+    /**
+     * Changes the form of a zone. A free shape needs corners to drag, so two opposite ones become
+     * four; going back, many corners become the two of the box around them.
+     */
+    fun reform(spec: TacticSpec, form: ZoneForm): TacticSpec {
+        if (spec.kind != TacticKind.ZONE || spec.zone == form) return spec
+        fun corners(points: List<Float>): List<Float> {
+            val xs = points.filterIndexed { i, _ -> i % 2 == 0 }
+            val ys = points.filterIndexed { i, _ -> i % 2 == 1 }
+            val left = xs.min()
+            val top = ys.min()
+            return if (form == ZoneForm.POLYGON) {
+                listOf(left, top, xs.max(), top, xs.max(), ys.max(), left, ys.max())
+            } else {
+                listOf(left, top, xs.max(), ys.max())
+            }
+        }
+        val reshape = if (form == ZoneForm.POLYGON) spec.pointCount < 3 else spec.pointCount > 2
+        if (!reshape) return spec.copy(zone = form)
+        return spec.copy(
+            zone = form,
+            points = corners(spec.points),
+            keys = spec.keys.map { it.copy(points = corners(it.points)) },
+        )
+    }
+
+    /** The topmost of the elements on screen at [atUs] that a touch lands on, or null. */
+    fun pick(cues: List<TacticCue>, atUs: Long, x: Float, y: Float, width: Int, height: Int): String? =
+        cues.lastOrNull { cue ->
+            atUs >= cue.startUs && atUs < cue.endUs && hit(cue.spec, atUs - cue.startUs, x, y, width, height)
+        }?.clipId
 
     fun handles(spec: TacticSpec, localUs: Long, width: Int, height: Int): List<TacticHandle> {
         val (w, h) = TacticEngine.designSize(width, height)

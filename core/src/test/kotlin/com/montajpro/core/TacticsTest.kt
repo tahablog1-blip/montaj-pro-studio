@@ -14,6 +14,7 @@ import com.montajpro.core.model.Project
 import com.montajpro.core.model.TrackType
 import com.montajpro.core.model.US_PER_SECOND
 import com.montajpro.core.render.RenderPlanner
+import com.montajpro.core.render.TacticCue
 import com.montajpro.core.tactics.GeometryKey
 import com.montajpro.core.tactics.HandleRole
 import com.montajpro.core.tactics.TacticEditing
@@ -28,7 +29,12 @@ import com.montajpro.core.tactics.TacticShot
 import com.montajpro.core.tactics.TacticSpec
 import com.montajpro.core.tactics.TacticStyle
 import com.montajpro.core.tactics.TacticTool
+import com.montajpro.core.tactics.ZoneForm
 import com.montajpro.core.tactics.accepts
+import com.montajpro.core.tactics.between
+import com.montajpro.core.tactics.placement
+import com.montajpro.core.tactics.through
+import com.montajpro.core.tactics.Placement
 import com.montajpro.core.tactics.sanitised
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -374,5 +380,55 @@ class TacticsTest {
         assertEquals(3, cutouts.size)
         assertTrue(cutouts.all { it.holes.size == 2 })
         assertNotNull(cutouts.first())
+    }
+
+    @Test
+    fun `a stroke draws an arrow from where it began to where it ended`() {
+        val drawn = TacticTool.ARROW_PASS.between(0.2f, 0.6f, 0.7f, 0.3f, W, H)!!
+        assertEquals(listOf(0.2f, 0.6f, 0.7f, 0.3f), drawn.points)
+        assertEquals(TacticTool.ARROW_PASS.create(0.5f, 0.5f, W, H).style, drawn.style)
+        assertNull("a touch is not a stroke", TacticTool.ARROW_PASS.between(0.2f, 0.6f, 0.205f, 0.6f, W, H))
+        assertNull("a ring is placed, not drawn", TacticTool.PLAYER_RING.between(0.2f, 0.6f, 0.7f, 0.3f, W, H))
+        TacticTool.entries.filter { it.placement == Placement.DRAG }.forEach { tool ->
+            val spec = tool.between(0.1f, 0.2f, 0.8f, 0.9f, W, H)!!
+            assertTrue(tool.name, spec.kind.accepts(spec.points))
+        }
+    }
+
+    @Test
+    fun `touched points make a line or a free zone once there are enough`() {
+        val two = listOf(0.2f, 0.2f, 0.3f, 0.5f)
+        assertEquals(two, TacticTool.LINE_UNIT.through(two, W, H)!!.points)
+        assertNull("a zone needs three corners", TacticTool.ZONE_FREE.through(two, W, H))
+        assertEquals(3, TacticTool.ZONE_FREE.through(two + listOf(0.6f, 0.4f), W, H)!!.pointCount)
+        assertNull(TacticTool.LINE_UNIT.through(listOf(0.2f, 0.2f), W, H))
+        assertNull("no more than twelve", TacticTool.LINE_UNIT.through(List(26) { 0.5f }, W, H))
+        assertNull(TacticTool.ARROW_PASS.through(two, W, H))
+    }
+
+    @Test
+    fun `a zone changes form without moving`() {
+        var oval = spec(TacticTool.ZONE_OVAL)
+        oval = TacticEditing.addKey(oval, 0)
+        val free = TacticEditing.reform(oval, ZoneForm.POLYGON)
+        assertEquals(4, free.pointCount)
+        assertEquals(4, free.keys.single().points.size / 2)
+        assertTrue(free.kind.accepts(free.points))
+        val back = TacticEditing.reform(free, ZoneForm.ELLIPSE)
+        assertEquals(oval.points, back.points)
+        assertEquals(oval.keys.single().points, back.keys.single().points)
+        assertEquals(ZoneForm.RECT, TacticEditing.reform(oval, ZoneForm.RECT).zone)
+        assertEquals(2, TacticEditing.reform(oval, ZoneForm.RECT).pointCount)
+    }
+
+    @Test
+    fun `a touch picks the topmost element on screen`() {
+        val zone = TacticCue("zone", spec(TacticTool.ZONE_RECT), 0, 5 * S)
+        val ring = TacticCue("ring", spec(TacticTool.PLAYER_RING), 0, 2 * S)
+        val cues = listOf(zone, ring)
+        assertEquals("ring", TacticEditing.pick(cues, S, 0.5f, 0.5f, W, H))
+        assertEquals("zone", TacticEditing.pick(cues, 3 * S, 0.5f, 0.5f, W, H))
+        assertNull(TacticEditing.pick(cues, S, 0.02f, 0.02f, W, H))
+        assertNull(TacticEditing.pick(cues, 6 * S, 0.5f, 0.5f, W, H))
     }
 }
