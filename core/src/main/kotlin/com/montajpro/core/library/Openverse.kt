@@ -20,7 +20,9 @@ object Openverse {
             add("license_type" to if (commercialOnly) "commercial,modification" else "modification")
             add("mature" to "false")
             if (type == StockType.MUSIC) add("category" to "music")
-            if (type == StockType.SOUND) add("category" to "sound_effect")
+            // Freesound, where the sound effects are, files nothing under a category, so asking for
+            // the sound_effect category finds nothing. The shelf asks for that source instead.
+            if (type == StockType.SOUND) add("source" to "freesound")
         }
         return StockUrls.query("https://api.openverse.org/v1/$path/", parameters)
     }

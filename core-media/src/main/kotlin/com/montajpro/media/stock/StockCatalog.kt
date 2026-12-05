@@ -1,5 +1,6 @@
 package com.montajpro.media.stock
 
+import android.util.Log
 import com.montajpro.core.codec.JsonFormatException
 import com.montajpro.core.library.NasaLibrary
 import com.montajpro.core.library.Openverse
@@ -28,12 +29,15 @@ class StockCatalog @Inject constructor(private val http: StockHttp) {
             StockProvider.NASA -> NasaLibrary.searchUrl(query, type, page)
         }
         val text = http.bytes(url, MAX_ANSWER).toString(Charsets.UTF_8)
-        reading(provider) {
+        val result = reading(provider) {
             when (provider) {
                 StockProvider.OPENVERSE -> Openverse.parse(text, type)
                 StockProvider.NASA -> NasaLibrary.parse(text, type, page)
             }
         }
+        // Counts only: the searched words stay out of the log.
+        Log.i("StockCatalog", "${provider.name} ${type.name} page $page: ${result.items.size} usable results")
+        result
     }
 
     /** The address to watch or listen to before downloading; null when none can be played. */

@@ -183,7 +183,7 @@ class EditorRobot(private val rule: MontajRule) {
     /** Colour on screen at a point of the 9:16 picture inside the preview, as fractions. */
     fun previewPixel(x: Float, y: Float): Int = previewPixels(listOf(x to y)).single()
 
-    private fun previewPixels(points: List<Pair<Float, Float>>): List<Int> {
+    fun previewPixels(points: List<Pair<Float, Float>>): List<Int> {
         val bounds = rule.onNodeWithTag("preview").fetchSemanticsNode().boundsInWindow
         val height = min(bounds.height, bounds.width * 16f / 9f)
         val width = height * 9f / 16f

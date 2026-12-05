@@ -351,7 +351,7 @@ private fun PictureTile(
         Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
             Text(item.title, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                ltr(listOf(item.license.label, item.creator).filter { it.isNotEmpty() }.joinToString(" · ")),
+                listOf(item.license.label, item.creator).filter { it.isNotEmpty() }.joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = MpColors.Muted,
                 maxLines = 1,
@@ -383,7 +383,7 @@ private fun SoundRow(index: Int, item: StockItem, status: ItemState, onDetails: 
                 item.creator.ifEmpty { null },
             ).joinToString(" · ")
             Text(
-                ltr(details),
+                details,
                 style = MaterialTheme.typography.bodySmall,
                 color = MpColors.Muted,
                 maxLines = 1,
@@ -443,12 +443,10 @@ private fun DetailsDialog(
                 Preview(item, stock)
                 Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 3)
                 Fact(stringResource(R.string.stock_from, item.provider.title))
-                Fact(
-                    stringResource(
-                        R.string.stock_by,
-                        item.creator.ifEmpty { stringResource(R.string.stock_unknown_creator) },
-                    ),
-                )
+                // Isolated, so that a closing full stop stays at the end of a Latin name.
+                val creator = item.creator.takeIf { it.isNotEmpty() }?.let(::isolate)
+                    ?: stringResource(R.string.stock_unknown_creator)
+                Fact(stringResource(R.string.stock_by, creator))
                 Fact(stringResource(R.string.stock_license, ltr(item.license.label)))
                 val license = item.license
                 Fact(
@@ -657,5 +655,8 @@ private fun suggestionLabel(suggestion: StockSuggestion): Int = when (suggestion
     StockSuggestion.APPLAUSE -> R.string.stock_s_applause
     StockSuggestion.RAIN -> R.string.stock_s_rain
 }
+
+/** Keeps a name of either direction together inside an Arabic or English sentence. */
+private fun isolate(text: String) = "\u2068$text\u2069"
 
 private const val THUMB_PX = 360

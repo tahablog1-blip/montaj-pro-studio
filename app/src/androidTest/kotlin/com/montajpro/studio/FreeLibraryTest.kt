@@ -1,5 +1,7 @@
 package com.montajpro.studio
 
+import android.graphics.Color
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -112,6 +114,12 @@ class FreeLibraryTest {
         assertEquals(StockProvider.NASA, credit.provider)
         Log.i("Acceptance", "Result $chosen: ${media.name} ${media.width}x${media.height} ${credit.text()}")
         app.awaitPreview()
+        // The player needs a few seconds for a large picture. It is fitted across the middle of
+        // the 9:16 frame, so something there must stop being black.
+        val middle = (1..9).flatMap { x -> (8..12).map { y -> x / 10f to y / 20f } }
+        app.await("the downloaded picture in the preview", 30_000) {
+            app.previewPixels(middle).any { Color.red(it) + Color.green(it) + Color.blue(it) > 90 }
+        }
         app.screenshot("library-photo-on-timeline")
     }
 
@@ -119,9 +127,13 @@ class FreeLibraryTest {
         app.tool("deselect", ifPresent = true)
         app.tool("music")
         app.click("picker-tab-LIBRARY")
+        app.click("stock-type-MUSIC")
+        app.click("stock-provider-OPENVERSE")
+        suggest("CALM")
+        awaitResults("Openverse music")
+        app.screenshot("library-openverse-music")
         app.click("stock-type-SOUND")
         app.click("stock-provider-OPENVERSE")
-        // The shelf and service were just changed; the suggestion starts the search there.
         suggest("RAIN")
         awaitResults("Openverse sounds")
         app.screenshot("library-openverse-sounds")
@@ -172,9 +184,19 @@ class FreeLibraryTest {
         app.click("stock-item-0")
         app.awaitTag("stock-details-get")
         // Time for the preview to resolve and start; the picture is kept for a person to judge.
-        Thread.sleep(12_000)
+        settle(12_000)
         app.screenshot("library-nasa-video-preview")
         close()
+
+        // Openverse pictures, the third shelf of that service.
+        app.click("stock-type-PHOTO")
+        app.click("stock-provider-OPENVERSE")
+        suggest("EARTH")
+        awaitResults("Openverse pictures")
+        settle()
+        app.screenshot("library-openverse-photos")
+        app.click("stock-type-VIDEO")
+        awaitResults("NASA videos again")
 
         val media = runBlocking {
             val results = inspect.stockCatalog().search(StockProvider.NASA, StockType.VIDEO, "earth from space", 1, true)
@@ -236,13 +258,19 @@ class FreeLibraryTest {
         assertTrue("$what: the screen says \"${note()}\"", app.exists("stock-item-0"))
     }
 
-    /** Lets thumbnails arrive before a picture of the screen is taken. */
-    private fun settle() = Thread.sleep(8_000)
+    /** Lets pictures arrive before the screen is photographed; frames are only drawn while synced. */
+    private fun settle(milliseconds: Long = 8_000) {
+        val until = SystemClock.uptimeMillis() + milliseconds
+        while (SystemClock.uptimeMillis() < until) {
+            Thread.sleep(250)
+            compose.waitForIdle()
+        }
+    }
 
     private fun details(picture: String) {
         app.click("stock-item-0")
         app.awaitTag("stock-details-get")
-        Thread.sleep(8_000)
+        settle()
         app.screenshot(picture)
         close()
     }

@@ -55,7 +55,9 @@ class StockLibraryTest {
         val strict = Openverse.searchUrl("rain & wind", StockType.SOUND, 2, commercialOnly = true)
         assertTrue(strict.startsWith("https://api.openverse.org/v1/audio/?q=rain%20%26%20wind&page=2&page_size=20"))
         assertTrue(strict.contains("license_type=commercial%2Cmodification"))
-        assertTrue(strict.contains("category=sound_effect"))
+        // Freesound has no categories, so the sound shelf names the source.
+        assertTrue(strict.contains("source=freesound"))
+        assertFalse(strict.contains("category="))
         val open = Openverse.searchUrl("sea", StockType.PHOTO, 1, commercialOnly = false)
         assertTrue(open.startsWith("https://api.openverse.org/v1/images/?"))
         assertTrue(open.contains("license_type=modification"))
