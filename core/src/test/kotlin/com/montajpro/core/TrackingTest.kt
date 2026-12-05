@@ -1,0 +1,364 @@
+package com.montajpro.core
+
+import com.montajpro.core.motion.Pose
+import com.montajpro.core.tactics.GeometryKey
+import com.montajpro.core.tactics.TacticGeometry
+import com.montajpro.core.tactics.TacticKind
+import com.montajpro.core.tactics.TacticSpec
+import com.montajpro.core.tracking.Appearance
+import com.montajpro.core.tracking.CameraMotion
+import com.montajpro.core.tracking.Detection
+import com.montajpro.core.tracking.Follower
+import com.montajpro.core.tracking.FrameMapping
+import com.montajpro.core.tracking.PathPoint
+import com.montajpro.core.tracking.Picture
+import com.montajpro.core.tracking.Place
+import com.montajpro.core.tracking.PlayerDetector
+import com.montajpro.core.tracking.Region
+import com.montajpro.core.tracking.Sight
+import com.montajpro.core.tracking.Thumb
+import com.montajpro.core.tracking.TrackBinding
+import com.montajpro.core.tracking.TrackBox
+import com.montajpro.core.tracking.TrackEnd
+import com.montajpro.core.tracking.TrackResult
+import com.montajpro.core.tracking.TrackSample
+import com.montajpro.core.tracking.TrackSmoothing
+import com.montajpro.core.tracking.Yolox
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.ln
+
+private const val W = 640
+private const val H = 360
+private const val STEP_US = 80_000L
+private const val WHITE = 0xEEEEEE
+private const val RED = 0xC22A2A
+private const val BLACK = 0x151515
+
+/** A player of a made-up match: where his feet are on the pitch, in pixels, at a given frame. */
+private class Actor(val shirt: Int, val shorts: Int, val feet: (Int) -> Pair<Float, Float>) {
+    fun box(frame: Int, camera: Pair<Float, Float>): TrackBox {
+        val (x, y) = feet(frame)
+        return TrackBox(x + camera.first, y + camera.second - 30f, 24f, 60f)
+    }
+}
+
+/** One frame: striped grass that moves with the camera, and the players on it, the later in front. */
+private class Scene(
+    private val actors: List<Actor>,
+    private val frame: Int,
+    private val camera: Pair<Float, Float>,
+    private val pitch: Int = 0,
+) : Picture {
+    override val width = W
+    override val height = H
+    private val boxes = actors.map { it.box(frame, camera) }
+
+    override fun rgb(x: Int, y: Int): Int {
+        for (i in actors.indices.reversed()) {
+            val box = boxes[i]
+            if (box.contains(x + 0.5f, y + 0.5f)) {
+                return if (y + 0.5f < box.cy) actors[i].shirt else actors[i].shorts
+            }
+        }
+        val wx = Math.floorDiv((x - camera.first).toInt(), 20)
+        val wy = Math.floorDiv((y - camera.second).toInt(), 20)
+        val noise = ((wx * 73856093) xor (wy * 19349663) xor (pitch * 83492791)).ushr(7) and 63
+        // A second pitch is far darker, as another shot would be.
+        return if (pitch == 0) ((40 + noise) shl 16) or ((130 + noise) shl 8) or 40 else (noise shl 16) or (noise shl 8) or noise
+    }
+}
+
+/** Sees every actor whose middle is in the region, unless told otherwise for a frame. */
+private class Film(
+    val actors: List<Actor>,
+    val camera: (Int) -> Pair<Float, Float> = { 0f to 0f },
+    val cutAt: Int = Int.MAX_VALUE,
+    val report: (frame: Int, actor: Int, box: TrackBox) -> List<TrackBox> = { _, _, box -> listOf(box) },
+) {
+    private var current = 0
+
+    fun picture(frame: Int): Picture {
+        current = frame
+        return Scene(actors, frame, camera(frame), if (frame >= cutAt) 1 else 0)
+    }
+
+    val detector = PlayerDetector { picture, region ->
+        actors.indices.flatMap { i ->
+            report(current, i, actors[i].box(current, camera(current)))
+                .filter { inRegion(it, region) && it.cx > 0 && it.cx < picture.width }
+                .map { Detection(it, 0.9f) }
+        }
+    }
+
+    private fun inRegion(box: TrackBox, region: Region) =
+        box.cx >= region.left && box.cx <= region.left + region.width &&
+            box.cy >= region.top && box.cy <= region.top + region.height
+
+    /** Taps the actor in the first frame and follows him to [frames]. */
+    fun follow(actor: Int, frames: Int): Pair<TrackResult, Follower> {
+        val first = picture(0)
+        val box = actors[actor].box(0, camera(0))
+        val chosen = Follower.find(detector, first, box.cx / W, box.cy / H)
+        assertNotNull("the tapped player should be found", chosen)
+        val follower = Follower.start(detector, 0, first, chosen!!)
+        for (frame in 1..frames) {
+            if (!follower.next(frame * STEP_US, picture(frame))) break
+        }
+        return follower.finish() to follower
+    }
+
+    /** How far, in pixels, the sample is from the actor's true place. */
+    fun error(actor: Int, sample: TrackSample): Float {
+        val frame = (sample.timeUs / STEP_US).toInt()
+        val truth = actors[actor].box(frame, camera(frame))
+        return maxOf(abs(sample.cx * W - truth.cx), abs(sample.cy * H - truth.cy))
+    }
+}
+
+class TrackingTest {
+    @Test
+    fun readsAPersonOutOfTheModelsAnswer() {
+        val output = FloatArray(Yolox.rows() * 85)
+        // The cell 10, 6 of the finest grid (8 pixels), a box 40 by 80 in the model's picture.
+        val row = (6 * 52 + 10) * 85
+        output[row] = 0.5f
+        output[row + 1] = 0.5f
+        output[row + 2] = ln(40f / 8)
+        output[row + 3] = ln(80f / 8)
+        output[row + 4] = 0.9f
+        output[row + 5] = 0.8f
+        // A ball in another cell is of no interest.
+        val other = (20 * 52 + 20) * 85
+        output[other + 4] = 0.9f
+        output[other + 5 + 32] = 0.9f
+        // The region is 832 wide at 100, 50: two of its pixels for each of the model's.
+        val found = Yolox.people(output, Region(100f, 50f, 832f, 832f))
+        assertEquals(1, found.size)
+        val box = found[0].box
+        assertEquals(100f + 84f * 2, box.cx, 0.1f)
+        assertEquals(50f + 52f * 2, box.cy, 0.1f)
+        assertEquals(80f, box.width, 0.1f)
+        assertEquals(160f, box.height, 0.1f)
+        assertEquals(0.72f, found[0].score, 0.001f)
+    }
+
+    @Test
+    fun coloursTellTeamsApart() {
+        val actors = listOf(
+            Actor(WHITE, WHITE) { 100f to 200f },
+            Actor(WHITE, WHITE) { 200f to 200f },
+            Actor(RED, BLACK) { 300f to 200f },
+        )
+        val picture = Scene(actors, 0, 0f to 0f)
+        val looks = actors.map { Appearance.of(picture, it.box(0, 0f to 0f))!! }
+        assertTrue(looks[0].similarity(looks[1]) > 0.9f)
+        assertTrue(looks[0].similarity(looks[2]) < 0.4f)
+    }
+
+    @Test
+    fun findsHowTheCameraMovedAndNoticesACut() {
+        val first = Thumb.of(Scene(emptyList(), 0, 0f to 0f))
+        val moved = Thumb.of(Scene(emptyList(), 1, 17f to -7f))
+        val shift = CameraMotion.between(first, moved)
+        assertEquals(17f / W, shift.dx, 0.004f)
+        assertEquals(-7f / H, shift.dy, 0.008f)
+        assertTrue(!CameraMotion.isCut(first, moved, shift))
+        val elsewhere = Thumb.of(Scene(emptyList(), 2, 0f to 0f, pitch = 1))
+        assertTrue(CameraMotion.isCut(first, elsewhere, CameraMotion.between(first, elsewhere)))
+    }
+
+    @Test
+    fun followsARunningPlayerWhileTheCameraPans() {
+        val film = Film(
+            listOf(Actor(WHITE, WHITE) { f -> (120f + 3f * f) to 220f }, Actor(RED, BLACK) { _ -> 300f to 150f }),
+            camera = { f -> 6f * f to 0f },
+        )
+        val (result, _) = film.follow(0, 30)
+        assertEquals(TrackEnd.REACHED, result.end)
+        assertEquals(31, result.samples.size)
+        assertTrue(result.samples.all { it.sight == Sight.SEEN && film.error(0, it) < 4f })
+        // The camera's movement was measured on the way.
+        assertEquals(6f * 30 / W, result.samples.last().cameraX, 0.03f)
+    }
+
+    @Test
+    fun staysOnHisManWhenAnOpponentCrosses() {
+        val film = Film(
+            listOf(
+                Actor(WHITE, WHITE) { f -> (150f + 8f * f) to 200f },
+                Actor(RED, BLACK) { f -> (390f - 8f * f) to 204f },
+            ),
+        )
+        val (result, _) = film.follow(0, 30)
+        assertEquals(TrackEnd.REACHED, result.end)
+        assertTrue(film.error(0, result.samples.last()) < 4f)
+    }
+
+    @Test
+    fun marksTheMomentATeamMateCouldBeTakenForHim() {
+        val film = Film(
+            listOf(
+                Actor(WHITE, WHITE) { f -> (150f + 8f * f) to 200f },
+                Actor(WHITE, WHITE) { f -> (390f - 8f * f) to 212f },
+            ),
+        )
+        val (result, _) = film.follow(0, 30)
+        // They pass each other at the fifteenth frame.
+        val doubts = result.doubts()
+        assertTrue("expected the crossing to be marked, got $doubts", doubts.any { 15 * STEP_US in it.first - STEP_US..it.last + STEP_US })
+        assertTrue("the first frames are in no doubt", doubts.none { 0L in it })
+    }
+
+    @Test
+    fun aBoxRoundTwoPlayersDoesNotTakeHisPlace() {
+        val film = Film(
+            listOf(Actor(WHITE, WHITE) { f -> (150f + 5f * f) to 200f }),
+            // For two frames the detector draws one tall wide box round him and something beside him.
+            report = { frame, _, box ->
+                if (frame in 8..9) listOf(TrackBox(box.cx + 10f, box.cy + 20f, 48f, 108f)) else listOf(box)
+            },
+        )
+        val (result, _) = film.follow(0, 30)
+        assertEquals(TrackEnd.REACHED, result.end)
+        assertTrue(result.samples.filter { it.timeUs > 12 * STEP_US }.all { it.sight == Sight.SEEN && film.error(0, it) < 4f })
+    }
+
+    @Test
+    fun givesUpOnAPlayerWhoStaysHiddenAndDropsTheGuesses() {
+        val film = Film(
+            listOf(Actor(WHITE, WHITE) { f -> (150f + 3f * f) to 200f }),
+            report = { frame, _, box -> if (frame < 10) listOf(box) else emptyList() },
+        )
+        val (result, _) = film.follow(0, 60)
+        assertEquals(TrackEnd.LOST, result.end)
+        assertEquals(9 * STEP_US, result.samples.last().timeUs)
+    }
+
+    @Test
+    fun saysWhenHeLeftThePicture() {
+        val film = Film(listOf(Actor(WHITE, WHITE) { f -> (560f + 9f * f) to 200f }))
+        val (result, _) = film.follow(0, 60)
+        assertEquals(TrackEnd.LEFT, result.end)
+        assertTrue(result.samples.last().cx > 0.95f)
+    }
+
+    @Test
+    fun stopsWhereTheShotChanges() {
+        val film = Film(listOf(Actor(WHITE, WHITE) { _ -> 300f to 200f }), cutAt = 12)
+        val (result, _) = film.follow(0, 30)
+        assertEquals(TrackEnd.CUT, result.end)
+        assertEquals(11 * STEP_US, result.samples.last().timeUs)
+    }
+
+    @Test
+    fun smoothingTakesOutTheShakeAndKeepsThePath() {
+        val samples = (0..40).map { i ->
+            val shake = if (i % 2 == 0) 0.006f else -0.006f
+            TrackSample(i * STEP_US, 0.2f + 0.01f * i + shake, 0.5f + shake, 0.04f, 0.2f, Sight.SEEN, 1f)
+        }
+        val smooth = TrackSmoothing.smooth(samples)
+        for (i in 5..35) {
+            assertEquals(0.2f + 0.01f * i, smooth[i].cx, 0.0025f)
+            assertEquals(0.5f, smooth[i].cy, 0.0025f)
+        }
+        assertEquals(samples.first().cx, smooth.first().cx, 0.0001f)
+        assertEquals(samples.last().cx, smooth.last().cx, 0.0001f)
+    }
+
+    @Test
+    fun mapsPlacesBetweenTheSourceAndTheFilmBothWays() {
+        // A wide video fitted into a tall film leaves bands above and below.
+        val fitted = FrameMapping(1920, 1080, 1080, 1920)
+        val corner = fitted.toFilm(Place(0f, 0f))
+        assertEquals(0f, corner.x, 0.001f)
+        assertEquals(0.5f - 607.5f / 1920 / 2, corner.y, 0.001f)
+        // Filling it instead cuts the sides off.
+        val filled = FrameMapping(1920, 1080, 1080, 1920, fill = true)
+        assertTrue(filled.toFilm(Place(0f, 0f)).x < -1f)
+        assertEquals(0f, filled.toFilm(Place(0f, 0f)).y, 0.001f)
+        // A quarter turn clockwise puts the top left corner at the top right.
+        val turned = FrameMapping(1920, 1080, 1080, 1920, rotationDegrees = 90)
+        assertEquals(1f, turned.toFilm(Place(0f, 0f)).x, 0.001f)
+        assertEquals(0f, turned.toFilm(Place(0f, 0f)).y, 0.001f)
+
+        val pose = Pose(dx = 0.1f, dy = -0.05f, scale = 1.4f, rotationDegrees = 20f)
+        for (rotation in listOf(0, 90, 180, 270)) {
+            for (mirrored in listOf(false, true)) {
+                for (fill in listOf(false, true)) {
+                    val mapping = FrameMapping(1280, 720, 1080, 1080, mirrored, rotation, fill)
+                    val back = mapping.toSource(mapping.toFilm(Place(0.3f, 0.8f), pose), pose)
+                    assertEquals(0.3f, back.x, 0.001f)
+                    assertEquals(0.8f, back.y, 0.001f)
+                }
+            }
+        }
+    }
+
+    private fun walk(from: Int, to: Int): List<PathPoint> = (from..to).map { i ->
+        val x = 0.2f + 0.01f * i
+        PathPoint(i * STEP_US, Place(x, 0.4f), Place(x, 0.6f))
+    }
+
+    @Test
+    fun aRingGoesUnderHisFeetAndAStraightRunNeedsFewKeys() {
+        val ring = TacticSpec(TacticKind.CIRCLE, listOf(0.5f, 0.5f))
+        val path = walk(0, 30)
+        val bound = TrackBinding.bind(ring, path, TrackBinding.boundPoints(ring, 0, path.first()))
+        assertEquals(2, bound.keys.size)
+        val middle = TacticGeometry.pointsAt(bound, 15 * STEP_US)
+        assertEquals(0.35f, middle[0], 0.002f)
+        assertEquals(0.6f, middle[1], 0.002f)
+        // After the path ends the ring stays where it was left.
+        assertEquals(0.5f, TacticGeometry.pointsAt(bound, 100 * STEP_US)[0], 0.002f)
+    }
+
+    @Test
+    fun anArrowKeepsItsPlaceBesideHimAndACardPointsAtHisHead() {
+        val arrow = TacticSpec(TacticKind.ARROW, listOf(0.25f, 0.55f, 0.45f, 0.35f))
+        val path = walk(0, 20)
+        val bound = TrackBinding.bind(arrow, path, TrackBinding.boundPoints(arrow, 0, path.first()))
+        val end = TacticGeometry.pointsAt(bound, 20 * STEP_US)
+        listOf(0.45f, 0.55f, 0.65f, 0.35f).forEachIndexed { i, expected -> assertEquals(expected, end[i], 0.003f) }
+
+        val tag = TacticSpec(TacticKind.TAG, listOf(0.9f, 0.9f))
+        val tagged = TrackBinding.bind(tag, path, listOf(0))
+        assertEquals(0.4f, TacticGeometry.pointsAt(tagged, 10 * STEP_US)[1], 0.002f)
+    }
+
+    @Test
+    fun aLineGivesEachCornerItsOwnPlayerAndRedoingKeepsWhatCameBefore() {
+        val line = TacticSpec(TacticKind.LINE, listOf(0.2f, 0.6f, 0.8f, 0.7f))
+        val first = walk(0, 20)
+        val corner = TrackBinding.boundPoints(line, 0, first.first())
+        assertEquals(listOf(0), corner)
+        val one = TrackBinding.bind(line, first, corner)
+        // The other corner has its own man, who stands still elsewhere.
+        val second = (0..20).map { PathPoint(it * STEP_US, Place(0.7f, 0.5f), Place(0.7f, 0.75f)) }
+        val two = TrackBinding.bind(one, second, TrackBinding.boundPoints(one, 0, second.first()))
+        val at = TacticGeometry.pointsAt(two, 10 * STEP_US)
+        listOf(0.3f, 0.6f, 0.7f, 0.75f).forEachIndexed { i, expected -> assertEquals(expected, at[i], 0.003f) }
+
+        // Following again from the middle changes only what comes after.
+        val again = (10..20).map { PathPoint(it * STEP_US, Place(0.1f, 0.1f), Place(0.1f, 0.2f)) }
+        val redone = TrackBinding.bind(two, again, listOf(0))
+        assertEquals(0.25f, TacticGeometry.pointsAt(redone, 5 * STEP_US)[0], 0.003f)
+        assertEquals(0.1f, TacticGeometry.pointsAt(redone, 15 * STEP_US)[0], 0.003f)
+        assertEquals(0.7f, TacticGeometry.pointsAt(redone, 15 * STEP_US)[2], 0.003f)
+        assertTrue(redone.keys.zipWithNext().all { (a: GeometryKey, b: GeometryKey) -> b.atUs > a.atUs })
+    }
+
+    @Test
+    fun aLongWanderingPathStaysWithinTheKeyLimit() {
+        val ring = TacticSpec(TacticKind.CIRCLE, listOf(0.5f, 0.5f))
+        val path = (0..1500).map { i ->
+            val x = 0.5f + if (i % 2 == 0) 0.05f else -0.05f
+            PathPoint(i * STEP_US, Place(x, 0.4f), Place(x, 0.6f))
+        }
+        val bound = TrackBinding.bind(ring, path, listOf(0))
+        assertTrue(bound.keys.size in 2..600)
+    }
+}
