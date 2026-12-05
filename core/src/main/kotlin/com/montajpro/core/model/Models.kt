@@ -96,6 +96,8 @@ data class Clip(
     val fadeOutUs: Long = 0,
     val rotationDegrees: Int = 0,
     val mirrored: Boolean = false,
+    /** A main-track clip cropped to cover the frame, instead of shown whole with bars beside it. */
+    val fillFrame: Boolean = false,
     /** Visual effects and colour grading apply to clips on the main video track. */
     val effects: List<ClipEffect> = emptyList(),
     val color: ColorSpec = ColorSpec(),

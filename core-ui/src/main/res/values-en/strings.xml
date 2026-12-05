@@ -105,6 +105,7 @@
     <string name="tool_replace">Replace</string>
     <string name="tool_rotate">Rotate</string>
     <string name="tool_mirror">Mirror</string>
+    <string name="tool_fill">Fill frame</string>
     <string name="tool_volume">Volume</string>
     <string name="tool_edit">Edit</string>
     <string name="tool_earlier">Earlier</string>
@@ -1060,4 +1061,28 @@
     <string name="stock_cancel">Cancel the download</string>
     <string name="export_credits_title">Credits you must give</string>
     <string name="export_credits_body">This project uses files that require credit. Put this text in the description when you publish.</string>
+    <string name="home_templates">Start from a template</string>
+    <string name="home_templates_hint">Pick a template, then add your photos and clips.</string>
+    <string name="templates_title">Templates</string>
+    <string name="templates_cat_all">All</string>
+    <string name="templates_cat_social">Reels and TikTok</string>
+    <string name="templates_cat_business">Ads and shops</string>
+    <string name="templates_cat_vlog">Vlog and travel</string>
+    <string name="templates_cat_learn">How-to and learning</string>
+    <string name="templates_cat_occasion">Occasions and quotes</string>
+    <string name="templates_cat_channel">YouTube</string>
+    <string name="template_shots_exact">Photos or clips needed: %1$d</string>
+    <string name="template_shots_range">Photos or clips: %1$d to %2$d</string>
+    <string name="template_preview_note">The preview uses sample art; your photos and clips replace it.</string>
+    <string name="template_texts">Words</string>
+    <string name="template_texts_hint">Clear a line to leave it out. Everything can still be changed in the editor.</string>
+    <string name="template_fill">Fill the frame</string>
+    <string name="template_fill_hint">Edges of photos and clips are cropped instead of showing black bars.</string>
+    <string name="template_music">Music (optional)</string>
+    <string name="template_music_pick">Choose a sound file</string>
+    <string name="template_music_remove">Remove the music</string>
+    <string name="template_use">Choose photos and clips</string>
+    <string name="template_too_few">This template needs at least %1$d; you chose %2$d.</string>
+    <string name="template_failed">The template could not be prepared. Try again.</string>
+    <string name="template_project_name">%1$s · %2$s</string>
 </resources>

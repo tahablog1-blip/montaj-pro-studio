@@ -8,6 +8,9 @@ import com.montajpro.core.model.Project
 import com.montajpro.core.model.TrackType
 import com.montajpro.core.subtitle.Srt
 import com.montajpro.core.subtitle.SubtitleCue
+import com.montajpro.core.templates.MontageTemplate
+import com.montajpro.core.templates.TemplateBuilder
+import com.montajpro.core.templates.TemplateChoice
 
 /** Creates a project and places the chosen media on the right tracks. */
 class CreateProjectWithMedia(
@@ -19,6 +22,19 @@ class CreateProjectWithMedia(
         val filled = AddMedia(editor)(empty, media, atUs = 0)
         repository.save(filled)
         return filled
+    }
+}
+
+/** Creates a project that is already cut, moved and titled as a template says. */
+class CreateProjectFromTemplate(
+    private val repository: ProjectRepository,
+    private val editor: TimelineEditor,
+) {
+    suspend operator fun invoke(name: String, template: MontageTemplate, choice: TemplateChoice): Project {
+        val empty = repository.create(name, template.aspect)
+        val built = TemplateBuilder(editor).build(empty, template, choice)
+        repository.save(built)
+        return built
     }
 }
 

@@ -30,6 +30,8 @@ class PreviewController(
     private val context: Context,
     private val compositions: CompositionFactory,
     private val scope: CoroutineScope,
+    /** Starts again from the beginning at the end, for a film that is only being shown. */
+    private val loops: Boolean = false,
 ) {
     private val mutablePlayer = MutableStateFlow<CompositionPlayer?>(null)
     val player: StateFlow<CompositionPlayer?> = mutablePlayer.asStateFlow()
@@ -66,6 +68,8 @@ class PreviewController(
             if (playbackState == Player.STATE_ENDED) {
                 mutablePosition.value = plan?.durationUs ?: 0L
                 mutablePlayer.value?.pause()
+                // Posted: the player is still reporting, and is not asked to move from inside that.
+                if (loops) scope.launch(Dispatchers.Main) { play() }
             }
         }
 

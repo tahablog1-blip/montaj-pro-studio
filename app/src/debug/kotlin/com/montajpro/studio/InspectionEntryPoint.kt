@@ -6,6 +6,7 @@ import com.montajpro.media.stock.CreditStore
 import com.montajpro.media.stock.StockCatalog
 import com.montajpro.media.stock.StockDownloader
 import com.montajpro.rendering.GraphicRenderer
+import com.montajpro.rendering.TextRenderer
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -20,4 +21,5 @@ interface InspectionEntryPoint {
     fun stockCatalog(): StockCatalog
     fun stockDownloader(): StockDownloader
     fun credits(): CreditStore
+    fun textRenderer(): TextRenderer
 }

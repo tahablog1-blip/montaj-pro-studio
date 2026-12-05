@@ -497,6 +497,9 @@ class EditorViewModel @Inject constructor(
 
     fun mirror() = onTarget { p, c -> editor.toggleMirror(p, c.id) }
 
+    /** Crops the clip to the film's shape, or shows all of it with bars beside it. */
+    fun toggleFill() = onTarget { p, c -> editor.setFill(p, c.id, !c.fillFrame) }
+
     /** Moves the selected main clip one place; the accessible alternative to dragging. */
     fun shift(by: Int) = onTarget { p, c ->
         val index = p.mainTrack.clips.indexOfFirst { it.id == c.id }

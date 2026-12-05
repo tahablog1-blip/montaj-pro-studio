@@ -105,6 +105,7 @@
     <string name="tool_replace">استبدال</string>
     <string name="tool_rotate">تدوير</string>
     <string name="tool_mirror">قلب أفقي</string>
+    <string name="tool_fill">ملء الإطار</string>
     <string name="tool_volume">الصوت</string>
     <string name="tool_edit">تعديل</string>
     <string name="tool_earlier">تقديم</string>
@@ -1060,4 +1061,28 @@
     <string name="stock_cancel">إلغاء التنزيل</string>
     <string name="export_credits_title">حقوق يجب ذكرها</string>
     <string name="export_credits_body">يستخدم هذا المشروع ملفات تشترط ذكر أصحابها. ضع هذا النص في وصف الفيديو عند نشره.</string>
+    <string name="home_templates">ابدأ من قالب</string>
+    <string name="home_templates_hint">اختر قالباً ثم أضف صورك ومقاطعك.</string>
+    <string name="templates_title">القوالب</string>
+    <string name="templates_cat_all">الكل</string>
+    <string name="templates_cat_social">ريلز وتيك توك</string>
+    <string name="templates_cat_business">إعلانات ومتاجر</string>
+    <string name="templates_cat_vlog">فلوج وسفر</string>
+    <string name="templates_cat_learn">شرح وتعليم</string>
+    <string name="templates_cat_occasion">مناسبات واقتباسات</string>
+    <string name="templates_cat_channel">يوتيوب</string>
+    <string name="template_shots_exact">الصور أو المقاطع المطلوبة: %1$d</string>
+    <string name="template_shots_range">الصور أو المقاطع: من %1$d إلى %2$d</string>
+    <string name="template_preview_note">المعاينة برسوم تجريبية؛ تحل محلها صورك ومقاطعك.</string>
+    <string name="template_texts">النصوص</string>
+    <string name="template_texts_hint">امسح السطر لإخفائه. ويمكنك تعديل كل شيء لاحقاً في المحرر.</string>
+    <string name="template_fill">ملء الشاشة</string>
+    <string name="template_fill_hint">تُقص أطراف الصور والمقاطع بدل ظهور أشرطة سوداء.</string>
+    <string name="template_music">الموسيقى (اختياري)</string>
+    <string name="template_music_pick">اختر ملفاً صوتياً</string>
+    <string name="template_music_remove">إزالة الموسيقى</string>
+    <string name="template_use">اختر الصور والمقاطع</string>
+    <string name="template_too_few">هذا القالب يحتاج %1$d على الأقل، واخترت %2$d.</string>
+    <string name="template_failed">تعذّر تجهيز القالب. حاول مرة أخرى.</string>
+    <string name="template_project_name">%1$s · %2$s</string>
 </resources>

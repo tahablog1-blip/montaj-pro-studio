@@ -3,6 +3,7 @@ package com.montajpro.data
 import android.content.Context
 import androidx.room.Room
 import com.montajpro.core.domain.AddMedia
+import com.montajpro.core.domain.CreateProjectFromTemplate
 import com.montajpro.core.domain.CreateProjectWithMedia
 import com.montajpro.core.domain.PresetRepository
 import com.montajpro.core.domain.ProjectRepository
@@ -57,6 +58,10 @@ object DataModule {
 
     @Provides
     fun addMedia(editor: TimelineEditor): AddMedia = AddMedia(editor)
+
+    @Provides
+    fun createProjectFromTemplate(repository: ProjectRepository, editor: TimelineEditor): CreateProjectFromTemplate =
+        CreateProjectFromTemplate(repository, editor)
 
     @Provides
     fun subtitleExchange(editor: TimelineEditor): SubtitleExchange = SubtitleExchange(editor)

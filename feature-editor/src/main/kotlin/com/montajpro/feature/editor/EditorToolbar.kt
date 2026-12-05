@@ -30,6 +30,7 @@ private class Tool(
     val icon: ImageVector,
     val label: Int,
     val enabled: Boolean = true,
+    val selected: Boolean = false,
     val action: () -> Unit,
 )
 
@@ -51,6 +52,7 @@ fun EditorToolbar(
                         label = stringResource(tool.label),
                         onClick = tool.action,
                         enabled = tool.enabled,
+                        selected = tool.selected,
                         modifier = Modifier.testTag("tool-${tool.id}"),
                     )
                 }
@@ -107,6 +109,7 @@ private fun clipTools(track: Track, clip: Clip, vm: EditorViewModel): List<Tool>
                 },
                 Tool("rotate", MpIcons.Rotate, R.string.tool_rotate, free) { vm.rotate() },
                 Tool("mirror", MpIcons.Mirror, R.string.tool_mirror, free) { vm.mirror() },
+                Tool("fill", MpIcons.Fullscreen, R.string.tool_fill, free, clip.fillFrame) { vm.toggleFill() },
             )
         }
 

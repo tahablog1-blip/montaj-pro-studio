@@ -51,6 +51,7 @@ data class VideoSegment(
     val transition: TransitionSpec = TransitionSpec(),
     val transform: Map<TransformValue, Int> = emptyMap(),
     val transformKeys: Map<TransformValue, List<Keyframe>> = emptyMap(),
+    val fillFrame: Boolean = false,
 ) {
     val durationUs: Long get() = outUs - inUs
 }
@@ -115,6 +116,7 @@ object RenderPlanner {
                 transition = clip.transition,
                 transform = clip.transform,
                 transformKeys = clip.transformKeys,
+                fillFrame = clip.fillFrame,
             )
         }
 

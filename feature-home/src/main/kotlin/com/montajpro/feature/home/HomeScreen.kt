@@ -76,6 +76,7 @@ private class ProjectActions(
 @Composable
 fun HomeScreen(
     onNewProject: () -> Unit,
+    onTemplates: () -> Unit,
     onOpenProject: (String) -> Unit,
     onSettings: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -137,6 +138,7 @@ fun HomeScreen(
                     }
                 }
                 item(key = "new") { NewProjectCard(onNewProject) }
+                item(key = "templates") { TemplatesCard(onTemplates) }
                 item(key = "recent") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -244,6 +246,32 @@ private fun NewProjectCard(onClick: () -> Unit) {
         Column {
             Text(stringResource(R.string.home_new_project), style = MaterialTheme.typography.titleLarge, color = Color.White)
             Text(stringResource(R.string.home_new_hint), style = MaterialTheme.typography.bodySmall, color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun TemplatesCard(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(MpColors.SurfaceHigh)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 72.dp)
+            .padding(horizontal = MpDimens.SpaceXl, vertical = MpDimens.SpaceM)
+            .testTag("home-templates"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(MpIcons.Projects, contentDescription = null, tint = MpColors.VioletLight, modifier = Modifier.size(32.dp))
+        Spacer(Modifier.width(MpDimens.SpaceL))
+        Column {
+            Text(stringResource(R.string.home_templates), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.home_templates_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MpColors.Muted,
+            )
         }
     }
 }

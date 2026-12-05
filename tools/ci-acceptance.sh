@@ -46,6 +46,7 @@ run LookAndTextTest
 run MixTransitionTest
 run FootballRenderTest
 run FootballStudioTest
+run TemplateFlowTest
 # Talks to the real services of the free library, so it needs the runner's internet connection.
 run FreeLibraryTest
 

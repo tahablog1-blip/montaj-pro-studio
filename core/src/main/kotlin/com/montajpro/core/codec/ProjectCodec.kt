@@ -40,9 +40,10 @@ class ProjectFormatException(message: String, cause: Throwable? = null) : Except
  * 1: the first release. 2: effects, colour, movement, transitions and the wider caption styling.
  * 3: the settings of each effect, keyframes, and the position of clips.
  * 4: match graphics and the match they describe.
+ * 5: clips that cover the frame.
  */
 object ProjectCodec {
-    const val SCHEMA_VERSION = 4
+    const val SCHEMA_VERSION = 5
 
     fun encode(project: Project): String = Json.write(
         mapOf(
@@ -142,6 +143,7 @@ object ProjectCodec {
         put("fadeOutUs", clip.fadeOutUs)
         put("rotation", clip.rotationDegrees)
         put("mirrored", clip.mirrored)
+        if (clip.fillFrame) put("fill", true)
         clip.media?.let {
             put(
                 "media",
@@ -232,6 +234,7 @@ object ProjectCodec {
         fadeOutUs = map.long("fadeOutUs", 0).coerceAtLeast(0),
         rotationDegrees = ((map.int("rotation", 0) % 360 + 360) % 360) / 90 * 90,
         mirrored = map["mirrored"] == true,
+        fillFrame = map["fill"] == true,
         media = map["media"]?.asMap()?.let {
             MediaRef(
                 uri = it.string("uri"),

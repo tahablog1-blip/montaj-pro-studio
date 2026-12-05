@@ -513,6 +513,9 @@ class TimelineEditor(private val newId: () -> String) {
     fun toggleMirror(project: Project, clipId: String): EditResult =
         edit(project, clipId) { it.copy(mirrored = !it.mirrored) }
 
+    fun setFill(project: Project, clipId: String, fill: Boolean): EditResult =
+        editPicture(project, clipId) { it.copy(fillFrame = fill) }
+
     fun updateText(project: Project, clipId: String, text: String, style: TextStyleSpec): EditResult {
         val (_, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
         if (!clip.isText) return reject(RejectReason.WRONG_KIND)

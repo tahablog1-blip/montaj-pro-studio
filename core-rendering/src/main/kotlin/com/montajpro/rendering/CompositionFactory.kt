@@ -49,7 +49,8 @@ class CompositionFactory(
         val stillFrameRate = maxFrameRate ?: PREVIEW_STILL_FRAME_RATE
         val mainHasAudio = plan.video.any { it.media.kind == MediaKind.VIDEO && it.media.hasAudio }
 
-        val videoItems = plan.video.map { videoItem(it, mainHasAudio, stillFrameRate) }
+        val frameShape = size.width.toFloat() / size.height
+        val videoItems = plan.video.map { videoItem(it, mainHasAudio, stillFrameRate, frameShape) }
         val sequences = mutableListOf(
             if (mainHasAudio) {
                 EditedMediaItemSequence.withAudioAndVideoFrom(videoItems)
@@ -85,7 +86,12 @@ class CompositionFactory(
             .build()
     }
 
-    private fun videoItem(segment: VideoSegment, keepAudio: Boolean, stillFrameRate: Int): EditedMediaItem {
+    private fun videoItem(
+        segment: VideoSegment,
+        keepAudio: Boolean,
+        stillFrameRate: Int,
+        frameShape: Float,
+    ): EditedMediaItem {
         val media = segment.media
         val isImage = media.kind == MediaKind.IMAGE
         val mediaItem = MediaItem.Builder()
@@ -108,6 +114,10 @@ class CompositionFactory(
                     .setRotationDegrees(((360 - segment.rotationDegrees) % 360).toFloat())
                     .build(),
             )
+        }
+        // Cropped from the source at its own resolution, after it has been turned the right way up.
+        if (segment.fillFrame) {
+            videoEffects.add(Presentation.createForAspectRatio(frameShape, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
         }
         val audible = keepAudio && !isImage && media.hasAudio
         val audioProcessors: List<AudioProcessor> = if (audible) {

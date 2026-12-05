@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -28,6 +30,7 @@ import androidx.navigation.navArgument
 import com.montajpro.core.model.MediaKind
 import com.montajpro.feature.editor.EditorScreen
 import com.montajpro.feature.editor.PROJECT_ID_ARG
+import com.montajpro.feature.editor.ProjectPreview
 import com.montajpro.feature.export.ExportScreen
 import com.montajpro.feature.export.ExportViewModel
 import com.montajpro.feature.home.HomeScreen
@@ -36,6 +39,11 @@ import com.montajpro.feature.home.NewProjectViewModel
 import com.montajpro.feature.importer.MediaPickerScreen
 import com.montajpro.feature.importer.PickerRequest
 import com.montajpro.feature.settings.SettingsScreen
+import com.montajpro.feature.templates.TEMPLATE_ID_ARG
+import com.montajpro.feature.templates.TemplateDetailScreen
+import com.montajpro.feature.templates.TemplateDetailViewModel
+import com.montajpro.feature.templates.TemplateStep
+import com.montajpro.feature.templates.TemplatesScreen
 import com.montajpro.ui.MP_MOTION_MS
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpEmptyState
@@ -49,10 +57,14 @@ private object Routes {
     const val SETTINGS = "settings"
     const val EDITOR = "editor/{$PROJECT_ID_ARG}"
     const val EXPORT = "export/{${ExportViewModel.PROJECT_ARG}}"
+    const val TEMPLATES = "templates"
+    const val TEMPLATE = "template/{$TEMPLATE_ID_ARG}"
 
     fun editor(id: String) = "editor/$id"
 
     fun export(id: String) = "export/$id"
+
+    fun template(id: String) = "template/$id"
 }
 
 /** Ignores a second tap while the screen is already leaving, which would empty the back stack. */
@@ -75,6 +87,7 @@ fun MontajNavHost() {
             composable(Routes.HOME) {
                 HomeScreen(
                     onNewProject = { nav.open(Routes.NEW) },
+                    onTemplates = { nav.open(Routes.TEMPLATES) },
                     onOpenProject = { nav.open(Routes.editor(it)) },
                     onSettings = { nav.open(Routes.SETTINGS) },
                 )
@@ -101,6 +114,23 @@ fun MontajNavHost() {
                 arguments = listOf(navArgument(ExportViewModel.PROJECT_ARG) { type = NavType.StringType }),
             ) { entry ->
                 ExportScreen(onBack = { nav.back(entry) })
+            }
+            composable(Routes.TEMPLATES) { entry ->
+                TemplatesScreen(
+                    onOpen = { nav.open(Routes.template(it)) },
+                    onBack = { nav.back(entry) },
+                )
+            }
+            composable(
+                Routes.TEMPLATE,
+                arguments = listOf(navArgument(TEMPLATE_ID_ARG) { type = NavType.StringType }),
+            ) { entry ->
+                UseTemplate(
+                    onCreated = { id ->
+                        nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
+                    },
+                    onBack = { nav.back(entry) },
+                )
             }
             composable(Routes.SETTINGS) { entry ->
                 SettingsScreen(onBack = { nav.back(entry) })
@@ -148,5 +178,54 @@ private fun NewProject(
                 MpPrimaryButton(stringResource(R.string.common_back), onClose)
             }
         }
+    }
+}
+
+/** A template is looked at, filled in and given the user's media, then edited like any project. */
+@Composable
+private fun UseTemplate(
+    onCreated: (String) -> Unit,
+    onBack: () -> Unit,
+    viewModel: TemplateDetailViewModel = hiltViewModel(),
+) {
+    // Kept here, so that the place in the form is not lost while the picker covers it.
+    val scroll = rememberScrollState()
+    val context = LocalContext.current
+    val arabic = LocalConfiguration.current.locales[0].language == "ar"
+    val templateName = viewModel.template.name.of(arabic)
+    val date = DateUtils.formatDateTime(
+        context,
+        System.currentTimeMillis(),
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
+    )
+    val name = stringResource(R.string.template_project_name, templateName, date)
+
+    when (val step = viewModel.step) {
+        TemplateStep.Editing -> TemplateDetailScreen(
+            viewModel = viewModel,
+            preview = { project, modifier -> ProjectPreview(project, modifier) },
+            scroll = scroll,
+            onBack = onBack,
+        )
+
+        TemplateStep.PickingMedia -> MediaPickerScreen(
+            request = PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE)),
+            title = templateName,
+            onConfirm = { viewModel.create(name, it) },
+            onClose = viewModel::closePicker,
+        )
+
+        TemplateStep.PickingMusic -> MediaPickerScreen(
+            request = PickerRequest(setOf(MediaKind.AUDIO), multiple = false),
+            title = stringResource(R.string.template_music_pick),
+            onConfirm = viewModel::useMusic,
+            onClose = viewModel::closePicker,
+        )
+
+        TemplateStep.Creating -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+
+        is TemplateStep.Created -> LaunchedEffect(step.projectId) { onCreated(step.projectId) }
     }
 }
