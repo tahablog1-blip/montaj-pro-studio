@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -39,6 +41,7 @@ private const val HER_Y = 0.868f
 
 /** Grass with nobody on it. */
 private const val EMPTY_X = 0.2f
+private const val LENS_SETTLE_MS = 700L
 private const val EMPTY_Y = 0.72f
 
 /** Her feet at some moments, as found on a computer with the same model and tracker. */
@@ -168,7 +171,11 @@ class PlayerTrackingTest {
             moveBy(Offset(6f, 0f))
         }
         app.awaitTag("tactics-loupe")
+        // The lens is in the tree before it reaches the screen: let it be drawn before the picture.
+        compose.waitForIdle()
+        Thread.sleep(LENS_SETTLE_MS)
         app.screenshot("track-lens")
+        app.save("track-lens-node", compose.onNodeWithTag("tactics-loupe").captureToImage().asAndroidBitmap())
         compose.onNodeWithTag("tactics-touch").performTouchInput { up() }
         compose.waitForIdle()
         // It says that nobody is there, and goes on waiting for a better touch.
