@@ -49,6 +49,7 @@ import com.montajpro.core.tactics.TacticHandle
 import com.montajpro.core.tactics.TacticLinking
 import com.montajpro.core.tactics.TacticShot
 import com.montajpro.core.tactics.through
+import com.montajpro.core.tracking.LiveFollow
 import com.montajpro.feature.editor.PreviewSurface
 import com.montajpro.rendering.GraphicRenderer
 import com.montajpro.ui.MpColors
@@ -94,6 +95,7 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
                 Overlay(shots, widthPx, heightPx, viewModel.renderer, Modifier.fillMaxSize())
                 if (state.guides) Guides(Modifier.fillMaxSize())
                 (state.following as? Following.Picking)?.let { Spots(it, Modifier.fillMaxSize()) }
+                (state.following as? Following.Working)?.live?.let { LiveRings(it, Modifier.fillMaxSize()) }
                 if (!playing) Marks(viewModel, state, position, Modifier.fillMaxSize())
 
                 val reach = with(density) { HandleReach.toPx() }
@@ -298,6 +300,27 @@ private fun Guides(modifier: Modifier) {
 
 /** Colours of the two sides found on the frame, and of a kit that fits neither. */
 private val SideColours = listOf(Color(0xFF3A86FF), Color(0xFFE5383B), Color(0xFFB0B4C0))
+
+/** Each one being followed, ringed where the following has got to, so the ring runs with him. */
+@Composable
+private fun LiveRings(live: LiveFollow, modifier: Modifier) {
+    Canvas(modifier.testTag("tactics-live")) {
+        val line = 2.5.dp.toPx()
+        for (place in live.places) {
+            place ?: continue
+            val head = Offset(place.head.x * size.width, place.head.y * size.height)
+            val feet = Offset(place.feet.x * size.width, place.feet.y * size.height)
+            val width = maxOf((feet - head).getDistance() * 0.5f, 14.dp.toPx())
+            val oval = androidx.compose.ui.geometry.Size(width, width * 0.36f)
+            val corner = Offset(feet.x - width / 2, feet.y - width * 0.18f)
+            drawOval(Color.Black.copy(alpha = 0.45f), corner, oval, style = Stroke(line * 2.2f))
+            drawOval(LiveColour, corner, oval, style = Stroke(line))
+            drawCircle(LiveColour, 4.dp.toPx(), Offset(head.x, head.y - 5.dp.toPx()))
+        }
+    }
+}
+
+private val LiveColour = Color(0xFFFFD60A)
 
 /** The players and the ball found on the frame, marked so that a touch can choose one. */
 @Composable

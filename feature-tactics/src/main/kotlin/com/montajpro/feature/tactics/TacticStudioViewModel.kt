@@ -50,6 +50,7 @@ import com.montajpro.core.tracking.FollowKind
 import com.montajpro.core.tracking.FollowOutcome
 import com.montajpro.core.tracking.FollowRequest
 import com.montajpro.core.tracking.FollowWay
+import com.montajpro.core.tracking.LiveFollow
 import com.montajpro.core.tracking.Spotted
 import com.montajpro.core.tracking.TrackStats
 import com.montajpro.core.tracking.FollowTarget
@@ -125,7 +126,8 @@ sealed interface Following {
         val wholeTeam: Boolean = false,
     ) : Following
 
-    data class Working(val progress: Float = 0f, val stopping: Boolean = false) : Following
+    /** [live] is where each followed one is on the film at the moment reached so far, shown as it goes. */
+    data class Working(val progress: Float = 0f, val stopping: Boolean = false, val live: LiveFollow? = null) : Following
 }
 
 enum class FollowProblem { NO_VIDEO, NOBODY, UNREADABLE, LOST_AT_ONCE, FAILED }
@@ -851,7 +853,29 @@ class TacticStudioViewModel @Inject constructor(
         way: FollowWay,
         from: Float,
         span: Float,
-    ): List<FollowOutcome> = tracking.followMany(target, requests, way, { stopRequested }) { followed(from + it * span) }
+    ): List<FollowOutcome> {
+        liveShownAt = 0L
+        return tracking.followMany(target, requests, way, { stopRequested }, { followed(from + it * span) }, ::live)
+    }
+
+    /** When the picture last moved on with the following, on the phone's clock. */
+    @Volatile
+    private var liveShownAt = 0L
+
+    /**
+     * Shows the following as it goes: the picture moves on to the moment reached, with a ring on
+     * each one being followed, so that the attack plays out while it is followed.
+     */
+    private fun live(now: LiveFollow) {
+        val clock = System.nanoTime() / 1_000_000L
+        if (clock - liveShownAt < LIVE_EVERY_MS) return
+        liveShownAt = clock
+        mutableState.update { state ->
+            val working = state.following as? Following.Working ?: return@update state
+            state.copy(following = working.copy(live = now))
+        }
+        viewModelScope.launch { if (working) preview.seekTo(now.filmUs) }
+    }
 
     /** A run backwards and one forwards from the same moment, as one. */
     private fun joined(earlier: FollowOutcome, later: FollowOutcome?): FollowOutcome = when {
@@ -1308,5 +1332,8 @@ class TacticStudioViewModel @Inject constructor(
 
     private companion object {
         const val TAG = "TacticStudio"
+
+        /** How often the picture moves on while following: often enough to look like it plays. */
+        const val LIVE_EVERY_MS = 120L
     }
 }

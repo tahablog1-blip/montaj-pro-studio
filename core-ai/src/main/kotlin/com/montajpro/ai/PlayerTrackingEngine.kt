@@ -7,6 +7,7 @@ import android.util.Log
 import com.montajpro.core.tracking.FollowOutcome
 import com.montajpro.core.tracking.FollowRequest
 import com.montajpro.core.tracking.FollowWay
+import com.montajpro.core.tracking.LiveFollow
 import com.montajpro.core.tracking.PlayerSpotting
 import com.montajpro.core.tracking.Spotted
 import com.montajpro.core.tracking.FollowTarget
@@ -35,11 +36,12 @@ class PlayerTrackingEngine @Inject constructor(@ApplicationContext private val c
         way: FollowWay,
         stopRequested: () -> Boolean,
         onProgress: (Float) -> Unit,
+        onLive: (LiveFollow) -> Unit = {},
     ): List<FollowOutcome> = withContext(Dispatchers.Default) {
         val started = SystemClock.elapsedRealtime()
         detector().use { (detector, threads) ->
             val frames = VideoFrames(context, Uri.parse(target.segment.media.uri))
-            val outcomes = PlayerFollowing.followMany(detector, frames, target, requests, stopRequested, onProgress, way)
+            val outcomes = PlayerFollowing.followMany(detector, frames, target, requests, stopRequested, onProgress, way, onLive)
             val seconds = (SystemClock.elapsedRealtime() - started) / 1000f
             Log.i(TAG, "Followed ${requests.size} ($way) in ${seconds}s on $threads threads: " +
                 outcomes.joinToString { if (it is FollowOutcome.Followed) "${it.points.size} frames, ${it.end}" else it.toString() })

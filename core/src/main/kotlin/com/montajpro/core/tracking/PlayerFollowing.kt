@@ -92,7 +92,11 @@ private class Run(val kind: FollowKind, val player: Follower?, val ball: BallFol
     fun finish(reason: TrackEnd): TrackResult = player?.finish(reason) ?: ball!!.finish(reason)
     val ended: Boolean get() = (player?.end ?: ball?.end) != null
     val refound: Int get() = player?.refound ?: 0
+    val latest: TrackSample get() = player?.latest ?: ball!!.latest
 }
+
+/** Where each followed thing is at [filmUs], as it is being followed: null for one not found or ended. */
+data class LiveFollow(val filmUs: Long, val places: List<FilmPoint?>)
 
 /** Follows the player the user points at, from the video's frames to places on the film. */
 object PlayerFollowing {
@@ -132,6 +136,7 @@ object PlayerFollowing {
         stopRequested: () -> Boolean = { false },
         onProgress: (Float) -> Unit = {},
         way: FollowWay = FollowWay.FORWARD,
+        onLive: (LiveFollow) -> Unit = {},
     ): List<FollowOutcome> {
         if (requests.isEmpty()) return emptyList()
         var runs: List<Run?>? = null
@@ -143,6 +148,29 @@ object PlayerFollowing {
         val backward = way == FollowWay.BACKWARD
         val endUs = if (backward) target.earliestUs else target.toUs
         val span = kotlin.math.abs(endUs - target.fromUs).coerceAtLeast(1)
+
+        /** Where each one is on the film now, for showing the following as it goes. */
+        fun report(timeUs: Long, all: List<Run?>) {
+            val map = mapping ?: return
+            val filmUs = target.filmUs(timeUs)
+            val pose = target.pose(filmUs)
+            onLive(
+                LiveFollow(
+                    filmUs,
+                    all.map { run ->
+                        if (run == null || run.ended) return@map null
+                        val s = run.latest
+                        if (s.timeUs != timeUs) return@map null
+                        if (run.kind == FollowKind.BALL) {
+                            val middle = map.toFilm(Place(s.cx, s.cy), pose)
+                            FilmPoint(filmUs, middle, middle)
+                        } else {
+                            FilmPoint(filmUs, map.toFilm(Place(s.cx, s.headY), pose), map.toFilm(Place(s.cx, s.feetY), pose))
+                        }
+                    },
+                ),
+            )
+        }
 
         fun take(timeUs: Long, picture: Picture): Boolean {
             val live = runs
@@ -173,6 +201,7 @@ object PlayerFollowing {
                 lastUs = timeUs
                 count++
                 onProgress((kotlin.math.abs(timeUs - target.fromUs).toFloat() / span).coerceIn(0f, 1f))
+                report(timeUs, live)
             }
             if (any && stopRequested()) {
                 stopped = true

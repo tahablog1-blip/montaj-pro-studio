@@ -71,6 +71,13 @@ class Follower private constructor(
     var refound = 0
         private set
 
+    /** His pixels when last seen clearly, looked for when the detector misses him. */
+    private var patch: PlayerPatch? = null
+
+    /** How many frames were held by his pixels alone. */
+    var matched = 0
+        private set
+
     /** While he is being looked for again: where he was last, moved with the camera, and since when. */
     private var lostBox: TrackBox? = null
 
@@ -100,7 +107,16 @@ class Follower private constructor(
         lostBox?.let { return search(timeUs, picture, dt, it.movedBy(dx, dy)) }
         val region = tracker.region(dx, dy)
         val found = detector.detect(picture, region).map { it.copy(look = Appearance.of(picture, it.box)) }
-        val step = tracker.step(dt, dx, dy, found, region)
+        var step = tracker.step(dt, dx, dy, found, region)
+        // Missed by the detector: look for his own pixels around where he was heading.
+        if (step.sight == Sight.GUESSED) {
+            val match = patch?.find(picture, step.box)
+            if (match != null && match.score >= SAME_PIXELS) {
+                tracker.nudge(match.box)
+                step = step.copy(box = tracker.box, sight = Sight.SEEN, confidence = minOf(step.confidence, match.score * 0.7f))
+                matched++
+            }
+        }
         if (step.sight == Sight.LOST) {
             if (!searchAgain) {
                 end = if (atEdge()) TrackEnd.LEFT else TrackEnd.LOST
@@ -114,6 +130,9 @@ class Follower private constructor(
             val seen = Appearance.of(picture, step.box)
             val known = look
             look = if (known == null || seen == null) known ?: seen else known.towards(seen, 0.05f)
+        }
+        if (step.sight == Sight.SEEN && found.any { it.box == step.box } && step.confidence >= LEARN_LOOK && !step.doubtful) {
+            PlayerPatch.of(picture, step.box)?.let { patch = it }
         }
         doubtAfterRefind = max(0f, doubtAfterRefind - dt)
         val doubtful = step.doubtful || doubtAfterRefind > 0f
@@ -154,6 +173,7 @@ class Follower private constructor(
         }
         val found = best ?: return true
         tracker = PlayerTracker(found, picture.width, picture.height)
+        PlayerPatch.of(picture, found.box)?.let { patch = it }
         lostBox = null
         refound++
         doubtAfterRefind = DOUBT_AFTER_REFIND
@@ -191,6 +211,9 @@ class Follower private constructor(
         private const val SAME_KIT_AGAIN = 0.62f
         private const val DOUBT_AFTER_REFIND = 0.6f
         private const val LEARN_LOOK = 0.6f
+
+        /** How alike his pixels must be to hold him where the detector missed him. */
+        const val SAME_PIXELS = 0.6f
 
         /** Too faint a box is not offered as the player a finger meant. */
         private const val TAPPABLE = 0.3f
@@ -230,7 +253,9 @@ class Follower private constructor(
             val tracker = PlayerTracker(chosen, picture.width, picture.height)
             val first = sample(timeUs, chosen.box, Sight.SEEN, chosen.score.coerceIn(0f, 1f), picture, 0f, 0f)
             val look = chosen.look ?: Appearance.of(picture, chosen.box)
-            return Follower(detector, tracker, first, Thumb.of(picture), backward, look, searchAgain)
+            return Follower(detector, tracker, first, Thumb.of(picture), backward, look, searchAgain).also {
+                it.patch = PlayerPatch.of(picture, chosen.box)
+            }
         }
 
         private fun sample(

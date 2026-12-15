@@ -159,6 +159,15 @@ class PlayerTracker(first: Detection, private val frameWidth: Int, private val f
         return TrackStep(target.box, sight, confidence.coerceIn(0f, 1f), doubtful)
     }
 
+    /**
+     * Puts the player where his own pixels were found while the detector missed him. He still counts
+     * as unseen, so that a match that wanders cannot keep a lost player going for long.
+     */
+    fun nudge(box: TrackBox) {
+        target.box = TrackBox(box.cx, box.cy, target.box.width, target.box.height)
+        target.remember()
+    }
+
     private fun aroundTarget(box: TrackBox): Boolean =
         box.overlap(target.box) >= NEW_PERSON_OVERLAP || target.box.inside(box) > 0.6f || box.inside(target.box) > 0.6f
 

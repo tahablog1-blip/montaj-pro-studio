@@ -7,6 +7,8 @@ import com.montajpro.core.tracking.PlayerFollowing
 import com.montajpro.core.tracking.FrameSource
 import com.montajpro.core.tracking.FollowTarget
 import com.montajpro.core.tracking.FollowOutcome
+import com.montajpro.core.tracking.FollowRequest
+import com.montajpro.core.tracking.LiveFollow
 import com.montajpro.core.tracking.FilmPoint
 import com.montajpro.core.render.RenderPlanner
 import com.montajpro.core.model.Project
@@ -400,6 +402,25 @@ class TrackingTest {
             assertEquals(160f / H, point.head.y, 0.012f)
         }
         assertTrue(progress.isNotEmpty() && progress.zipWithNext().all { (a, b) -> b >= a })
+    }
+
+    @Test
+    fun followingShowsWhereHeIsAsItGoes() = runBlocking {
+        val film = runner()
+        val live = ArrayList<LiveFollow>()
+        val target = target(matchProject(editor()), 8 * STEP_US)
+        PlayerFollowing.followMany(
+            film.detector, source(film), target, listOf(FollowRequest(tapOn(8))), onLive = { live.add(it) },
+        )
+        assertTrue("only ${live.size} live places", live.size > 40)
+        assertTrue(live.zipWithNext().all { (a, b) -> b.filmUs > a.filmUs })
+        for (now in live) {
+            val place = now.places.single()!!
+            val frame = (now.filmUs / STEP_US).toInt()
+            // Not smoothed yet, but on him.
+            assertEquals((100f + 3f * frame) / W, place.feet.x, 0.02f)
+            assertEquals(220f / H, place.feet.y, 0.02f)
+        }
     }
 
     @Test
