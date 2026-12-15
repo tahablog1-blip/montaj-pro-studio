@@ -195,28 +195,7 @@ private fun ToolCard(renderer: GraphicRenderer, tool: TacticTool, labelText: Str
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val modifier = Modifier.fillMaxWidth().height(PictureHeight).background(Color(GRASS))
-        Box {
-            picture.let { if (it != null) Image(it, contentDescription = null, modifier) else Spacer(modifier) }
-            if (template.moving) {
-                Row(
-                    Modifier
-                        .padding(MpDimens.SpaceXs)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(Color(0xB3000000))
-                        .padding(horizontal = MpDimens.SpaceXs)
-                        .testTag("tactics-template-moving-${template.name}"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(MpIcons.Play, contentDescription = null, modifier = Modifier.size(12.dp), tint = Color.White)
-                    Text(
-                        stringResource(R.string.tactics_templates_moving),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
+        picture.let { if (it != null) Image(it, contentDescription = null, modifier) else Spacer(modifier) }
         Text(
             stringResource(tool.labelRes),
             style = MaterialTheme.typography.labelSmall,
