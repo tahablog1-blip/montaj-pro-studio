@@ -529,7 +529,7 @@ class TrackingTest {
     @Test
     fun theRingIsSizedForThePlayer() {
         // He is 72 of the film's 360 lines: 200 thousandths of its short side.
-        assertEquals(130, TrackBinding.ringSize(points(0, 5), W, H))
+        assertEquals(150, TrackBinding.ringSize(points(0, 5), W, H))
         assertEquals(null, TrackBinding.ringSize(emptyList(), W, H))
     }
 

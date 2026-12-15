@@ -24,7 +24,7 @@ object TrackBinding {
     private const val TOLERANCE = 0.0025f
 
     /** A ring's width for each unit of the player's height. */
-    private const val RING_PER_HEIGHT = 0.65f
+    private const val RING_PER_HEIGHT = 0.75f
 
     /** Further back than the reach within which two keys count as one. */
     private const val PIN_US = Keyframes.SNAP_US + 10_000L

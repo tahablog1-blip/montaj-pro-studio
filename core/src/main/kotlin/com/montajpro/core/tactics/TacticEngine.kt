@@ -18,6 +18,7 @@ import com.montajpro.core.model.hasArabic
 import com.montajpro.core.motion.Keyframes
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.hypot
@@ -65,6 +66,9 @@ object TacticEngine {
     private const val SLIDE_DISTANCE = 70f
     private const val BOUNCE_HEIGHT = 18f
     private const val SPIN_DEGREES_PER_SECOND = 90f
+
+    /** Half the width his legs take, as a part of half a ring's width. */
+    private const val LEGS = 0.42f
 
     /** The frame in design units: its short side is 1000. */
     fun designSize(width: Int, height: Int): Pair<Float, Float> {
@@ -344,13 +348,20 @@ object TacticEngine {
         val w = spec.sizePermille.toFloat()
         val h = w * spec.flattenPercent / 100f
         val box = Box.centred(centre.x, centre.y, w, h)
-        if (spec.ring == RingStyle.SPOTLIGHT) spotlight(brush, centre, box)
-        val inside = brush.style.fillPercent / 100f * brush.state.fill
+        if (spec.ring == RingStyle.SPOTLIGHT) spotlight(brush, centre, box, light = if (spec.keys.isNotEmpty()) 0.6f else 1f)
+        // A ring that follows a player lies on the grass around his feet: its far side passes
+        // behind his legs, so it is left out there, and nothing is laid over his boots.
+        val underFeet = spec.keys.isNotEmpty()
+        fun around(of: Box, scale: Float, part: Float = 1f): Shape {
+            val gap = if (underFeet) legGap(scale) else 0f
+            return if (gap == 0f && part >= 1f) Shape.Oval(of) else Shape.Arc(of, -90f + gap, (360f - 2 * gap) * part)
+        }
+        val inside = if (underFeet) 0f else brush.style.fillPercent / 100f * brush.state.fill
         if (inside > 0f) {
             brush.add(ShapeNode(Shape.Oval(box), fill = Fill.Solid(brush.colour(strength = inside))))
         }
         val drawn = brush.state.drawn
-        val outline = if (drawn < 1f) Shape.Arc(box, -90f, 360f * drawn) else Shape.Oval(box)
+        val outline = around(box, 1f, drawn)
         val around = perimeter(w, h)
         val dashed = spec.ring == RingStyle.DASHED || brush.style.dashed || brush.loop == TacticLoop.SPIN
         val stroke = if (dashed) {
@@ -364,7 +375,7 @@ object TacticEngine {
         if (spec.ring == RingStyle.DOUBLE) {
             brush.add(
                 ShapeNode(
-                    Shape.Oval(box.scaled(0.72f)),
+                    around(box.scaled(0.72f), 0.72f),
                     stroke = Stroke(brush.colour(strength = 0.85f), brush.width * 0.55f),
                 ),
             )
@@ -380,7 +391,7 @@ object TacticEngine {
         if (brush.loop == TacticLoop.PULSE) {
             brush.add(
                 ShapeNode(
-                    Shape.Oval(box.scaled(1f + 0.6f * brush.beat)),
+                    around(box.scaled(1f + 0.6f * brush.beat), 1f + 0.6f * brush.beat),
                     stroke = Stroke(brush.colour(strength = 1f - brush.beat), brush.width * (1f - 0.5f * brush.beat)),
                 ),
             )
@@ -402,11 +413,18 @@ object TacticEngine {
     }
 
     /**
+     * Degrees left out on each side of the far point of a ring [scale] times the usual size, where
+     * the player's legs stand in front of it.
+     */
+    private fun legGap(scale: Float): Float =
+        (asin((LEGS / scale).coerceAtMost(1f)) * 180f / PI.toFloat())
+
+    /**
      * A light on the player: a beam from above that widens down to his feet, and a bright pool
      * on the grass that fades at its edge, breathing while the element stays.
      */
-    private fun spotlight(brush: Brush, centre: Dot, box: Box) {
-        val shown = brush.state.fill
+    private fun spotlight(brush: Brush, centre: Dot, box: Box, light: Float = 1f) {
+        val shown = brush.state.fill * light
         if (shown <= 0f) return
         val breath = 0.8f + 0.2f * brush.wave
         val w = box.w

@@ -103,6 +103,12 @@ object PlayerFollowing {
     /** Faster footage is not all looked at: a player moves very little in between. */
     const val STEP_US = 65_000L
 
+    /** From this many followed at once, frames are read [MANY_STEP_US] apart. */
+    const val MANY = 3
+
+    /** The gap between frames when many are followed at once: still about ten frames a second. */
+    const val MANY_STEP_US = 100_000L
+
     /** Until the frames show their own spacing. */
     private const val USUAL_US = 66_667L
 
@@ -129,7 +135,7 @@ object PlayerFollowing {
      * The answers come in the order of [requests].
      */
     suspend fun followMany(
-        detector: PlayerDetector,
+        looker: PlayerDetector,
         frames: FrameSource,
         target: FollowTarget,
         requests: List<FollowRequest>,
@@ -139,6 +145,10 @@ object PlayerFollowing {
         onLive: (LiveFollow) -> Unit = {},
     ): List<FollowOutcome> {
         if (requests.isEmpty()) return emptyList()
+        // Several followed at once share each frame's looks, and are looked at a little less often.
+        val share = if (requests.size > 1) FrameShare(looker) else null
+        val detector: PlayerDetector = share ?: looker
+        val stepUs = if (requests.size >= MANY) MANY_STEP_US else STEP_US
         var runs: List<Run?>? = null
         var mapping: FrameMapping? = null
         var stopped = false
@@ -173,6 +183,7 @@ object PlayerFollowing {
         }
 
         fun take(timeUs: Long, picture: Picture): Boolean {
+            share?.newFrame()
             val live = runs
             if (live == null) {
                 val map = target.place(picture.width, picture.height)
@@ -214,7 +225,7 @@ object PlayerFollowing {
 
         var anything = false
         if (!backward) {
-            frames.read(target.fromUs, target.toUs, STEP_US) { timeUs, picture ->
+            frames.read(target.fromUs, target.toUs, stepUs) { timeUs, picture ->
                 anything = true
                 take(timeUs, picture)
             }
@@ -225,7 +236,7 @@ object PlayerFollowing {
             while (goOn && pieceEnd > target.earliestUs) {
                 val pieceStart = maxOf(target.earliestUs, pieceEnd - BACK_PIECE_US)
                 val kept = ArrayList<Pair<Long, ArrayPicture>>()
-                frames.read(pieceStart, pieceEnd, STEP_US) { timeUs, picture ->
+                frames.read(pieceStart, pieceEnd, stepUs) { timeUs, picture ->
                     if (timeUs <= pieceEnd) kept.add(timeUs to ArrayPicture.copyOf(picture))
                     true
                 }

@@ -1497,6 +1497,6 @@ class TacticStudioViewModel @Inject constructor(
         const val TAG = "TacticStudio"
 
         /** How often the picture moves on while following: often enough to look like it plays. */
-        const val LIVE_EVERY_MS = 120L
+        const val LIVE_EVERY_MS = 300L
     }
 }
