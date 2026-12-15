@@ -26,6 +26,8 @@ class FollowTarget private constructor(
     /** Times of the source video. */
     val fromUs: Long,
     val toUs: Long,
+    /** The earliest time of the source video on the film, for following backwards. */
+    val earliestUs: Long,
 ) {
     fun filmUs(sourceUs: Long): Long = segment.startUs + (sourceUs - segment.inUs)
 
@@ -37,8 +39,8 @@ class FollowTarget private constructor(
     fun pose(filmUs: Long) = stage.pose(filmUs)
 
     companion object {
-        /** One run goes no further than this; the user carries on from where it stopped. */
-        const val LONGEST_US = 20_000_000L
+        /** One run goes no further than this: ten minutes of a clip. The user may stop it any time. */
+        const val LONGEST_US = 600_000_000L
 
         /** What can be followed from [filmUs], or null if no video is on the film there. */
         fun at(plan: RenderPlan, film: FrameSize, filmUs: Long, longestUs: Long = LONGEST_US): FollowTarget? {
@@ -46,10 +48,22 @@ class FollowTarget private constructor(
             if (filmUs >= segment.startUs + segment.durationUs) return null
             if (segment.media.kind != MediaKind.VIDEO) return null
             val from = segment.inUs + (filmUs - segment.startUs)
-            return FollowTarget(segment, StageTimeline(plan.video), film, from, minOf(segment.outUs, from + longestUs))
+            return FollowTarget(
+                segment, StageTimeline(plan.video), film, from, minOf(segment.outUs, from + longestUs),
+                maxOf(segment.inUs, from - longestUs),
+            )
         }
     }
 }
+
+/** What is followed: a player or the ball. */
+enum class FollowKind { PLAYER, BALL }
+
+/** Which way through the clip, from the moment pointed at. */
+enum class FollowWay { FORWARD, BACKWARD }
+
+/** One thing to follow: where it was pointed at on the film, and what it is. */
+data class FollowRequest(val tap: Place, val kind: FollowKind = FollowKind.PLAYER)
 
 sealed interface FollowOutcome {
     /** No picture could be read from the video there. */
@@ -65,7 +79,19 @@ sealed interface FollowOutcome {
         val doubts: List<LongRange>,
         /** How far apart the frames that were looked at are. */
         val stepUs: Long,
+        /** How many times the player was lost from sight and found again. */
+        val refound: Int = 0,
+        /** The samples as followed, in source time, for figures such as distance and speed. */
+        val samples: List<TrackSample> = emptyList(),
     ) : FollowOutcome
+}
+
+/** Following one thing through frames, a player or the ball. */
+private class Run(val kind: FollowKind, val player: Follower?, val ball: BallFollower?) {
+    fun next(timeUs: Long, picture: Picture): Boolean = player?.next(timeUs, picture) ?: ball!!.next(timeUs, picture)
+    fun finish(reason: TrackEnd): TrackResult = player?.finish(reason) ?: ball!!.finish(reason)
+    val ended: Boolean get() = (player?.end ?: ball?.end) != null
+    val refound: Int get() = player?.refound ?: 0
 }
 
 /** Follows the player the user points at, from the video's frames to places on the film. */
@@ -75,6 +101,9 @@ object PlayerFollowing {
 
     /** Until the frames show their own spacing. */
     private const val USUAL_US = 66_667L
+
+    /** Going backwards, frames are read forwards a piece at a time and kept, smaller, for this long. */
+    const val BACK_PIECE_US = 1_000_000L
 
     /**
      * [tap] is where the user pointed, on the film as shown at the start of [target].
@@ -87,60 +116,129 @@ object PlayerFollowing {
         tap: Place,
         stopRequested: () -> Boolean = { false },
         onProgress: (Float) -> Unit = {},
-    ): FollowOutcome {
-        var follower: Follower? = null
+        way: FollowWay = FollowWay.FORWARD,
+        kind: FollowKind = FollowKind.PLAYER,
+    ): FollowOutcome = followMany(detector, frames, target, listOf(FollowRequest(tap, kind)), stopRequested, onProgress, way).first()
+
+    /**
+     * Follows several things at once through the same frames, each from where it was pointed at.
+     * The answers come in the order of [requests].
+     */
+    suspend fun followMany(
+        detector: PlayerDetector,
+        frames: FrameSource,
+        target: FollowTarget,
+        requests: List<FollowRequest>,
+        stopRequested: () -> Boolean = { false },
+        onProgress: (Float) -> Unit = {},
+        way: FollowWay = FollowWay.FORWARD,
+    ): List<FollowOutcome> {
+        if (requests.isEmpty()) return emptyList()
+        var runs: List<Run?>? = null
         var mapping: FrameMapping? = null
-        var anything = false
         var stopped = false
         var firstUs = 0L
         var lastUs = 0L
         var count = 0
-        val span = (target.toUs - target.fromUs).coerceAtLeast(1)
-        frames.read(target.fromUs, target.toUs, STEP_US) { timeUs, picture ->
-            val following = follower
-            if (following == null) {
-                anything = true
+        val backward = way == FollowWay.BACKWARD
+        val endUs = if (backward) target.earliestUs else target.toUs
+        val span = kotlin.math.abs(endUs - target.fromUs).coerceAtLeast(1)
+
+        fun take(timeUs: Long, picture: Picture): Boolean {
+            val live = runs
+            if (live == null) {
                 val map = target.place(picture.width, picture.height)
                 mapping = map
-                val at = map.toSource(tap, target.pose(target.filmUs(target.fromUs)))
-                val chosen = Follower.find(detector, picture, at.x, at.y) ?: return@read false
-                follower = Follower.start(detector, timeUs, picture, chosen)
+                val pose = target.pose(target.filmUs(target.fromUs))
+                runs = requests.map { request ->
+                    val at = map.toSource(request.tap, pose)
+                    when (request.kind) {
+                        FollowKind.PLAYER -> Follower.find(detector, picture, at.x, at.y)
+                            ?.let { Run(FollowKind.PLAYER, Follower.start(detector, timeUs, picture, it, backward), null) }
+                        FollowKind.BALL -> BallFollower.find(detector, picture, at.x, at.y)
+                            ?.let { Run(FollowKind.BALL, null, BallFollower.start(detector, timeUs, picture, it, backward)) }
+                    }
+                }
                 firstUs = timeUs
                 lastUs = timeUs
                 count = 1
-                !stopRequested()
-            } else {
-                val goOn = following.next(timeUs, picture)
-                if (goOn) {
-                    lastUs = timeUs
-                    count++
-                    onProgress(((timeUs - target.fromUs).toFloat() / span).coerceIn(0f, 1f))
+                return runs!!.any { it != null } && !stopRequested()
+            }
+            var any = false
+            for (run in live) {
+                if (run == null || run.ended) continue
+                if (run.next(timeUs, picture)) any = true
+            }
+            if (any) {
+                lastUs = timeUs
+                count++
+                onProgress((kotlin.math.abs(timeUs - target.fromUs).toFloat() / span).coerceIn(0f, 1f))
+            }
+            if (any && stopRequested()) {
+                stopped = true
+                return false
+            }
+            return any
+        }
+
+        var anything = false
+        if (!backward) {
+            frames.read(target.fromUs, target.toUs, STEP_US) { timeUs, picture ->
+                anything = true
+                take(timeUs, picture)
+            }
+        } else {
+            // Pieces are read forwards, kept small, and handed over last frame first.
+            var pieceEnd = target.fromUs
+            var goOn = true
+            while (goOn && pieceEnd > target.earliestUs) {
+                val pieceStart = maxOf(target.earliestUs, pieceEnd - BACK_PIECE_US)
+                val kept = ArrayList<Pair<Long, ArrayPicture>>()
+                frames.read(pieceStart, pieceEnd, STEP_US) { timeUs, picture ->
+                    if (timeUs <= pieceEnd) kept.add(timeUs to ArrayPicture.copyOf(picture))
+                    true
                 }
-                if (goOn && stopRequested()) {
-                    stopped = true
-                    false
-                } else {
-                    goOn
+                if (kept.isEmpty()) break
+                anything = true
+                for ((timeUs, picture) in kept.asReversed()) {
+                    // The first piece starts at the frame pointed at, the next ones just before the last.
+                    if (runs != null && timeUs >= lastUs) continue
+                    if (!take(timeUs, picture)) {
+                        goOn = false
+                        break
+                    }
                 }
+                if (pieceStart <= target.earliestUs) break
+                pieceEnd = pieceStart
             }
         }
-        if (!anything) return FollowOutcome.Unreadable
-        val following = follower ?: return FollowOutcome.NobodyThere
+        if (!anything) return requests.map { FollowOutcome.Unreadable }
+        val all = runs ?: return requests.map { FollowOutcome.NobodyThere }
         val map = checkNotNull(mapping)
-        val result = following.finish(if (stopped || stopRequested()) TrackEnd.STOPPED else TrackEnd.REACHED)
+        val step = if (count > 1) kotlin.math.abs(lastUs - firstUs) / (count - 1) else USUAL_US
+        val reason = if (stopped || stopRequested()) TrackEnd.STOPPED else TrackEnd.REACHED
         val tapUs = target.filmUs(target.fromUs)
-        val points = TrackSmoothing.smooth(result.samples).map { sample ->
-            // The frame on screen when he was pointed at may be stamped a moment earlier.
-            val filmUs = maxOf(target.filmUs(sample.timeUs), tapUs)
-            val pose = target.pose(filmUs)
-            FilmPoint(
-                filmUs,
-                map.toFilm(Place(sample.cx, sample.headY), pose),
-                map.toFilm(Place(sample.cx, sample.feetY), pose),
-            )
+        return all.map { run ->
+            if (run == null) return@map FollowOutcome.NobodyThere
+            val result = run.finish(reason)
+            val smoothed = if (run.kind == FollowKind.PLAYER) TrackSmoothing.smooth(result.samples) else result.samples
+            val points = smoothed.map { sample ->
+                // The frame on screen when he was pointed at may be stamped a moment earlier.
+                val filmUs = if (backward) minOf(target.filmUs(sample.timeUs), tapUs) else maxOf(target.filmUs(sample.timeUs), tapUs)
+                val pose = target.pose(filmUs)
+                if (run.kind == FollowKind.BALL) {
+                    val middle = map.toFilm(Place(sample.cx, sample.cy), pose)
+                    FilmPoint(filmUs, middle, middle)
+                } else {
+                    FilmPoint(
+                        filmUs,
+                        map.toFilm(Place(sample.cx, sample.headY), pose),
+                        map.toFilm(Place(sample.cx, sample.feetY), pose),
+                    )
+                }
+            }
+            val doubts = result.doubts().map { target.filmUs(it.first)..target.filmUs(it.last) }
+            FollowOutcome.Followed(points, result.end, doubts, step, run.refound, result.samples)
         }
-        val doubts = result.doubts().map { target.filmUs(it.first)..target.filmUs(it.last) }
-        val step = if (count > 1) (lastUs - firstUs) / (count - 1) else USUAL_US
-        return FollowOutcome.Followed(points, result.end, doubts, step)
     }
 }

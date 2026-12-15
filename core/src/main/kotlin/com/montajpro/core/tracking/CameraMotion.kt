@@ -49,7 +49,13 @@ class Thumb(val width: Int, val height: Int, val luma: IntArray) {
  * something standing still on the pitch moves by this much on screen. [difference] is what remains
  * unexplained, in levels of grey.
  */
-data class CameraShift(val dx: Float, val dy: Float, val difference: Float) {
+data class CameraShift(
+    val dx: Float,
+    val dy: Float,
+    val difference: Float,
+    /** The difference over the whole picture, players and stands included. */
+    val whole: Float = difference,
+) {
     companion object {
         val NONE = CameraShift(0f, 0f, 0f)
     }
@@ -60,6 +66,12 @@ object CameraMotion {
 
     /** A frame that differs this much even after lining it up with the last one is another shot. */
     private const val CUT_DIFFERENCE = 26f
+
+    /** Over the whole picture: a cut between two wide shots of grass differs mostly in the stands. */
+    const val CUT_WHOLE = 18f
+
+    /** How much frames of a steady wide shot differ over their whole picture. */
+    const val USUAL_WHOLE = 6f
 
     /** Finds the shift that best lays [before] over [after]. [reach] is the furthest looked, as a part of the width. */
     fun between(before: Thumb, after: Thumb, reach: Float = 0.14f): CameraShift {
@@ -73,10 +85,10 @@ object CameraMotion {
         val bestY = fine.second
         val still = cost(before, after, 0, 0)
         val raw = cost(before, after, bestX, bestY)
-        if (still - raw < 0.25f) return CameraShift(0f, 0f, still)
+        if (still - raw < 0.25f) return CameraShift(0f, 0f, still, cost(before, after, 0, 0, 1f))
         val fineX = bestX + between(cost(before, after, bestX - 1, bestY), raw, cost(before, after, bestX + 1, bestY))
         val fineY = bestY + between(cost(before, after, bestX, bestY - 1), raw, cost(before, after, bestX, bestY + 1))
-        return CameraShift(fineX / before.width, fineY / before.height, raw)
+        return CameraShift(fineX / before.width, fineY / before.height, raw, cost(before, after, bestX, bestY, 1f))
     }
 
     /** The best shift within [acrossReach] and [downReach] of a first guess. */
@@ -108,7 +120,7 @@ object CameraMotion {
      * The difference left when [after] is compared with [before] moved by [dx], [dy]. It is taken
      * from the quieter two thirds of small blocks, so that running players do not decide it.
      */
-    private fun cost(before: Thumb, after: Thumb, dx: Int, dy: Int): Float {
+    private fun cost(before: Thumb, after: Thumb, dx: Int, dy: Int, share: Float = 2f / 3f): Float {
         val w = before.width
         val h = before.height
         val left = max(0, dx)
@@ -135,15 +147,19 @@ object CameraMotion {
             y += BLOCK
         }
         blocks.sort()
-        val keep = max(1, blocks.size * 2 / 3)
+        val keep = max(1, (blocks.size * share).toInt())
         var total = 0f
         for (i in 0 until keep) total += blocks[i]
         return total / keep
     }
 
-    /** Whether the two frames are of different shots. */
-    fun isCut(before: Thumb, after: Thumb, shift: CameraShift): Boolean =
-        shift.difference > CUT_DIFFERENCE || (shift.difference > 12f && shares(before, after) < 0.6f)
+    /**
+     * Whether the two frames are of different shots. [usual] is how much frames of this shot have
+     * lately differed over their whole picture: a cut stands far out from it.
+     */
+    fun isCut(before: Thumb, after: Thumb, shift: CameraShift, usual: Float = USUAL_WHOLE): Boolean =
+        shift.difference > CUT_DIFFERENCE || (shift.difference > 12f && shares(before, after) < 0.6f) ||
+            shift.whole > max(CUT_WHOLE, usual * 3.5f)
 
     /** How much of their brightness two frames have in common, 0 to 1. */
     private fun shares(a: Thumb, b: Thumb): Float {

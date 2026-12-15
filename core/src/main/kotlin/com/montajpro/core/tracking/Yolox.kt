@@ -18,6 +18,10 @@ object Yolox {
     private const val PAD = 114f
     private const val ROW = 85
     private const val PERSON = 5
+
+    /** Where the class scores start in a row, and the ball's place among the eighty kinds. */
+    private const val CLASSES = 5
+    const val SPORTS_BALL = 32
     private val STRIDES = intArrayOf(8, 16, 32)
 
     /** How many boxes the model proposes for a picture of [size]. */
@@ -77,7 +81,14 @@ object Yolox {
      * Reads the people out of the model's answer, [output] being its rows one after the other, and
      * gives their boxes in the pixels of the picture the [region] was cut from.
      */
-    fun people(output: FloatArray, region: Region, threshold: Float = PlayerTracker.FAINT, size: Int = SIZE): List<Detection> {
+    fun people(output: FloatArray, region: Region, threshold: Float = PlayerTracker.FAINT, size: Int = SIZE): List<Detection> =
+        distinct(things(output, region, PERSON - CLASSES, threshold, size))
+
+    /**
+     * The boxes of one of the eighty kinds ([kind] counted from 0, people being 0 and the ball
+     * [SPORTS_BALL]), not merged, in the pixels of the picture the [region] was cut from.
+     */
+    fun things(output: FloatArray, region: Region, kind: Int, threshold: Float, size: Int = SIZE, smallest: Float = 4f): List<Detection> {
         require(output.size == rows(size) * ROW) { "Unexpected answer of ${output.size} values" }
         val scale = scale(region, size)
         val found = ArrayList<Detection>()
@@ -88,7 +99,7 @@ object Yolox {
                 for (x in 0 until cells) {
                     val at = row * ROW
                     row++
-                    val score = output[at + 4] * output[at + PERSON]
+                    val score = output[at + 4] * output[at + CLASSES + kind]
                     if (score.isNaN() || score <= threshold) continue
                     val cx = (output[at] + x) * stride / scale
                     val cy = (output[at + 1] + y) * stride / scale
@@ -100,13 +111,13 @@ object Yolox {
                     val top = (cy - h / 2).coerceIn(0f, region.height)
                     val right = (cx + w / 2).coerceIn(0f, region.width)
                     val bottom = (cy + h / 2).coerceIn(0f, region.height)
-                    if (right - left < 2f || bottom - top < 4f) continue
+                    if (right - left < 2f || bottom - top < smallest) continue
                     val box = TrackBox.edges(left, top, right, bottom).movedBy(region.left, region.top)
                     found.add(Detection(box, score))
                 }
             }
         }
-        return distinct(found)
+        return found
     }
 
     /** One box for each person: the surest of those that cover the same place. */
