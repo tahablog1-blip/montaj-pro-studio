@@ -21,6 +21,7 @@ import com.montajpro.core.tactics.TacticTool
 import com.montajpro.core.tactics.drawn
 import com.montajpro.core.tactics.placement
 import com.montajpro.core.tactics.sanitised
+import com.montajpro.core.tactics.accepts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -151,5 +152,21 @@ class TacticsMoreTest {
             TacticEngine.scene(listOf(TacticShot(spec, 4_900_000L, 5 * S)), W, H)
         }
         assertTrue(TacticGeometry.length(listOf(Dot(0f, 0f), Dot(3f, 4f))) == 5f)
+    }
+}
+
+class TacticTemplatesTest {
+    @Test
+    fun `every template makes drawable elements`() {
+        for (template in com.montajpro.core.tactics.TacticTemplate.entries) {
+            val made = template.create(0.5f, 0.5f, W, H)
+            assertTrue(template.name, made.size >= 3)
+            for (spec in made) {
+                assertTrue(template.name, spec.kind.accepts(spec.points))
+                assertEquals(template.name, spec, spec.sanitised())
+                val nodes = TacticEngine.scene(listOf(TacticShot(spec, 3 * S, 5 * S)), W, H).nodes
+                assertTrue("${template.name} ${spec.kind}", nodes.isNotEmpty())
+            }
+        }
     }
 }
