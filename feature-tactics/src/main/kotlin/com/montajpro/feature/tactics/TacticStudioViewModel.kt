@@ -760,7 +760,7 @@ class TacticStudioViewModel @Inject constructor(
         }
         val ballFirst = ball != null && (player == null || distance(ball, x, y) < distance(player, x, y))
         return when {
-            ballFirst -> listOf(FollowRequest(ball!!.middle(), FollowKind.BALL))
+            ballFirst && ball != null -> listOf(FollowRequest(ball.middle(), FollowKind.BALL))
             player != null -> listOf(FollowRequest(player.middle()))
             else -> listOf(FollowRequest(Place(x, y)))
         }

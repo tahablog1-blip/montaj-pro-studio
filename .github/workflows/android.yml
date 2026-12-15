@@ -142,6 +142,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         if: always()
+        # The results also go to the ci-results branch, so a full artifact store must not stop that.
+        continue-on-error: true
         with:
           name: montaj-results
           path: ci-out
