@@ -83,6 +83,24 @@ object MpIcons {
     val Tactics by icon("M3 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0M15 4l5 5M20 4l-5 5M8 14.5C9 9 13 8 16 12M16 12l-.5-3.200M16 12l-3.200.300")
     val Layers by icon("M12 4l9 5-9 5-9-5zM3 14l9 5 9-5")
 
+    val FlipDown by icon("M3 12h18M7 9h10l-5-5zM7 15h10l-5 5z")
+    val Reverse by icon("M7 7h13M7 7l3-3M7 7l3 3M17 17H4M17 17l-3-3M17 17l-3 3")
+    val CentreAcross by icon("M12 3v18M6 8h12v8H6z")
+    val CentreDown by icon("M3 12h18M8 6h8v12H8z")
+    val CopyStyle by icon("M14 4l6 6-8 8H6v-6zM4 21h7")
+    val PasteStyle by icon("M9 3h6v3H9zM7 4.5H5v16h14v-16h-2M9 13l2 2 4-4")
+    val Guides by icon("M4 4h16v16H4zM9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16")
+    val Team by icon("M5.5 8a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13.5 8a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M3.5 19a4.5 4.5 0 0 1 9 0M11.5 19a4.5 4.5 0 0 1 9 0")
+    val KeyRemove by icon("M12 4l8 8-8 8-8-8zM8.5 12h7")
+    val KeysClear by icon("M12 4l8 8-8 8-8-8zM4 4l16 16")
+    val Templates by icon("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16.5h7M16.5 13v7")
+    val Pen by icon("M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3")
+    val NextItem by icon("M5 5h6v6H5zM13 13h6v6h-6zM8 11v3a2 2 0 0 0 2 2h3M11 14l2 2-2 2")
+    val PrevItem by icon("M5 5h6v6H5zM13 13h6v6h-6zM16 13v-3a2 2 0 0 0-2-2h-3M13 6l-2 2 2 2")
+    val Locate by icon("M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2v4M12 18v4M2 12h4M18 12h4")
+    val Bigger by icon("M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6")
+    val Smaller by icon("M10 5v5H5M14 19v-5h5M10 10L4 4M14 14l6 6")
+
     private fun icon(path: String, mirror: Boolean = false, filled: Boolean = false): Lazy<ImageVector> = lazy {
         ImageVector.Builder(
             name = "mp",

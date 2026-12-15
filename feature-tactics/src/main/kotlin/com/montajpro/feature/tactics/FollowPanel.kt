@@ -11,7 +11,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.dp
+import java.util.Locale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
@@ -22,14 +25,17 @@ import androidx.compose.ui.res.stringResource
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.core.tracking.TrackEnd
 import com.montajpro.ui.MpColors
+import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconButton
+import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
 import com.montajpro.ui.R
 import com.montajpro.ui.ltr
 
 /** Shown while a player is being chosen or followed. */
 @Composable
-internal fun FollowPanel(viewModel: TacticStudioViewModel, following: Following) {
+internal fun FollowPanel(viewModel: TacticStudioViewModel, following: Following, direction: FollowDirection) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MpDimens.SpaceM).testTag("tactics-follow"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
@@ -37,13 +43,53 @@ internal fun FollowPanel(viewModel: TacticStudioViewModel, following: Following)
         Text(stringResource(R.string.tactics_follow_title), style = MaterialTheme.typography.titleSmall)
         when (following) {
             is Following.Picking -> {
+                val players = following.spotted.count { !it.ball }
                 Text(
-                    stringResource(R.string.tactics_follow_pick),
+                    when {
+                        following.spotting -> stringResource(R.string.tactics_follow_spotting)
+                        following.spotted.isEmpty() -> stringResource(R.string.tactics_follow_spotted_none)
+                        following.wholeTeam -> stringResource(R.string.tactics_follow_spotted_team, players)
+                        else -> stringResource(R.string.tactics_follow_spotted, players)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MpColors.Muted,
+                    modifier = Modifier.testTag("tactics-follow-hint"),
                 )
-                TextButton(onClick = viewModel::cancelFollowing, modifier = Modifier.testTag("tactics-follow-cancel")) {
-                    Text(stringResource(R.string.common_cancel))
+                Text(
+                    stringResource(R.string.tactics_follow_pick),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MpColors.Muted,
+                )
+                if (following.spotting) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().testTag("tactics-follow-spotting"))
+                }
+                Text(stringResource(R.string.tactics_follow_way), style = MaterialTheme.typography.labelMedium)
+                MpChoiceRow(
+                    options = FollowDirection.entries,
+                    selected = direction,
+                    label = { stringResource(it.labelRes) },
+                    onSelect = viewModel::setFollowDirection,
+                    tag = { "tactics-follow-way-$it" },
+                )
+                if (following.elementId == null) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.tactics_follow_team),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = following.wholeTeam,
+                            onCheckedChange = viewModel::setWholeTeam,
+                            modifier = Modifier.testTag("tactics-follow-team"),
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    MpIconButton(
+                        MpIcons.Close, stringResource(R.string.common_cancel), viewModel::cancelFollowing,
+                        Modifier.testTag("tactics-follow-cancel"),
+                    )
                 }
             }
 
@@ -77,9 +123,10 @@ internal fun FollowPanel(viewModel: TacticStudioViewModel, following: Following)
                         Modifier.testTag("tactics-follow-stop"),
                         enabled = !following.stopping,
                     )
-                    TextButton(onClick = viewModel::cancelFollowing, modifier = Modifier.testTag("tactics-follow-cancel")) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
+                    MpIconButton(
+                        MpIcons.Close, stringResource(R.string.common_cancel), viewModel::cancelFollowing,
+                        Modifier.testTag("tactics-follow-cancel"),
+                    )
                 }
             }
         }
@@ -99,6 +146,13 @@ internal fun followNoteText(note: FollowNote): String = when (note) {
     )
 
     is FollowNote.Done -> {
+        val from = ltr(TimeFormat.precise(note.fromUs))
+        val until = ltr(TimeFormat.precise(note.untilUs))
+        val lines = mutableListOf<String>()
+        when {
+            note.players > 1 -> lines += stringResource(R.string.tactics_follow_team_done, note.players, from, until)
+            note.ball -> lines += stringResource(R.string.tactics_follow_ball_done, from, until)
+        }
         val ended = stringResource(
             when (note.end) {
                 TrackEnd.REACHED -> R.string.tactics_follow_reached
@@ -107,18 +161,38 @@ internal fun followNoteText(note: FollowNote): String = when (note) {
                 TrackEnd.CUT -> R.string.tactics_follow_cut
                 TrackEnd.STOPPED -> R.string.tactics_follow_stopped
             },
-            ltr(TimeFormat.precise(note.fromUs)),
-            ltr(TimeFormat.precise(note.untilUs)),
+            from,
+            until,
         )
+        if (note.players <= 1) lines += ended
+        note.stats?.let { stats ->
+            lines += stringResource(
+                R.string.tactics_follow_stats,
+                ltr(oneDecimal(stats.metres)),
+                ltr(oneDecimal(stats.seconds)),
+                ltr(oneDecimal(stats.topSpeed)),
+                ltr(oneDecimal(stats.averageSpeed)),
+                stats.sprints,
+            )
+        }
+        if (note.refound > 0) lines += stringResource(R.string.tactics_follow_refound, note.refound)
         // The two longest stretches are named; more than that would not be read.
         val doubts = note.doubts.sortedByDescending { it.last - it.first }.take(2).sortedBy { it.first }
-        if (doubts.isEmpty()) {
-            ended
-        } else {
+        if (doubts.isNotEmpty()) {
             val ranges = doubts.joinToString("، ") {
                 ltr("${TimeFormat.precise(it.first)} - ${TimeFormat.precise(it.last)}")
             }
-            ended + "\n" + stringResource(R.string.tactics_follow_doubts, ranges)
+            lines += stringResource(R.string.tactics_follow_doubts, ranges)
         }
+        lines.joinToString("\n")
     }
 }
+
+private fun oneDecimal(value: Float): String = String.format(Locale.ROOT, "%.1f", value)
+
+private val FollowDirection.labelRes: Int
+    get() = when (this) {
+        FollowDirection.FORWARD -> R.string.tactics_follow_forward
+        FollowDirection.BACKWARD -> R.string.tactics_follow_backward
+        FollowDirection.BOTH -> R.string.tactics_follow_both
+    }

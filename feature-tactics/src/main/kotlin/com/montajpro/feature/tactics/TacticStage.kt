@@ -91,6 +91,8 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
 
                 val shots = shots(state, position, playing)
                 Overlay(shots, widthPx, heightPx, viewModel.renderer, Modifier.fillMaxSize())
+                if (state.guides) Guides(Modifier.fillMaxSize())
+                (state.following as? Following.Picking)?.let { Spots(it, Modifier.fillMaxSize()) }
                 if (!playing) Marks(viewModel, state, position, Modifier.fillMaxSize())
 
                 val reach = with(density) { HandleReach.toPx() }
@@ -250,6 +252,55 @@ private fun Marks(viewModel: TacticStudioViewModel, state: StudioUiState, positi
         points.forEach { mark(it[0], it[1], MpColors.Violet) }
         if (state.armed != null) {
             drawRect(MpColors.VioletLight, style = Stroke(2.dp.toPx()))
+        }
+    }
+}
+
+/** Thirds and the middle lines, faint, to place things by. */
+@Composable
+private fun Guides(modifier: Modifier) {
+    Canvas(modifier.testTag("tactics-guides")) {
+        val line = 1.dp.toPx()
+        val faint = Color.White.copy(alpha = 0.35f)
+        val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))
+        for (part in listOf(1f / 3, 2f / 3)) {
+            drawLine(faint, Offset(size.width * part, 0f), Offset(size.width * part, size.height), line)
+            drawLine(faint, Offset(0f, size.height * part), Offset(size.width, size.height * part), line)
+        }
+        val middle = Color.White.copy(alpha = 0.5f)
+        drawLine(middle, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), line, pathEffect = dash)
+        drawLine(middle, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), line, pathEffect = dash)
+    }
+}
+
+/** Colours of the two sides found on the frame, and of a kit that fits neither. */
+private val SideColours = listOf(Color(0xFF3A86FF), Color(0xFFE5383B), Color(0xFFB0B4C0))
+
+/** The players and the ball found on the frame, marked so that a touch can choose one. */
+@Composable
+private fun Spots(picking: Following.Picking, modifier: Modifier) {
+    if (picking.spotted.isEmpty()) return
+    Canvas(modifier.testTag("tactics-spots")) {
+        val line = 2.dp.toPx()
+        for (spot in picking.spotted) {
+            val head = Offset(spot.head.x * size.width, spot.head.y * size.height)
+            val feet = Offset(spot.feet.x * size.width, spot.feet.y * size.height)
+            if (spot.ball) {
+                val r = maxOf(7.dp.toPx(), (feet - head).getDistance())
+                drawCircle(Color.Black.copy(alpha = 0.5f), r + line, feet, style = Stroke(line * 2))
+                drawCircle(Color(0xFFFFD60A), r, feet, style = Stroke(line))
+                continue
+            }
+            val colour = SideColours[if (spot.team in 0..1) spot.team else 2]
+            val tall = (feet - head).getDistance()
+            val width = maxOf(tall * 0.42f, 10.dp.toPx())
+            drawOval(
+                colour,
+                topLeft = Offset(feet.x - width / 2, feet.y - width * 0.18f),
+                size = androidx.compose.ui.geometry.Size(width, width * 0.36f),
+                style = Stroke(line),
+            )
+            drawCircle(colour, 3.dp.toPx(), Offset(head.x, head.y - 4.dp.toPx()))
         }
     }
 }

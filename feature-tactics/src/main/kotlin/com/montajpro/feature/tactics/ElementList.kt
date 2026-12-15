@@ -18,7 +18,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.ui.MpColors
+import com.montajpro.ui.MpConfirmDialog
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
@@ -46,6 +51,33 @@ internal fun ElementList(viewModel: TacticStudioViewModel, state: StudioUiState)
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
+            if (state.elements.isNotEmpty()) {
+                var confirming by rememberSaveable { mutableStateOf(false) }
+                MpIconButton(
+                    MpIcons.EyeOff, stringResource(R.string.tactics_hide_all), { viewModel.setAllHidden(true) },
+                    Modifier.testTag("tactics-hide-all"),
+                )
+                MpIconButton(
+                    MpIcons.Eye, stringResource(R.string.tactics_show_all), { viewModel.setAllHidden(false) },
+                    Modifier.testTag("tactics-show-all"),
+                )
+                MpIconButton(
+                    MpIcons.Trash, stringResource(R.string.tactics_clear_all), { confirming = true },
+                    Modifier.testTag("tactics-clear-all"), tint = MpColors.Danger,
+                )
+                if (confirming) {
+                    MpConfirmDialog(
+                        title = stringResource(R.string.tactics_clear_all_title),
+                        body = stringResource(R.string.tactics_clear_all_body),
+                        confirmLabel = stringResource(R.string.tactics_clear_all),
+                        onConfirm = {
+                            confirming = false
+                            viewModel.clearAll()
+                        },
+                        onDismiss = { confirming = false },
+                    )
+                }
+            }
             MpIconButton(
                 MpIcons.Close,
                 stringResource(R.string.common_close),

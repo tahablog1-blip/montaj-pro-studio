@@ -174,7 +174,7 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
         val selected = state.selected
         val following = state.following
         when {
-            following != null -> FollowPanel(viewModel, following)
+            following != null -> FollowPanel(viewModel, following, state.followDirection)
 
             armed != null -> PlacingPanel(
                 tool = armed,
@@ -192,6 +192,8 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
                 tall = wide,
                 onTool = viewModel::arm,
                 onFollow = { viewModel.startFollowing(null) },
+                onFollowTeam = { viewModel.startFollowing(null, wholeTeam = true) },
+                onTemplate = viewModel::addTemplate,
                 onList = { viewModel.openList(true) },
             )
         }
@@ -222,6 +224,13 @@ private fun TopBar(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        MpIconButton(
+            MpIcons.Guides,
+            stringResource(R.string.tactics_guides),
+            viewModel::toggleGuides,
+            Modifier.testTag("tactics-guides-toggle"),
+            tint = if (state.guides) MpColors.VioletLight else MpColors.OnSurface,
+        )
         MpIconButton(
             MpIcons.Undo,
             stringResource(R.string.editor_undo),
@@ -307,9 +316,10 @@ private fun Away(viewModel: TacticStudioViewModel, state: StudioUiState) {
             color = MpColors.Muted,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = { viewModel.seekTo(clip.startUs) }, modifier = Modifier.testTag("tactics-go-to")) {
-            Text(stringResource(R.string.tactics_go_to_it))
-        }
+        MpIconButton(
+            MpIcons.Locate, stringResource(R.string.tactics_go_to_it), { viewModel.seekTo(clip.startUs) },
+            Modifier.testTag("tactics-go-to"), tint = MpColors.VioletLight,
+        )
     }
 }
 

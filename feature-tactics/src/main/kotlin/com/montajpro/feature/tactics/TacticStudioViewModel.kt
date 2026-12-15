@@ -37,7 +37,17 @@ import com.montajpro.core.tactics.between
 import com.montajpro.core.tactics.placement
 import com.montajpro.core.tactics.through
 import com.montajpro.core.time.TimeFormat
+import com.montajpro.core.graphics.Colors
+import com.montajpro.core.tactics.TacticKind
+import com.montajpro.core.tactics.TacticTemplate
+import com.montajpro.core.tactics.drawn
+import com.montajpro.core.tracking.FilmPoint
+import com.montajpro.core.tracking.FollowKind
 import com.montajpro.core.tracking.FollowOutcome
+import com.montajpro.core.tracking.FollowRequest
+import com.montajpro.core.tracking.FollowWay
+import com.montajpro.core.tracking.Spotted
+import com.montajpro.core.tracking.TrackStats
 import com.montajpro.core.tracking.FollowTarget
 import com.montajpro.core.tracking.Place
 import com.montajpro.core.tracking.TrackBinding
@@ -76,14 +86,40 @@ private const val FRAME_US = 1_000_000L / FRAME_RATE
 /** Fewer looks than this are no run worth keeping: he was lost as soon as he was found. */
 private const val FEWEST_POINTS = 4
 
+/** A whole side is at most a team, and each player costs time on every frame. */
+private const val MOST_FOLLOWED = 11
+
+/** How near a touch must be to a spotted player, in parts of the frame's short side. */
+private const val SPOT_REACH = 0.07f
+private const val BALL_REACH = 0.05f
+private const val BALL_RING = 40
+
+/** A finger path longer than this is thinned before it is kept. */
+private const val MOST_STROKE_FLOATS = 4_000
+
+/** Ring colours for the two sides when a whole team is followed. */
+private val TEAM_COLOURS = intArrayOf(0xFF3A86FF.toInt(), Colors.RED, Colors.WHITE)
+
+/** Which way through the clip to follow, from the moment pointed at. */
+enum class FollowDirection { FORWARD, BACKWARD, BOTH }
+
 enum class StudioTab { SHAPE, MOTION, TIME }
 
 enum class StudioMessage { LOCKED, SAVE_FAILED }
 
 /** Following a player, from choosing him to the end of the run. */
 sealed interface Following {
-    /** Waiting for a touch on the player. Without an [elementId] a new ring is made for him. */
-    data class Picking(val elementId: String?) : Following
+    /**
+     * Waiting for a touch on the player. Without an [elementId] a new ring is made for him.
+     * [spotted] are the players and the ball found on the frame, offered as places to touch;
+     * [wholeTeam] follows everyone on the side of the player touched.
+     */
+    data class Picking(
+        val elementId: String?,
+        val spotted: List<Spotted> = emptyList(),
+        val spotting: Boolean = false,
+        val wholeTeam: Boolean = false,
+    ) : Following
 
     data class Working(val progress: Float = 0f, val stopping: Boolean = false) : Following
 }
@@ -95,7 +131,19 @@ sealed interface FollowNote {
     data class Problem(val problem: FollowProblem) : FollowNote
 
     /** Times are the film's. [doubts] are stretches to look at before trusting them. */
-    data class Done(val end: TrackEnd, val fromUs: Long, val untilUs: Long, val doubts: List<LongRange>) : FollowNote
+    data class Done(
+        val end: TrackEnd,
+        val fromUs: Long,
+        val untilUs: Long,
+        val doubts: List<LongRange>,
+        /** Estimated distance and speeds; null for the ball, a team, or too short a run. */
+        val stats: TrackStats? = null,
+        /** How many times he was lost from sight and found again. */
+        val refound: Int = 0,
+        /** How many were followed at once. */
+        val players: Int = 1,
+        val ball: Boolean = false,
+    ) : FollowNote
 }
 
 /** One element and the layer it is on, as the list of elements shows it. */
@@ -126,6 +174,11 @@ data class StudioUiState(
     val message: StudioMessage? = null,
     val following: Following? = null,
     val followNote: FollowNote? = null,
+    val followDirection: FollowDirection = FollowDirection.FORWARD,
+    /** A style has been copied and can be pasted onto another element. */
+    val styleCopied: Boolean = false,
+    /** Thirds and centre lines over the picture, to place things by. */
+    val guides: Boolean = false,
 ) {
     val selected: StudioElement? get() = elements.firstOrNull { it.clip.id == selectedId }
 }
@@ -138,6 +191,9 @@ private sealed interface Touch {
     data class Draw(val tool: TacticTool, override val x: Float, override val y: Float) : Touch
 
     data class Place(override val x: Float, override val y: Float) : Touch
+
+    /** A hand-drawn line: the finger's path so far, x and y in turn. */
+    data class Stroke(val tool: TacticTool, val path: List<Float>, override val x: Float, override val y: Float) : Touch
 
     data class Handle(val id: String, val handle: TacticHandle, val base: TacticSpec, val atUs: Long,
         override val x: Float, override val y: Float) : Touch
@@ -179,6 +235,8 @@ class TacticStudioViewModel @Inject constructor(
     private var visible = true
     private var touch: Touch? = null
     private var followJob: Job? = null
+    private var spotJob: Job? = null
+    private var copiedStyle: TacticSpec? = null
 
     /** Read by the thread that follows. */
     @Volatile
@@ -458,7 +516,11 @@ class TacticStudioViewModel @Inject constructor(
         }
         val armed = current.armed
         if (armed != null) {
-            touch = if (armed.placement == Placement.DRAG) Touch.Draw(armed, x, y) else Touch.Place(x, y)
+            touch = when (armed.placement) {
+                Placement.DRAG -> Touch.Draw(armed, x, y)
+                Placement.STROKE -> Touch.Stroke(armed, listOf(x, y), x, y)
+                else -> Touch.Place(x, y)
+            }
             return
         }
         val position = preview.positionUs.value
@@ -506,6 +568,12 @@ class TacticStudioViewModel @Inject constructor(
                 }
             }
 
+            is Touch.Stroke -> {
+                val path = (now.path + listOf(x, y)).let { if (it.size > MOST_STROKE_FLOATS) thin(it) else it }
+                touch = now.copy(path = path)
+                mutableState.update { it.copy(stroke = now.tool.drawn(path, frame.width, frame.height)?.worded()) }
+            }
+
             is Touch.Place, is Touch.Pick, null -> Unit
         }
     }
@@ -524,6 +592,11 @@ class TacticStudioViewModel @Inject constructor(
                 val spec = current.stroke
                     ?: now.tool.create(now.x, now.y, frame.width, frame.height).worded()
                 add(spec)
+            }
+
+            is Touch.Stroke -> {
+                val spec = now.tool.drawn(now.path, frame.width, frame.height)
+                if (spec == null) mutableState.update { it.copy(stroke = null) } else add(spec.worded())
             }
 
             is Touch.Place -> {
@@ -553,14 +626,30 @@ class TacticStudioViewModel @Inject constructor(
     }
 
     private fun TacticSpec.worded(): TacticSpec =
-        if (kind == com.montajpro.core.tactics.TacticKind.LABEL && text.isBlank()) copy(text = newText) else this
+        if ((kind == TacticKind.LABEL || kind == TacticKind.CALLOUT) && text.isBlank() && newText.isNotBlank()) {
+            copy(text = newText)
+        } else if (kind == TacticKind.MEASURE && text == "#" && '#' in newText) {
+            // The unit in the person's own language.
+            copy(text = newText)
+        } else {
+            this
+        }
+
+    /** Every other point of a long finger path, keeping its ends. */
+    private fun thin(path: List<Float>): List<Float> {
+        val pairs = path.chunked(2)
+        return (pairs.filterIndexed { i, _ -> i % 2 == 0 } + listOf(pairs.last())).flatten()
+    }
 
     // endregion
 
     // region following a player
 
-    /** Asks for a touch on a player: the element [elementId] goes with him, or else a new ring. */
-    fun startFollowing(elementId: String?) {
+    /**
+     * Asks for a touch on a player: the element [elementId] goes with him, or else a new ring.
+     * Meanwhile everyone on the frame is looked for, so that a touch lands on a real player.
+     */
+    fun startFollowing(elementId: String?, wholeTeam: Boolean = false) {
         if (working) return
         preview.pause()
         val current = project ?: return
@@ -569,15 +658,45 @@ class TacticStudioViewModel @Inject constructor(
             mutableState.update { it.copy(message = StudioMessage.LOCKED) }
             return
         }
-        if (followTarget(current) == null) {
+        val target = followTarget(current)
+        if (target == null) {
             mutableState.update { it.copy(followNote = FollowNote.Problem(FollowProblem.NO_VIDEO)) }
             return
         }
         mutableState.update {
-            it.copy(following = Following.Picking(element?.clip?.id), followNote = null, armed = null,
-                points = emptyList(), stroke = null, listOpen = false)
+            it.copy(
+                following = Following.Picking(element?.clip?.id?.takeUnless { wholeTeam }, spotting = true,
+                    wholeTeam = wholeTeam),
+                followNote = null, armed = null, points = emptyList(), stroke = null, listOpen = false,
+            )
+        }
+        spotJob?.cancel()
+        spotJob = viewModelScope.launch {
+            val found = try {
+                tracking.spot(target).orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not look for the players", e)
+                emptyList()
+            } catch (e: LinkageError) {
+                Log.e(TAG, "Could not load the detector", e)
+                emptyList()
+            }
+            mutableState.update { state ->
+                val picking = state.following as? Following.Picking ?: return@update state
+                state.copy(following = picking.copy(spotted = found, spotting = false))
+            }
         }
     }
+
+    /** Follows everyone on the side of the player touched, or only him. */
+    fun setWholeTeam(on: Boolean) = mutableState.update { state ->
+        val picking = state.following as? Following.Picking ?: return@update state
+        state.copy(following = picking.copy(wholeTeam = on, elementId = picking.elementId.takeUnless { on }))
+    }
+
+    fun setFollowDirection(direction: FollowDirection) = mutableState.update { it.copy(followDirection = direction) }
 
     /** Ends the run where it is, keeping what has been followed. */
     fun stopFollowing() {
@@ -590,6 +709,8 @@ class TacticStudioViewModel @Inject constructor(
 
     /** Leaves following, throwing away a run that is under way. */
     fun cancelFollowing() {
+        spotJob?.cancel()
+        spotJob = null
         followJob?.cancel()
         followJob = null
         mutableState.update { it.copy(following = null) }
@@ -602,6 +723,49 @@ class TacticStudioViewModel @Inject constructor(
         return FollowTarget.at(plan, ExportMath.frameSize(current, previewShortSide), preview.positionUs.value)
     }
 
+    /** How far [x], [y] is from [spotted], in parts of the frame's short side. */
+    private fun distance(spotted: Spotted, x: Float, y: Float): Float {
+        val frame = state.value.frame
+        val short = minOf(frame.width, frame.height).toFloat().coerceAtLeast(1f)
+        val sx = frame.width / short
+        val sy = frame.height / short
+        // The nearest point of the line from his head to his feet.
+        val hx = spotted.head.x * sx
+        val hy = spotted.head.y * sy
+        val fx = spotted.feet.x * sx
+        val fy = spotted.feet.y * sy
+        val px = x * sx
+        val py = y * sy
+        val lx = fx - hx
+        val ly = fy - hy
+        val length = lx * lx + ly * ly
+        val t = if (length > 0f) (((px - hx) * lx + (py - hy) * ly) / length).coerceIn(0f, 1f) else 0f
+        return hypot(px - (hx + lx * t), py - (hy + ly * t))
+    }
+
+    private fun Spotted.middle() = Place((head.x + feet.x) / 2, (head.y + feet.y) / 2)
+
+    /** What a touch at [x], [y] asks to follow: the spotted player or ball under it, or just the place. */
+    private fun requestsFor(picking: Following.Picking, x: Float, y: Float): List<FollowRequest>? {
+        val players = picking.spotted.filter { !it.ball }
+        val player = players.minByOrNull { distance(it, x, y) }?.takeIf { distance(it, x, y) <= SPOT_REACH }
+        val ball = picking.spotted.filter { it.ball }.minByOrNull { distance(it, x, y) }
+            ?.takeIf { distance(it, x, y) <= BALL_REACH }
+        if (picking.wholeTeam) {
+            val team = player?.team?.takeIf { it >= 0 } ?: return null
+            return players.filter { it.team == team }
+                .sortedByDescending { it.score }
+                .take(MOST_FOLLOWED)
+                .map { FollowRequest(it.middle()) }
+        }
+        val ballFirst = ball != null && (player == null || distance(ball, x, y) < distance(player, x, y))
+        return when {
+            ballFirst -> listOf(FollowRequest(ball!!.middle(), FollowKind.BALL))
+            player != null -> listOf(FollowRequest(player.middle()))
+            else -> listOf(FollowRequest(Place(x, y)))
+        }
+    }
+
     private fun follow(x: Float, y: Float) {
         val picking = state.value.following as? Following.Picking ?: return
         val current = project ?: return
@@ -610,12 +774,27 @@ class TacticStudioViewModel @Inject constructor(
             mutableState.update { it.copy(following = null, followNote = FollowNote.Problem(FollowProblem.NO_VIDEO)) }
             return
         }
+        val requests = requestsFor(picking, x, y)
+        if (requests.isNullOrEmpty()) return notFollowed(FollowProblem.NOBODY, picking)
+        spotJob?.cancel()
         preview.pause()
         stopRequested = false
+        val direction = state.value.followDirection
         mutableState.update { it.copy(following = Following.Working(), followNote = null) }
+        val aspect = target.segment.media.let { media ->
+            if (media.width > 0 && media.height > 0) media.width.toFloat() / media.height else null
+        } ?: (state.value.frame.width.toFloat() / state.value.frame.height.coerceAtLeast(1))
         followJob = viewModelScope.launch {
-            val outcome = try {
-                tracking.follow(target, Place(x, y), { stopRequested }, ::followed)
+            val outcomes = try {
+                when (direction) {
+                    FollowDirection.FORWARD -> run(target, requests, FollowWay.FORWARD, 0f, 1f)
+                    FollowDirection.BACKWARD -> run(target, requests, FollowWay.BACKWARD, 0f, 1f)
+                    FollowDirection.BOTH -> {
+                        val back = run(target, requests, FollowWay.BACKWARD, 0f, 0.5f)
+                        val ahead = if (stopRequested) null else run(target, requests, FollowWay.FORWARD, 0.5f, 0.5f)
+                        back.mapIndexed { i, earlier -> joined(earlier, ahead?.getOrNull(i)) }
+                    }
+                }.map(::inOrder)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -626,18 +805,53 @@ class TacticStudioViewModel @Inject constructor(
                 Log.e(TAG, "Could not load the detector", e)
                 null
             }
-            when (outcome) {
-                null -> notFollowed(FollowProblem.FAILED, null)
+            if (outcomes == null) return@launch notFollowed(FollowProblem.FAILED, null)
+            if (requests.size > 1) return@launch hangTeam(requests, outcomes, picking)
+            when (val outcome = outcomes.first()) {
                 FollowOutcome.Unreadable -> notFollowed(FollowProblem.UNREADABLE, null)
                 FollowOutcome.NobodyThere -> notFollowed(FollowProblem.NOBODY, picking)
                 is FollowOutcome.Followed -> if (outcome.points.size < FEWEST_POINTS && !stopRequested) {
                     notFollowed(FollowProblem.LOST_AT_ONCE, picking)
                 } else {
-                    hang(picking.elementId, outcome, x, y)
+                    val ball = requests.first().kind == FollowKind.BALL
+                    val stats = if (ball) null else TrackStats.of(outcome.samples, aspect)
+                    hang(picking.elementId, outcome, ball, stats)
                 }
             }
         }
     }
+
+    private suspend fun run(
+        target: FollowTarget,
+        requests: List<FollowRequest>,
+        way: FollowWay,
+        from: Float,
+        span: Float,
+    ): List<FollowOutcome> = tracking.followMany(target, requests, way, { stopRequested }) { followed(from + it * span) }
+
+    /** A run backwards and one forwards from the same moment, as one. */
+    private fun joined(earlier: FollowOutcome, later: FollowOutcome?): FollowOutcome = when {
+        earlier is FollowOutcome.Followed && later is FollowOutcome.Followed -> FollowOutcome.Followed(
+            points = earlier.points + later.points,
+            end = later.end,
+            doubts = earlier.doubts + later.doubts,
+            stepUs = later.stepUs,
+            refound = earlier.refound + later.refound,
+            samples = earlier.samples + later.samples,
+        )
+
+        earlier is FollowOutcome.Followed -> earlier
+        later is FollowOutcome.Followed -> later
+        else -> later ?: earlier
+    }
+
+    /** Points earliest first, each moment once, as the timeline wants them. */
+    private fun inOrder(outcome: FollowOutcome): FollowOutcome =
+        if (outcome is FollowOutcome.Followed) {
+            outcome.copy(points = outcome.points.sortedBy(FilmPoint::filmUs).distinctBy(FilmPoint::filmUs))
+        } else {
+            outcome
+        }
 
     private fun followed(progress: Float) = mutableState.update { state ->
         val now = state.following as? Following.Working ?: return@update state
@@ -649,19 +863,25 @@ class TacticStudioViewModel @Inject constructor(
         mutableState.update { it.copy(following = again, followNote = FollowNote.Problem(problem)) }
 
     /** Puts what was followed into the project, as one step that one undo takes back. */
-    private fun hang(elementId: String?, run: FollowOutcome.Followed, x: Float, y: Float) {
+    private fun hang(
+        elementId: String?,
+        run: FollowOutcome.Followed,
+        ball: Boolean,
+        stats: TrackStats?,
+    ) {
         val current = project ?: return
         val frame = state.value.frame
         var base = current
         var id = elementId
         var size: Int? = null
         if (id == null) {
-            val ring = TacticTool.PLAYER_RING.create(x, y, frame.width, frame.height)
-            val added = editor.addTactic(base, ring, run.points.first().filmUs, NEW_ELEMENT_US)
+            val start = run.points.first()
+            val ring = TacticTool.PLAYER_RING.create(start.feet.x, start.feet.y, frame.width, frame.height)
+            val added = editor.addTactic(base, ring, start.filmUs, NEW_ELEMENT_US)
             if (added !is EditResult.Success) return notFollowed(FollowProblem.FAILED, null)
             base = added.project
             id = added.selectedClipId ?: return notFollowed(FollowProblem.FAILED, null)
-            size = TrackBinding.ringSize(run.points, frame.width, frame.height)
+            size = if (ball) BALL_RING else TrackBinding.ringSize(run.points, frame.width, frame.height)
         }
         val result = editor.followPlayer(base, id, run.points, run.stepUs, size)
         if (result !is EditResult.Success || !commit(result)) {
@@ -671,13 +891,61 @@ class TacticStudioViewModel @Inject constructor(
         mutableState.update {
             it.copy(
                 following = null,
-                followNote = FollowNote.Done(run.end, first, run.points.last().filmUs, run.doubts),
+                followNote = FollowNote.Done(run.end, first, run.points.last().filmUs, run.doubts, stats,
+                    run.refound, 1, ball),
                 selectedId = result.selectedClipId,
                 tab = StudioTab.SHAPE,
             )
         }
         // Back to where he was pointed at, ready to be played and checked.
         seekTo(first)
+    }
+
+    /** A ring for each player of a side that was followed, all as one step. */
+    private fun hangTeam(requests: List<FollowRequest>, outcomes: List<FollowOutcome>, picking: Following.Picking) {
+        val current = project ?: return
+        val frame = state.value.frame
+        val team = picking.spotted.firstOrNull { s -> !s.ball && requests.any { it.tap == s.middle() } }?.team ?: 0
+        val colour = TEAM_COLOURS[team.coerceIn(0, TEAM_COLOURS.lastIndex)]
+        var base = current
+        var last: String? = null
+        var count = 0
+        var from = Long.MAX_VALUE
+        var until = 0L
+        val doubts = ArrayList<LongRange>()
+        var end: TrackEnd? = null
+        var refound = 0
+        for (outcome in outcomes) {
+            if (outcome !is FollowOutcome.Followed || outcome.points.size < FEWEST_POINTS) continue
+            val start = outcome.points.first()
+            val ring = TacticTool.PLAYER_RING.create(start.feet.x, start.feet.y, frame.width, frame.height)
+                .let { it.copy(style = it.style.copy(color = colour)) }
+            val added = editor.addTactic(base, ring, start.filmUs, NEW_ELEMENT_US) as? EditResult.Success ?: continue
+            val id = added.selectedClipId ?: continue
+            val size = TrackBinding.ringSize(outcome.points, frame.width, frame.height)
+            val bound = editor.followPlayer(added.project, id, outcome.points, outcome.stepUs, size)
+                as? EditResult.Success ?: continue
+            base = bound.project
+            last = bound.selectedClipId
+            count++
+            from = minOf(from, start.filmUs)
+            until = maxOf(until, outcome.points.last().filmUs)
+            doubts += outcome.doubts
+            refound += outcome.refound
+            end = end ?: outcome.end
+        }
+        if (count == 0 || !commit(EditResult.Success(base, last))) {
+            return notFollowed(if (count == 0) FollowProblem.LOST_AT_ONCE else FollowProblem.FAILED, picking)
+        }
+        mutableState.update {
+            it.copy(
+                following = null,
+                followNote = FollowNote.Done(end ?: TrackEnd.REACHED, from, until, doubts, null, refound, count),
+                selectedId = last,
+                tab = StudioTab.SHAPE,
+            )
+        }
+        seekTo(from)
     }
 
     // endregion
@@ -760,6 +1028,109 @@ class TacticStudioViewModel @Inject constructor(
             times.lastOrNull { it < here - FRAME_US / 2 }
         } ?: return
         seekTo(element.clip.startUs + next)
+    }
+
+    /** Flips the selected element side to side ([across]) or top to bottom. */
+    fun mirror(across: Boolean) = update { TacticEditing.mirror(it, across) }
+
+    /** Runs the selected arrow or line the other way. */
+    fun reverse() = update { TacticEditing.reverse(it) }
+
+    fun scale(factor: Float) {
+        val frame = state.value.frame
+        update { TacticEditing.scale(it, factor, frame.width, frame.height) }
+    }
+
+    /** Puts the selected element in the middle of the picture, side to side ([across]) or up and down. */
+    fun centre(across: Boolean) = update { TacticEditing.centre(it, across) }
+
+    /** Moves the selected element a little; [dx] and [dy] are parts of the frame. */
+    fun nudge(dx: Float, dy: Float) = update { TacticEditing.nudge(it, dx, dy) }
+
+    fun copyStyle() {
+        copiedStyle = state.value.selected?.spec ?: return
+        mutableState.update { it.copy(styleCopied = true) }
+    }
+
+    fun pasteStyle() {
+        val from = copiedStyle ?: return
+        update { TacticEditing.copyStyle(from, it) }
+    }
+
+    /** Selects the next element in the list, or the one before. */
+    fun selectNext(forward: Boolean) {
+        val elements = state.value.elements
+        if (elements.isEmpty()) return
+        val at = elements.indexOfFirst { it.clip.id == state.value.selectedId }
+        val next = when {
+            at < 0 -> if (forward) 0 else elements.lastIndex
+            forward -> (at + 1) % elements.size
+            else -> (at - 1 + elements.size) % elements.size
+        }
+        select(elements[next].clip.id)
+    }
+
+    // endregion
+
+    // region the whole drawing
+
+    fun toggleGuides() = mutableState.update { it.copy(guides = !it.guides) }
+
+    /** Hides or shows every layer, as one step. */
+    fun setAllHidden(hidden: Boolean) {
+        val current = project ?: return
+        var base = current
+        for (track in state.value.elements.map { it.track }.distinctBy { it.id }) {
+            if (track.muted == hidden) continue
+            (editor.setTrackMuted(base, track.id, hidden) as? EditResult.Success)?.let { base = it.project }
+        }
+        if (base != current) commit(EditResult.Success(base, state.value.selectedId))
+    }
+
+    /** Removes every element that is not locked, as one step that one undo takes back. */
+    fun clearAll() {
+        val current = project ?: return
+        preview.pause()
+        var base = current
+        for (element in state.value.elements) {
+            if (element.track.locked) continue
+            (editor.delete(base, element.clip.id) as? EditResult.Success)?.let { base = it.project }
+        }
+        if (base != current) commit(EditResult.Success(base, null))
+    }
+
+    /**
+     * Adds a ready-made drawing at the playhead, as one step. Blank words are filled with [words],
+     * given by the screen in the language it shows.
+     */
+    fun addTemplate(template: TacticTemplate, words: String) {
+        val current = project ?: return
+        val total = current.durationUs
+        if (total <= 0 || working) return
+        preview.pause()
+        val frame = state.value.frame
+        val position = preview.positionUs.value
+        val at = position.coerceIn(0, (total - SHORTEST_NEW_US).coerceAtLeast(0))
+        val length = (total - at).coerceIn(SHORTEST_NEW_US, NEW_ELEMENT_US)
+        var base = current
+        var last: String? = null
+        for (spec in template.create(0.5f, 0.5f, frame.width, frame.height)) {
+            val filled = if ((spec.kind == TacticKind.LABEL || spec.kind == TacticKind.CALLOUT) && spec.text.isBlank()) {
+                spec.copy(text = words)
+            } else {
+                spec
+            }
+            val added = editor.addTactic(base, filled, at, length) as? EditResult.Success ?: continue
+            base = added.project
+            last = added.selectedClipId
+        }
+        if (base != current && commit(EditResult.Success(base, last))) {
+            mutableState.update {
+                it.copy(armed = null, points = emptyList(), stroke = null, selectedId = last, tab = StudioTab.MOTION)
+            }
+            val end = minOf(at + length, total)
+            if (position >= end) seekTo((end - FRAME_US).coerceAtLeast(at))
+        }
     }
 
     // endregion

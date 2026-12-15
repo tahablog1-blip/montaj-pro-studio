@@ -3,12 +3,16 @@ package com.montajpro.feature.tactics
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.montajpro.core.tactics.ArrowHead
+import com.montajpro.core.tactics.ArrowPath
+import com.montajpro.core.tactics.LabelLook
+import com.montajpro.core.tactics.MarkerGlyph
 import com.montajpro.core.tactics.RingStyle
 import com.montajpro.core.tactics.TacticEnter
 import com.montajpro.core.tactics.TacticExit
 import com.montajpro.core.tactics.TacticGroup
 import com.montajpro.core.tactics.TacticLoop
 import com.montajpro.core.tactics.TacticSpec
+import com.montajpro.core.tactics.TacticTemplate
 import com.montajpro.core.tactics.TacticTool
 import com.montajpro.core.tactics.ZoneForm
 import com.montajpro.ui.R
@@ -21,6 +25,9 @@ internal val TacticGroup.labelRes: Int
         TacticGroup.LINES -> R.string.tactics_group_lines
         TacticGroup.ZONES -> R.string.tactics_group_zones
         TacticGroup.TEXT -> R.string.tactics_group_text
+        TacticGroup.MARKS -> R.string.tactics_group_marks
+        TacticGroup.MEASURE -> R.string.tactics_group_measure
+        TacticGroup.DRAW -> R.string.tactics_group_draw
     }
 
 internal val TacticTool.labelRes: Int
@@ -46,6 +53,56 @@ internal val TacticTool.labelRes: Int
         TacticTool.ZONE_OVAL -> R.string.tactics_tool_zone_oval
         TacticTool.ZONE_FREE -> R.string.tactics_tool_zone_free
         TacticTool.LABEL -> R.string.tactics_tool_label
+        TacticTool.RING_DOUBLE -> R.string.tactics_tool_ring_double
+        TacticTool.RING_SPIN -> R.string.tactics_tool_ring_spin
+        TacticTool.RING_DISC -> R.string.tactics_tool_ring_disc
+        TacticTool.VISION_CONE -> R.string.tactics_tool_vision_cone
+        TacticTool.PRESS_CONE -> R.string.tactics_tool_press_cone
+        TacticTool.ARROW_DRIBBLE -> R.string.tactics_tool_arrow_dribble
+        TacticTool.ARROW_ZIGZAG -> R.string.tactics_tool_arrow_zigzag
+        TacticTool.ARROW_SHOT -> R.string.tactics_tool_arrow_shot
+        TacticTool.ARROW_CROSS -> R.string.tactics_tool_arrow_cross
+        TacticTool.LINE_DEFENCE -> R.string.tactics_tool_line_defence
+        TacticTool.LINE_CHAIN -> R.string.tactics_tool_line_chain
+        TacticTool.ZONE_TRIANGLE -> R.string.tactics_tool_zone_triangle
+        TacticTool.ZONE_DANGER -> R.string.tactics_tool_zone_danger
+        TacticTool.ZONE_SPACE -> R.string.tactics_tool_zone_space
+        TacticTool.GRID_LANES -> R.string.tactics_tool_grid_lanes
+        TacticTool.GRID_THIRDS -> R.string.tactics_tool_grid_thirds
+        TacticTool.GRID_BOXES -> R.string.tactics_tool_grid_boxes
+        TacticTool.TITLE_BANNER -> R.string.tactics_tool_title_banner
+        TacticTool.TEXT_PLAIN -> R.string.tactics_tool_text_plain
+        TacticTool.TEXT_BUBBLE -> R.string.tactics_tool_text_bubble
+        TacticTool.TEXT_OUTLINE -> R.string.tactics_tool_text_outline
+        TacticTool.CALLOUT -> R.string.tactics_tool_callout
+        TacticTool.MARK_CROSS -> R.string.tactics_tool_mark_cross
+        TacticTool.MARK_CHECK -> R.string.tactics_tool_mark_check
+        TacticTool.MARK_QUESTION -> R.string.tactics_tool_mark_question
+        TacticTool.MARK_EXCLAIM -> R.string.tactics_tool_mark_exclaim
+        TacticTool.MARK_STAR -> R.string.tactics_tool_mark_star
+        TacticTool.MARK_BALL -> R.string.tactics_tool_mark_ball
+        TacticTool.MARK_STEP -> R.string.tactics_tool_mark_step
+        TacticTool.MARK_WARNING -> R.string.tactics_tool_mark_warning
+        TacticTool.MEASURE_DISTANCE -> R.string.tactics_tool_measure_distance
+        TacticTool.MEASURE_GAP -> R.string.tactics_tool_measure_gap
+        TacticTool.MEASURE_ANGLE -> R.string.tactics_tool_measure_angle
+        TacticTool.PEN -> R.string.tactics_tool_pen
+        TacticTool.PEN_ARROW -> R.string.tactics_tool_pen_arrow
+        TacticTool.PEN_MARKER -> R.string.tactics_tool_pen_marker
+    }
+
+internal val TacticTemplate.labelRes: Int
+    get() = when (this) {
+        TacticTemplate.BACK_FOUR -> R.string.tactics_template_back_four
+        TacticTemplate.PASSING_TRIANGLE -> R.string.tactics_template_passing_triangle
+        TacticTemplate.HIGH_PRESS -> R.string.tactics_template_high_press
+        TacticTemplate.OVERLOAD -> R.string.tactics_template_overload
+        TacticTemplate.OFFSIDE_TRAP -> R.string.tactics_template_offside_trap
+        TacticTemplate.SPACE_BEHIND -> R.string.tactics_template_space_behind
+        TacticTemplate.COUNTER_ATTACK -> R.string.tactics_template_counter_attack
+        TacticTemplate.WALL_PASS -> R.string.tactics_template_wall_pass
+        TacticTemplate.MARKING -> R.string.tactics_template_marking
+        TacticTemplate.SWITCH_PLAY -> R.string.tactics_template_switch_play
     }
 
 /** What an element is called in the list and above its settings. */
@@ -63,6 +120,34 @@ internal val ArrowHead.labelRes: Int
         ArrowHead.DOT -> R.string.tactics_head_dot
         ArrowHead.BAR -> R.string.tactics_head_bar
         ArrowHead.NONE -> R.string.tactics_head_none
+    }
+
+internal val ArrowPath.labelRes: Int
+    get() = when (this) {
+        ArrowPath.STRAIGHT -> R.string.tactics_path_straight
+        ArrowPath.WAVE -> R.string.tactics_path_wave
+        ArrowPath.ZIGZAG -> R.string.tactics_path_zigzag
+    }
+
+internal val LabelLook.labelRes: Int
+    get() = when (this) {
+        LabelLook.BOX -> R.string.tactics_look_box
+        LabelLook.PLAIN -> R.string.tactics_look_plain
+        LabelLook.BANNER -> R.string.tactics_look_banner
+        LabelLook.BUBBLE -> R.string.tactics_look_bubble
+        LabelLook.OUTLINE -> R.string.tactics_look_outline
+    }
+
+internal val MarkerGlyph.labelRes: Int
+    get() = when (this) {
+        MarkerGlyph.CROSS -> R.string.tactics_glyph_cross
+        MarkerGlyph.CHECK -> R.string.tactics_glyph_check
+        MarkerGlyph.QUESTION -> R.string.tactics_glyph_question
+        MarkerGlyph.EXCLAIM -> R.string.tactics_glyph_exclaim
+        MarkerGlyph.STAR -> R.string.tactics_glyph_star
+        MarkerGlyph.BALL -> R.string.tactics_glyph_ball
+        MarkerGlyph.STEP -> R.string.tactics_glyph_step
+        MarkerGlyph.WARNING -> R.string.tactics_glyph_warning
     }
 
 internal val ZoneForm.labelRes: Int
@@ -86,6 +171,9 @@ internal val TacticEnter.labelRes: Int
         TacticEnter.FADE -> R.string.tactics_anim_fade
         TacticEnter.SCALE -> R.string.tactics_anim_grow
         TacticEnter.DRAW -> R.string.tactics_anim_draw
+        TacticEnter.SLIDE -> R.string.tactics_anim_slide
+        TacticEnter.POP -> R.string.tactics_anim_pop
+        TacticEnter.TYPE -> R.string.tactics_anim_type
     }
 
 internal val TacticExit.labelRes: Int
@@ -93,6 +181,8 @@ internal val TacticExit.labelRes: Int
         TacticExit.NONE -> R.string.tactics_anim_none
         TacticExit.FADE -> R.string.tactics_anim_fade
         TacticExit.SCALE -> R.string.tactics_anim_shrink
+        TacticExit.SLIDE -> R.string.tactics_anim_slide
+        TacticExit.DRAW -> R.string.tactics_anim_undraw
     }
 
 internal val TacticLoop.labelRes: Int
@@ -100,4 +190,8 @@ internal val TacticLoop.labelRes: Int
         TacticLoop.NONE -> R.string.tactics_anim_none
         TacticLoop.PULSE -> R.string.tactics_loop_pulse
         TacticLoop.FLOW -> R.string.tactics_loop_flow
+        TacticLoop.BLINK -> R.string.tactics_loop_blink
+        TacticLoop.SPIN -> R.string.tactics_loop_spin
+        TacticLoop.BOUNCE -> R.string.tactics_loop_bounce
+        TacticLoop.GLOW -> R.string.tactics_loop_glow
     }

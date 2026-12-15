@@ -49,6 +49,8 @@ import com.montajpro.core.tactics.Placement
 import com.montajpro.core.tactics.TacticEngine
 import com.montajpro.core.tactics.TacticGroup
 import com.montajpro.core.tactics.TacticShot
+import com.montajpro.core.tactics.TacticKind
+import com.montajpro.core.tactics.TacticTemplate
 import com.montajpro.core.tactics.TacticTool
 import com.montajpro.core.tactics.fewestPoints
 import com.montajpro.core.tactics.placement
@@ -56,6 +58,7 @@ import com.montajpro.rendering.GraphicRenderer
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
 import com.montajpro.ui.R
@@ -77,22 +80,27 @@ internal fun ToolPanel(
     tall: Boolean,
     onTool: (TacticTool, String) -> Unit,
     onFollow: () -> Unit,
+    onFollowTeam: () -> Unit,
+    onTemplate: (TacticTemplate, String) -> Unit,
     onList: () -> Unit,
 ) {
-    var group by rememberSaveable { mutableStateOf(TacticGroup.PLAYERS) }
+    // No group stands for the ready-made drawings.
+    var group by rememberSaveable { mutableStateOf<TacticGroup?>(TacticGroup.PLAYERS) }
     val labelText = stringResource(R.string.tactics_label_default)
+    val metresText = stringResource(R.string.tactics_measure_metres)
+    val templateWords = stringResource(R.string.tactics_template_words)
     Column(Modifier.fillMaxSize().testTag("tactics-tools")) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceS),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MpChoiceRow(
-                options = TacticGroup.entries,
+                options = TacticGroup.entries + listOf<TacticGroup?>(null),
                 selected = group,
-                label = { stringResource(it.labelRes) },
+                label = { stringResource(it?.labelRes ?: R.string.tactics_group_templates) },
                 onSelect = { group = it },
                 modifier = Modifier.weight(1f),
-                tag = { "tactics-group-${it.name}" },
+                tag = { "tactics-group-${it?.name ?: "TEMPLATES"}" },
             )
             TextButton(onClick = onList, modifier = Modifier.testTag("tactics-list")) {
                 Icon(MpIcons.Layers, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -103,8 +111,19 @@ internal fun ToolPanel(
         val tools = TacticTool.entries.filter { it.group == group }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             val cards: @Composable () -> Unit = {
-                if (group == TacticGroup.PLAYERS) FollowCard(onFollow)
-                tools.forEach { tool -> ToolCard(renderer, tool, labelText, onClick = { onTool(tool, labelText) }) }
+                if (group == TacticGroup.PLAYERS) {
+                    FollowCard(R.string.tactics_follow_new, MpIcons.Tactics, "tactics-follow-new", onFollow)
+                    FollowCard(R.string.tactics_follow_team_card, MpIcons.Team, "tactics-follow-team-card", onFollowTeam)
+                }
+                if (group == null) {
+                    TacticTemplate.entries.forEach { template ->
+                        TemplateCard(renderer, template, templateWords) { onTemplate(template, templateWords) }
+                    }
+                }
+                tools.forEach { tool ->
+                    val words = if (tool.kind == TacticKind.MEASURE) metresText else labelText
+                    ToolCard(renderer, tool, labelText, onClick = { onTool(tool, words) })
+                }
             }
             if (tall) {
                 FlowRow(
@@ -128,9 +147,9 @@ internal fun ToolPanel(
     }
 }
 
-/** Starts following a player: the ring that results goes where he goes. */
+/** Starts following a player, or a whole team: the rings that result go where they go. */
 @Composable
-private fun FollowCard(onClick: () -> Unit) {
+private fun FollowCard(title: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, tag: String, onClick: () -> Unit) {
     Column(
         Modifier
             .width(CardWidth)
@@ -138,14 +157,14 @@ private fun FollowCard(onClick: () -> Unit) {
             .background(MpColors.SurfaceHigh)
             .border(1.5.dp, MpColors.VioletLight, MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClick = onClick)
-            .testTag("tactics-follow-new"),
+            .testTag(tag),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().height(PictureHeight), contentAlignment = Alignment.Center) {
-            Icon(MpIcons.Tactics, contentDescription = null, tint = MpColors.VioletLight, modifier = Modifier.size(30.dp))
+            Icon(icon, contentDescription = null, tint = MpColors.VioletLight, modifier = Modifier.size(30.dp))
         }
         Text(
-            stringResource(R.string.tactics_follow_new),
+            stringResource(title),
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -180,6 +199,55 @@ private fun ToolCard(renderer: GraphicRenderer, tool: TacticTool, labelText: Str
             modifier = Modifier.padding(horizontal = MpDimens.SpaceXs, vertical = MpDimens.SpaceXs),
         )
     }
+}
+
+/** A ready-made drawing, shown as it will look. */
+@Composable
+private fun TemplateCard(renderer: GraphicRenderer, template: TacticTemplate, words: String, onClick: () -> Unit) {
+    val picture by produceState<ImageBitmap?>(null, template, words) {
+        value = withContext(Dispatchers.Default) { templateThumbnail(renderer, template, words).asImageBitmap() }
+    }
+    Column(
+        Modifier
+            .width(CardWidth)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MpColors.Surface)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("tactics-template-${template.name}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val modifier = Modifier.fillMaxWidth().height(PictureHeight).background(Color(GRASS))
+        picture.let { if (it != null) Image(it, contentDescription = null, modifier) else Spacer(modifier) }
+        Text(
+            stringResource(template.labelRes),
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = MpDimens.SpaceXs, vertical = MpDimens.SpaceXs),
+        )
+    }
+}
+
+private fun templateThumbnail(renderer: GraphicRenderer, template: TacticTemplate, words: String): Bitmap {
+    val wide = 1000f * THUMB_WIDTH / THUMB_HEIGHT
+    val specs = template.create(0.5f, 0.5f, wide.toInt(), 1000).map { spec ->
+        val worded = if (spec.text.isBlank() && (spec.kind == TacticKind.LABEL || spec.kind == TacticKind.CALLOUT)) {
+            spec.copy(text = words)
+        } else {
+            spec
+        }
+        TacticShot(worded.copy(style = worded.style.copy(widthPermille = worded.style.widthPermille + 4)), 700_000,
+            4_000_000, settled = true)
+    }
+    val scene = TacticEngine.scene(specs, wide.toInt(), 1000)
+    val bitmap = Bitmap.createBitmap(THUMB_WIDTH, THUMB_HEIGHT, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(GRASS)
+    val scale = THUMB_HEIGHT / 1000f
+    canvas.scale(scale, scale)
+    renderer.draw(canvas, scene, wide.toInt(), 1000)
+    return bitmap
 }
 
 /** The tool's own element drawn on a patch of grass, close enough to be made out. */
@@ -233,11 +301,13 @@ internal fun PlacingPanel(
                 Placement.TAP -> stringResource(R.string.tactics_hint_tap)
                 Placement.DRAG -> stringResource(R.string.tactics_hint_drag)
                 Placement.POINTS -> stringResource(R.string.tactics_hint_points, pointCount)
+                Placement.STROKE -> stringResource(R.string.tactics_hint_stroke)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MpColors.Muted,
         )
         Row(
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -248,13 +318,16 @@ internal fun PlacingPanel(
                     Modifier.testTag("tactics-points-done"),
                     enabled = pointCount >= tool.fewestPoints,
                 )
-                TextButton(onClick = onRemoveLast, enabled = pointCount > 0) {
-                    Text(stringResource(R.string.tactics_remove_last))
-                }
+                MpIconButton(
+                    MpIcons.Undo, stringResource(R.string.tactics_remove_last), onRemoveLast,
+                    Modifier.testTag("tactics-points-remove-last"), enabled = pointCount > 0,
+                )
             }
-            TextButton(onClick = onCancel, modifier = Modifier.testTag("tactics-placing-cancel")) {
-                Text(stringResource(R.string.common_cancel))
-            }
+            Spacer(Modifier.weight(1f))
+            MpIconButton(
+                MpIcons.Close, stringResource(R.string.common_cancel), onCancel,
+                Modifier.testTag("tactics-placing-cancel"),
+            )
         }
     }
 }

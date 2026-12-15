@@ -14,4 +14,11 @@ val TacticSpec.kindRes: Int
         TacticKind.TAG -> R.string.tactics_kind_tag
         TacticKind.SPOTLIGHT -> R.string.tactics_kind_spotlight
         TacticKind.LABEL -> R.string.tactics_kind_label
+        TacticKind.MARKER -> R.string.tactics_kind_marker
+        TacticKind.CONE -> R.string.tactics_kind_cone
+        TacticKind.MEASURE -> R.string.tactics_kind_measure
+        TacticKind.ANGLE -> R.string.tactics_kind_angle
+        TacticKind.GRID -> R.string.tactics_kind_grid
+        TacticKind.FREEHAND -> R.string.tactics_kind_freehand
+        TacticKind.CALLOUT -> R.string.tactics_kind_callout
     }

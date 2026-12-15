@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -13,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -23,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -33,6 +35,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.montajpro.core.model.Easing
 import com.montajpro.core.model.MIN_CLIP_US
 import com.montajpro.core.tactics.ArrowHead
+import com.montajpro.core.tactics.ArrowPath
+import com.montajpro.core.tactics.LabelLook
+import com.montajpro.core.tactics.MarkerGlyph
 import com.montajpro.core.tactics.RingStyle
 import com.montajpro.core.tactics.TacticEditing
 import com.montajpro.core.tactics.TacticEnter
@@ -74,6 +79,20 @@ internal fun PropertiesPanel(viewModel: TacticStudioViewModel, state: StudioUiSt
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
+            )
+            MpIconButton(
+                MpIcons.PrevItem,
+                stringResource(R.string.tactics_select_previous),
+                { viewModel.selectNext(false) },
+                Modifier.testTag("tactics-select-previous"),
+                enabled = state.elements.size > 1,
+            )
+            MpIconButton(
+                MpIcons.NextItem,
+                stringResource(R.string.tactics_select_next),
+                { viewModel.selectNext(true) },
+                Modifier.testTag("tactics-select-next"),
+                enabled = state.elements.size > 1,
             )
             MpIconButton(
                 MpIcons.Duplicate,
@@ -139,6 +158,7 @@ internal fun PropertiesPanel(viewModel: TacticStudioViewModel, state: StudioUiSt
                             enabled = !element.track.locked,
                         )
                         ShapeSettings(viewModel, element)
+                        Arrange(viewModel, state, element)
                     }
                     StudioTab.MOTION -> MotionSettings(viewModel, element.spec)
                     StudioTab.TIME -> TimeSettings(viewModel, state, element)
@@ -164,9 +184,25 @@ private fun ShapeSettings(viewModel: TacticStudioViewModel, element: StudioEleme
         Words(element.clip.id, "tactics-name", R.string.tactics_name, spec.text, TacticRanges.MAX_TEXT, false,
             { value -> slide("name") { it.copy(text = value) } }, viewModel::gestureEnd)
     }
-    if (kind == TacticKind.LABEL) {
+    if (kind == TacticKind.LABEL || kind == TacticKind.CALLOUT) {
         Words(element.clip.id, "tactics-text", R.string.tactics_text, spec.text, TacticRanges.MAX_TEXT, false,
             { value -> slide("text") { it.copy(text = value) } }, viewModel::gestureEnd)
+        Choice(R.string.tactics_look, LabelLook.entries, spec.look, { it.labelRes }, "tactics-look") { look ->
+            set { it.copy(look = look) }
+        }
+    }
+    if (kind == TacticKind.MEASURE || kind == TacticKind.ANGLE) {
+        Words(element.clip.id, "tactics-measure-text", R.string.tactics_measure_text, spec.text, TacticRanges.MAX_TEXT,
+            false, { value -> slide("text") { it.copy(text = value) } }, viewModel::gestureEnd)
+    }
+    if (kind == TacticKind.MARKER) {
+        Choice(R.string.tactics_glyph, MarkerGlyph.entries, spec.glyph, { it.labelRes }, "tactics-glyph") { glyph ->
+            set { it.copy(glyph = glyph) }
+        }
+        if (spec.glyph == MarkerGlyph.STEP) {
+            Words(element.clip.id, "tactics-step", R.string.tactics_step_number, spec.number, TacticRanges.MAX_NUMBER,
+                true, { value -> slide("number") { it.copy(number = value) } }, viewModel::gestureEnd)
+        }
     }
 
     ColorRow(
@@ -207,6 +243,9 @@ private fun ShapeSettings(viewModel: TacticStudioViewModel, element: StudioEleme
         Value(viewModel, R.string.tactics_head_size, spec.headPercent, TacticRanges.HEAD, "${spec.headPercent}%") { value ->
             slide("head") { it.copy(headPercent = value) }
         }
+        Choice(R.string.tactics_path, ArrowPath.entries, spec.path, { it.labelRes }, "tactics-path") { path ->
+            set { it.copy(path = path) }
+        }
         Toggle(R.string.tactics_twin, spec.twin, "tactics-twin") { on -> set { it.copy(twin = on) } }
         Toggle(R.string.tactics_taper, spec.taper, "tactics-taper") { on -> set { it.copy(taper = on) } }
     }
@@ -218,18 +257,40 @@ private fun ShapeSettings(viewModel: TacticStudioViewModel, element: StudioEleme
         val add = TacticEditing.canAddPoint(spec)
         val remove = TacticEditing.canRemovePoint(spec)
         if (add || remove) {
-            Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
-                TextButton(onClick = viewModel::addPoint, enabled = add, modifier = Modifier.testTag("tactics-add-point")) {
-                    Text(stringResource(R.string.tactics_add_point))
-                }
-                TextButton(onClick = viewModel::removePoint, enabled = remove) {
-                    Text(stringResource(R.string.tactics_remove_point))
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MpIconButton(
+                    MpIcons.Plus, stringResource(R.string.tactics_add_point), viewModel::addPoint,
+                    Modifier.testTag("tactics-add-point"), enabled = add,
+                )
+                MpIconButton(
+                    MpIcons.Minus, stringResource(R.string.tactics_remove_point), viewModel::removePoint,
+                    Modifier.testTag("tactics-remove-point"), enabled = remove,
+                )
             }
         }
     }
 
-    if (kind == TacticKind.CIRCLE || kind == TacticKind.SPOTLIGHT || kind == TacticKind.TAG || kind == TacticKind.LABEL) {
+    if (kind == TacticKind.CONE) {
+        Value(viewModel, R.string.tactics_spread, spec.spreadDegrees, TacticRanges.SPREAD, "${spec.spreadDegrees}°") { value ->
+            slide("spread") { it.copy(spreadDegrees = value) }
+        }
+    }
+    if (kind == TacticKind.MEASURE) {
+        Value(viewModel, R.string.tactics_scale_metres, spec.scaleMetres, TacticRanges.SCALE_METRES, "${spec.scaleMetres}") {
+            value ->
+            slide("scale") { it.copy(scaleMetres = value) }
+        }
+        Text(stringResource(R.string.tactics_scale_hint), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+    }
+    if (kind == TacticKind.GRID) {
+        Value(viewModel, R.string.tactics_columns, spec.columns, TacticRanges.COLUMNS, "${spec.columns}") { value ->
+            slide("columns") { it.copy(columns = value) }
+        }
+        Value(viewModel, R.string.tactics_rows, spec.rows, TacticRanges.ROWS, "${spec.rows}") { value ->
+            slide("rows") { it.copy(rows = value) }
+        }
+    }
+    if (kind in SIZED) {
         Value(viewModel, R.string.tactics_size, spec.sizePermille, TacticRanges.SIZE, "${spec.sizePermille}") { value ->
             slide("size") { it.copy(sizePermille = value) }
         }
@@ -257,12 +318,24 @@ private fun ShapeSettings(viewModel: TacticStudioViewModel, element: StudioEleme
     Value(viewModel, R.string.tactics_glow, style.glowPercent, TacticRanges.PERCENT, "${style.glowPercent}%") { value ->
         slide("glow", styled { it.copy(glowPercent = value) })
     }
+    if (kind in WORDED) {
+        Value(viewModel, R.string.tactics_text_size, spec.textPercent, TacticRanges.TEXT_SIZE, "${spec.textPercent}%") {
+            value ->
+            slide("text-size") { it.copy(textPercent = value) }
+        }
+    }
+    Value(viewModel, R.string.tactics_rotation, spec.rotationDegrees, TacticRanges.ROTATION, "${spec.rotationDegrees}°") {
+        value ->
+        slide("rotation") { it.copy(rotationDegrees = value) }
+    }
+    Toggle(R.string.tactics_outline, spec.outline, "tactics-outline") { on -> set { it.copy(outline = on) } }
     if (kind == TacticKind.SPOTLIGHT) {
         Value(viewModel, R.string.tactics_dim, spec.dimPercent, TacticRanges.PERCENT, "${spec.dimPercent}%") { value ->
             slide("dim") { it.copy(dimPercent = value) }
         }
     }
-    val lined = kind == TacticKind.ARROW || kind == TacticKind.LINE ||
+    val lined = kind == TacticKind.ARROW || kind == TacticKind.LINE || kind == TacticKind.FREEHAND ||
+        kind == TacticKind.CONE || kind == TacticKind.MEASURE || kind == TacticKind.GRID ||
         (kind == TacticKind.ZONE && spec.zone != ZoneForm.FRAME)
     if (lined || kind == TacticKind.CIRCLE) {
         Toggle(R.string.tactics_dashed, style.dashed, "tactics-dashed") { on -> set(styled { it.copy(dashed = on) }) }
@@ -343,13 +416,15 @@ private fun TimeSettings(viewModel: TacticStudioViewModel, state: StudioUiState,
         MIN_CLIP_US..maxOf(MIN_CLIP_US, total - clip.startUs, clip.durationUs),
         { viewModel.setLength(it, sliding = true) }, viewModel::gestureEnd,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
-        TextButton(onClick = viewModel::startHere, modifier = Modifier.testTag("tactics-start-here")) {
-            Text(stringResource(R.string.tactics_start_here))
-        }
-        TextButton(onClick = viewModel::endHere, modifier = Modifier.testTag("tactics-end-here")) {
-            Text(stringResource(R.string.tactics_end_here))
-        }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        MpIconButton(
+            MpIcons.TrimStart, stringResource(R.string.tactics_start_here), viewModel::startHere,
+            Modifier.testTag("tactics-start-here"),
+        )
+        MpIconButton(
+            MpIcons.TrimEnd, stringResource(R.string.tactics_end_here), viewModel::endHere,
+            Modifier.testTag("tactics-end-here"),
+        )
     }
 
     Text(stringResource(R.string.tactics_keys), style = MaterialTheme.typography.titleSmall)
@@ -361,29 +436,78 @@ private fun TimeSettings(viewModel: TacticStudioViewModel, state: StudioUiState,
             enabled = spec.keys.isNotEmpty(),
         )
         if (here == null) {
-            TextButton(
-                onClick = viewModel::addKey,
+            MpIconButton(
+                MpIcons.Keyframe, stringResource(R.string.tactics_key_add), viewModel::addKey,
+                Modifier.testTag("tactics-key-add"),
                 enabled = local >= 0 && local < clip.durationUs && !element.track.locked,
-                modifier = Modifier.testTag("tactics-key-add"),
-            ) { Text(stringResource(R.string.tactics_key_add)) }
+                tint = MpColors.VioletLight,
+            )
         } else {
-            TextButton(onClick = viewModel::removeKey, modifier = Modifier.testTag("tactics-key-remove")) {
-                Text(stringResource(R.string.tactics_key_remove))
-            }
+            MpIconButton(
+                MpIcons.KeyRemove, stringResource(R.string.tactics_key_remove), viewModel::removeKey,
+                Modifier.testTag("tactics-key-remove"),
+            )
         }
         MpIconButton(
             MpIcons.NextKey, stringResource(R.string.key_next), { viewModel.goToKey(true) },
             enabled = spec.keys.isNotEmpty(),
         )
+        if (spec.keys.isNotEmpty()) {
+            MpIconButton(
+                MpIcons.KeysClear, stringResource(R.string.tactics_keys_clear), viewModel::clearKeys,
+                Modifier.testTag("tactics-keys-clear"),
+            )
+        }
     }
     if (here != null && spec.keys.size > 1) {
         Choice(R.string.tactics_easing, Eases, here.easing, { it.easeLabelRes }, "tactics-key-easing") { easing ->
             viewModel.update(null) { TacticEditing.easeKey(it, local, easing) }
         }
     }
-    if (spec.keys.isNotEmpty()) {
-        TextButton(onClick = viewModel::clearKeys) { Text(stringResource(R.string.tactics_keys_clear)) }
+}
+
+private val SIZED = setOf(
+    TacticKind.CIRCLE, TacticKind.SPOTLIGHT, TacticKind.TAG, TacticKind.LABEL, TacticKind.MARKER, TacticKind.CALLOUT,
+    TacticKind.MEASURE, TacticKind.ANGLE,
+)
+private val WORDED = setOf(
+    TacticKind.TAG, TacticKind.LABEL, TacticKind.CALLOUT, TacticKind.MEASURE, TacticKind.ANGLE, TacticKind.MARKER,
+)
+private val TURNED_BACK = setOf(TacticKind.ARROW, TacticKind.LINE, TacticKind.FREEHAND, TacticKind.MEASURE)
+
+/** One small step, in parts of the frame. */
+private const val NUDGE = 0.01f
+
+/** Quick changes to the selected element: flip, turn round, resize, centre, nudge and borrow a style. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Arrange(viewModel: TacticStudioViewModel, state: StudioUiState, element: StudioElement) {
+    val locked = element.track.locked
+    Text(stringResource(R.string.tactics_arrange), style = MaterialTheme.typography.titleSmall)
+    FlowRow(Modifier.fillMaxWidth().testTag("tactics-arrange")) {
+        Act(MpIcons.Mirror, R.string.tactics_mirror_across, "tactics-mirror-across", !locked) { viewModel.mirror(true) }
+        Act(MpIcons.FlipDown, R.string.tactics_mirror_down, "tactics-mirror-down", !locked) { viewModel.mirror(false) }
+        if (element.spec.kind in TURNED_BACK) {
+            Act(MpIcons.Reverse, R.string.tactics_reverse, "tactics-reverse", !locked) { viewModel.reverse() }
+        }
+        Act(MpIcons.Bigger, R.string.tactics_bigger, "tactics-bigger", !locked) { viewModel.scale(1.15f) }
+        Act(MpIcons.Smaller, R.string.tactics_smaller, "tactics-smaller", !locked) { viewModel.scale(1f / 1.15f) }
+        Act(MpIcons.CentreAcross, R.string.tactics_centre_across, "tactics-centre-across", !locked) { viewModel.centre(true) }
+        Act(MpIcons.CentreDown, R.string.tactics_centre_down, "tactics-centre-down", !locked) { viewModel.centre(false) }
+        Act(MpIcons.Earlier, R.string.tactics_nudge_left, "tactics-nudge-left", !locked) { viewModel.nudge(-NUDGE, 0f) }
+        Act(MpIcons.Later, R.string.tactics_nudge_right, "tactics-nudge-right", !locked) { viewModel.nudge(NUDGE, 0f) }
+        Act(MpIcons.Up, R.string.tactics_nudge_up, "tactics-nudge-up", !locked) { viewModel.nudge(0f, -NUDGE) }
+        Act(MpIcons.Down, R.string.tactics_nudge_down, "tactics-nudge-down", !locked) { viewModel.nudge(0f, NUDGE) }
+        Act(MpIcons.CopyStyle, R.string.tactics_copy_style, "tactics-copy-style", true) { viewModel.copyStyle() }
+        Act(MpIcons.PasteStyle, R.string.tactics_paste_style, "tactics-paste-style", !locked && state.styleCopied) {
+            viewModel.pasteStyle()
+        }
     }
+}
+
+@Composable
+private fun Act(icon: ImageVector, label: Int, tag: String, enabled: Boolean, onClick: () -> Unit) {
+    MpIconButton(icon, stringResource(label), onClick, Modifier.testTag(tag), enabled = enabled)
 }
 
 // region small controls
