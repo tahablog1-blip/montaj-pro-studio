@@ -39,6 +39,10 @@ import com.montajpro.core.tactics.through
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.core.graphics.Colors
 import com.montajpro.core.tactics.TacticKind
+import com.montajpro.core.tactics.LinkMember
+import com.montajpro.core.tactics.LinkShape
+import com.montajpro.core.tactics.RunMark
+import com.montajpro.core.tactics.TacticLinking
 import com.montajpro.core.tactics.TacticTemplate
 import com.montajpro.core.tactics.drawn
 import com.montajpro.core.tracking.FilmPoint
@@ -105,7 +109,7 @@ enum class FollowDirection { FORWARD, BACKWARD, BOTH }
 
 enum class StudioTab { SHAPE, MOTION, TIME }
 
-enum class StudioMessage { LOCKED, SAVE_FAILED }
+enum class StudioMessage { LOCKED, SAVE_FAILED, NOT_TOGETHER }
 
 /** Following a player, from choosing him to the end of the run. */
 sealed interface Following {
@@ -146,6 +150,15 @@ sealed interface FollowNote {
     ) : FollowNote
 }
 
+/**
+ * Choosing the followed players a moving [shape] joins, by touching them. [ids] are those chosen
+ * so far, in the order touched.
+ */
+data class Linking(val shape: LinkShape, val ids: List<String>) {
+    val ready: Boolean get() = ids.size >= shape.fewest
+    val full: Boolean get() = ids.size >= shape.most
+}
+
 /** One element and the layer it is on, as the list of elements shows it. */
 data class StudioElement(val clip: Clip, val track: Track) {
     val spec: TacticSpec get() = checkNotNull(clip.tactic)
@@ -179,6 +192,8 @@ data class StudioUiState(
     val styleCopied: Boolean = false,
     /** Thirds and centre lines over the picture, to place things by. */
     val guides: Boolean = false,
+    /** Joining followed players into a shape that moves with them. */
+    val linking: Linking? = null,
 ) {
     val selected: StudioElement? get() = elements.firstOrNull { it.clip.id == selectedId }
 }
@@ -200,6 +215,9 @@ private sealed interface Touch {
 
     /** Pointing at a player to follow. */
     data class Pick(override val x: Float, override val y: Float) : Touch
+
+    /** Touching a followed player to join him to a moving shape. */
+    data class Link(override val x: Float, override val y: Float, val slop: Float) : Touch
 
     /** [tapId] is what a touch without movement selects. */
     data class Move(val id: String?, val base: TacticSpec?, val atUs: Long, val tapId: String?,
@@ -478,7 +496,7 @@ class TacticStudioViewModel @Inject constructor(
         if (working) return
         mutableState.update {
             it.copy(selectedId = id, armed = null, points = emptyList(), stroke = null, listOpen = false,
-                following = null)
+                following = null, linking = null)
         }
         val clip = id?.let { project?.findClip(it)?.second } ?: return
         if (localUs(clip) == null) seekTo(clip.startUs)
@@ -512,6 +530,10 @@ class TacticStudioViewModel @Inject constructor(
         val current = state.value
         if (current.following is Following.Picking) {
             touch = Touch.Pick(x, y)
+            return
+        }
+        if (current.linking != null) {
+            touch = Touch.Link(x, y, slop)
             return
         }
         val armed = current.armed
@@ -574,7 +596,7 @@ class TacticStudioViewModel @Inject constructor(
                 mutableState.update { it.copy(stroke = now.tool.drawn(path, frame.width, frame.height)?.worded()) }
             }
 
-            is Touch.Place, is Touch.Pick, null -> Unit
+            is Touch.Place, is Touch.Pick, is Touch.Link, null -> Unit
         }
     }
 
@@ -587,6 +609,8 @@ class TacticStudioViewModel @Inject constructor(
         when (now) {
             // A finger that slid a little still means the player it came down on.
             is Touch.Pick -> follow(now.x, now.y)
+
+            is Touch.Link -> linkAt(now.x, now.y, now.slop)
 
             is Touch.Draw -> {
                 val spec = current.stroke
@@ -897,8 +921,8 @@ class TacticStudioViewModel @Inject constructor(
                 tab = StudioTab.SHAPE,
             )
         }
-        // Back to where he was pointed at, ready to be played and checked.
-        seekTo(first)
+        // Back to where he was pointed at, and the attack plays with him in it.
+        playFrom(first)
     }
 
     /** A ring for each player of a side that was followed, all as one step. */
@@ -945,7 +969,108 @@ class TacticStudioViewModel @Inject constructor(
                 tab = StudioTab.SHAPE,
             )
         }
-        seekTo(from)
+        playFrom(from)
+    }
+
+    /** Plays the film from [positionUs], so that what was just followed is seen moving. */
+    fun playFrom(positionUs: Long) {
+        if (working) return
+        preview.pause()
+        preview.seekTo(positionUs)
+        preview.play()
+    }
+
+    /** Plays again the stretch that was last followed. */
+    fun playFollowed() {
+        val note = state.value.followNote as? FollowNote.Done ?: return
+        playFrom(note.fromUs)
+    }
+
+    // endregion
+
+    // region moving tactics
+
+    private fun member(element: StudioElement) = LinkMember(element.clip.startUs, element.clip.endUs, element.spec)
+
+    /** Whether [element] moves by itself, so that a moving shape or a run can be made from it. */
+    fun canMove(element: StudioElement): Boolean = TacticLinking.moves(element.spec)
+
+    /** Draws the run of the selected followed player: a growing trail, a short tail or a stretching arrow. */
+    fun addRun(mark: RunMark) {
+        val current = project ?: return
+        if (working) return
+        val element = state.value.selected ?: return
+        val frame = state.value.frame
+        val made = TacticLinking.run(mark, member(element), frame.width, frame.height) ?: return
+        addMoving(current, made.spec, made.startUs, made.endUs)
+    }
+
+    /** Starts choosing the followed players a [shape] joins, beginning with the selected one. */
+    fun startLinking(shape: LinkShape, text: String = "") {
+        if (working) return
+        preview.pause()
+        newText = text
+        val element = state.value.selected?.takeIf { canMove(it) } ?: return
+        mutableState.update {
+            it.copy(linking = Linking(shape, listOf(element.clip.id)), armed = null, points = emptyList(), following = null)
+        }
+    }
+
+    fun cancelLinking() = mutableState.update { it.copy(linking = null) }
+
+    /** Adds or takes out the followed player under a touch at [x], [y]. */
+    private fun linkAt(x: Float, y: Float, slop: Float) {
+        val current = state.value
+        val linking = current.linking ?: return
+        val frame = current.frame
+        val position = preview.positionUs.value
+        val id = TacticEditing.pick(current.cues, position, x, y, frame.width, frame.height, slop) ?: return
+        val element = current.elements.firstOrNull { it.clip.id == id }?.takeIf { canMove(it) } ?: return
+        val ids = if (id in linking.ids) linking.ids - id else if (linking.full) return else linking.ids + id
+        val next = linking.copy(ids = ids)
+        mutableState.update { it.copy(linking = next, selectedId = element.clip.id) }
+        // A shape of two is complete as soon as both are touched.
+        if (next.shape.most == 2 && next.full) finishLinking()
+    }
+
+    /** Adds every followed player on screen in the colour of the first one chosen, up to what the shape holds. */
+    fun linkAllAlike() {
+        val current = state.value
+        val linking = current.linking ?: return
+        val first = current.elements.firstOrNull { it.clip.id == linking.ids.firstOrNull() } ?: return
+        val position = preview.positionUs.value
+        val alike = current.elements.filter {
+            it.clip.id !in linking.ids && canMove(it) && localUs(it.clip, position) != null &&
+                it.spec.kind == first.spec.kind && it.spec.style.color == first.spec.style.color
+        }
+        val ids = (linking.ids + alike.map { it.clip.id }).take(linking.shape.most)
+        mutableState.update { it.copy(linking = linking.copy(ids = ids)) }
+    }
+
+    /** Makes the shape from the players chosen and plays it. */
+    fun finishLinking() {
+        val current = project ?: return
+        val state = state.value
+        val linking = state.linking ?: return
+        if (!linking.ready) return
+        val members = linking.ids.mapNotNull { id -> state.elements.firstOrNull { it.clip.id == id } }.map(::member)
+        val frame = state.frame
+        val made = TacticLinking.join(linking.shape, members, frame.width, frame.height)
+        if (made == null) {
+            mutableState.update { it.copy(linking = null, message = StudioMessage.NOT_TOGETHER) }
+            return
+        }
+        mutableState.update { it.copy(linking = null) }
+        addMoving(current, made.spec, made.startUs, made.endUs)
+    }
+
+    private fun addMoving(current: Project, spec: TacticSpec, startUs: Long, endUs: Long) {
+        val worded = spec.worded()
+        val result = editor.addTactic(current, worded, startUs, (endUs - startUs).coerceAtLeast(MIN_CLIP_US))
+        if (commit(result) && result is EditResult.Success) {
+            mutableState.update { it.copy(selectedId = result.selectedClipId, tab = StudioTab.SHAPE, linking = null) }
+            playFrom(startUs)
+        }
     }
 
     // endregion
@@ -1111,7 +1236,7 @@ class TacticStudioViewModel @Inject constructor(
         val frame = state.value.frame
         val position = preview.positionUs.value
         val at = position.coerceIn(0, (total - SHORTEST_NEW_US).coerceAtLeast(0))
-        val length = (total - at).coerceIn(SHORTEST_NEW_US, NEW_ELEMENT_US)
+        val length = (total - at).coerceIn(SHORTEST_NEW_US, template.lengthUs)
         var base = current
         var last: String? = null
         for (spec in template.create(0.5f, 0.5f, frame.width, frame.height)) {
@@ -1129,7 +1254,12 @@ class TacticStudioViewModel @Inject constructor(
                 it.copy(armed = null, points = emptyList(), stroke = null, selectedId = last, tab = StudioTab.MOTION)
             }
             val end = minOf(at + length, total)
-            if (position >= end) seekTo((end - FRAME_US).coerceAtLeast(at))
+            if (template.moving) {
+                // A play that moves is shown moving at once.
+                playFrom(at)
+            } else if (position >= end) {
+                seekTo((end - FRAME_US).coerceAtLeast(at))
+            }
         }
     }
 

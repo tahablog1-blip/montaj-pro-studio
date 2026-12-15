@@ -34,6 +34,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.montajpro.core.model.Easing
 import com.montajpro.core.model.MIN_CLIP_US
+import com.montajpro.core.tactics.LinkShape
+import com.montajpro.core.tactics.RunMark
 import com.montajpro.core.tactics.ArrowHead
 import com.montajpro.core.tactics.ArrowPath
 import com.montajpro.core.tactics.LabelLook
@@ -157,6 +159,7 @@ internal fun PropertiesPanel(viewModel: TacticStudioViewModel, state: StudioUiSt
                             icon = MpIcons.Tactics,
                             enabled = !element.track.locked,
                         )
+                        if (viewModel.canMove(element)) Moving(viewModel, element)
                         ShapeSettings(viewModel, element)
                         Arrange(viewModel, state, element)
                     }
@@ -480,6 +483,33 @@ private const val NUDGE = 0.01f
 
 /** Quick changes to the selected element: flip, turn round, resize, centre, nudge and borrow a style. */
 @OptIn(ExperimentalLayoutApi::class)
+/** Marks of the followed player's run, and shapes that join him to other followed players. */
+@Composable
+private fun Moving(viewModel: TacticStudioViewModel, element: StudioElement) {
+    val locked = element.track.locked
+    val metres = stringResource(R.string.tactics_measure_metres)
+    Text(stringResource(R.string.tactics_moving), style = MaterialTheme.typography.titleSmall)
+    Text(
+        stringResource(R.string.tactics_moving_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MpColors.Muted,
+    )
+    FlowRow(Modifier.fillMaxWidth().testTag("tactics-moving")) {
+        Act(MpIcons.Play, R.string.tactics_play_followed, "tactics-play-element", true) {
+            viewModel.playFrom(element.clip.startUs)
+        }
+        Act(MpIcons.Trail, R.string.tactics_run_trail, "tactics-run-trail", !locked) { viewModel.addRun(RunMark.TRAIL) }
+        Act(MpIcons.Tail, R.string.tactics_run_tail, "tactics-run-tail", !locked) { viewModel.addRun(RunMark.TAIL) }
+        Act(MpIcons.RunArrow, R.string.tactics_run_arrow, "tactics-run-arrow", !locked) { viewModel.addRun(RunMark.ARROW) }
+        Act(MpIcons.LinkLine, R.string.tactics_link_line, "tactics-link-line", !locked) { viewModel.startLinking(LinkShape.LINE) }
+        Act(MpIcons.LinkZone, R.string.tactics_link_zone, "tactics-link-zone", !locked) { viewModel.startLinking(LinkShape.ZONE) }
+        Act(MpIcons.LinkArrow, R.string.tactics_link_arrow, "tactics-link-arrow", !locked) { viewModel.startLinking(LinkShape.ARROW) }
+        Act(MpIcons.LinkMeasure, R.string.tactics_link_measure, "tactics-link-measure", !locked) {
+            viewModel.startLinking(LinkShape.MEASURE, metres)
+        }
+    }
+}
+
 @Composable
 private fun Arrange(viewModel: TacticStudioViewModel, state: StudioUiState, element: StudioElement) {
     val locked = element.track.locked

@@ -173,8 +173,11 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
         val armed = state.armed
         val selected = state.selected
         val following = state.following
+        val linking = state.linking
         when {
             following != null -> FollowPanel(viewModel, following, state.followDirection)
+
+            linking != null -> LinkingPanel(viewModel, linking)
 
             armed != null -> PlacingPanel(
                 tool = armed,
@@ -270,6 +273,7 @@ private fun Messages(viewModel: TacticStudioViewModel, state: StudioUiState) {
                 when (message) {
                     StudioMessage.LOCKED -> R.string.edit_locked
                     StudioMessage.SAVE_FAILED -> R.string.editor_save_failed
+                    StudioMessage.NOT_TOGETHER -> R.string.tactics_link_not_together
                 },
             ),
             onDismiss = viewModel::dismissMessage,

@@ -46,6 +46,7 @@ import com.montajpro.core.tactics.HandleRole
 import com.montajpro.core.tactics.TacticEditing
 import com.montajpro.core.tactics.TacticEngine
 import com.montajpro.core.tactics.TacticHandle
+import com.montajpro.core.tactics.TacticLinking
 import com.montajpro.core.tactics.TacticShot
 import com.montajpro.core.tactics.through
 import com.montajpro.feature.editor.PreviewSurface
@@ -211,7 +212,7 @@ private fun Marks(viewModel: TacticStudioViewModel, state: StudioUiState, positi
     val selected = state.selected
     val local = selected?.let { viewModel.localUs(it.clip, positionUs) }
     val handles: List<TacticHandle> =
-        if (selected != null && local != null && !selected.track.muted && !selected.track.locked) {
+        if (state.linking == null && selected != null && local != null && !selected.track.muted && !selected.track.locked) {
             // An element placed by one point is simply dragged: a mark in its middle would hide it.
             val onePoint = selected.spec.kind.maxPoints == 1
             TacticEditing.handles(selected.spec, local, state.frame.width, state.frame.height)
@@ -219,7 +220,29 @@ private fun Marks(viewModel: TacticStudioViewModel, state: StudioUiState, positi
         } else {
             emptyList()
         }
+    // Players already chosen for a line, an area or an arrow between them.
+    val chosen = state.linking?.ids.orEmpty().mapNotNull { id ->
+        val element = state.elements.firstOrNull { it.clip.id == id } ?: return@mapNotNull null
+        val at = viewModel.localUs(element.clip, positionUs) ?: return@mapNotNull null
+        TacticLinking.anchor(element.spec, at)
+    }
     Canvas(modifier) {
+        chosen.forEachIndexed { index, (x, y) ->
+            val centre = Offset(x * size.width, y * size.height)
+            drawCircle(Color.Black.copy(alpha = 0.45f), 17.dp.toPx(), centre, style = Stroke(5.dp.toPx()))
+            drawCircle(MpColors.Success, 17.dp.toPx(), centre, style = Stroke(3.dp.toPx()))
+            drawCircle(MpColors.Success, 5.dp.toPx(), centre)
+            if (index > 0) {
+                val (px, py) = chosen[index - 1]
+                drawLine(
+                    MpColors.Success,
+                    Offset(px * size.width, py * size.height),
+                    centre,
+                    strokeWidth = 2.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())),
+                )
+            }
+        }
         val radius = 7.dp.toPx()
         fun mark(x: Float, y: Float, colour: Color) {
             val centre = Offset(x * size.width, y * size.height)

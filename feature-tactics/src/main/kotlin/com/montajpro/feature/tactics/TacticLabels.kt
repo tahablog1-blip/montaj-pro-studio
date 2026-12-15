@@ -103,6 +103,14 @@ internal val TacticTemplate.labelRes: Int
         TacticTemplate.WALL_PASS -> R.string.tactics_template_wall_pass
         TacticTemplate.MARKING -> R.string.tactics_template_marking
         TacticTemplate.SWITCH_PLAY -> R.string.tactics_template_switch_play
+        TacticTemplate.MOVING_OVERLAP -> R.string.tactics_template_moving_overlap
+        TacticTemplate.MOVING_ONE_TWO -> R.string.tactics_template_moving_one_two
+        TacticTemplate.MOVING_LINE_SHIFT -> R.string.tactics_template_moving_line_shift
+        TacticTemplate.MOVING_PRESS_TRAP -> R.string.tactics_template_moving_press_trap
+        TacticTemplate.MOVING_THIRD_MAN -> R.string.tactics_template_moving_third_man
+        TacticTemplate.MOVING_COUNTER -> R.string.tactics_template_moving_counter
+        TacticTemplate.MOVING_CROSS -> R.string.tactics_template_moving_cross
+        TacticTemplate.MOVING_PRESS_LINE -> R.string.tactics_template_moving_press_line
     }
 
 /** What an element is called in the list and above its settings. */

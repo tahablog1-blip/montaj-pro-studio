@@ -98,6 +98,20 @@ object MpIcons {
     val NextItem by icon("M5 5h6v6H5zM13 13h6v6h-6zM8 11v3a2 2 0 0 0 2 2h3M11 14l2 2-2 2")
     val PrevItem by icon("M5 5h6v6H5zM13 13h6v6h-6zM16 13v-3a2 2 0 0 0-2-2h-3M13 6l-2 2 2 2")
     val Locate by icon("M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2v4M12 18v4M2 12h4M18 12h4")
+    /** A dotted run that ends at a player. */
+    val Trail by icon("M4 19h.01M7 16h.01M10 14h.01M13 13h.01M16 11h.01M19 7a2 2 0 1 0 0 .01")
+    /** A short streak behind a moving player, like a comet. */
+    val Tail by icon("M3 17l9-5M5 21l8-7M8 13l6-2M17 10a3 3 0 1 0 0 .01")
+    /** An arrow that leaves a dot where the run began. */
+    val RunArrow by icon("M5 18a1.5 1.5 0 1 0 0 .01M7 16l10-9M12 7h5v5")
+    /** Three players joined by one line. */
+    val LinkLine by icon("M5 15a2 2 0 1 0 0 .01M12 10a2 2 0 1 0 0 .01M19 15a2 2 0 1 0 0 .01M6.8 13.8l3.4-2.6M13.8 11.2l3.4 2.6")
+    /** The area held between players. */
+    val LinkZone by icon("M12 4l8 6-3 9H7l-3-9z")
+    /** A pass from one player to another. */
+    val LinkArrow by icon("M5 17a2 2 0 1 0 0 .01M19 7a2 2 0 1 0 0 .01M7 15l8.5-6.5M12 8h4v4")
+    /** The distance between two players. */
+    val LinkMeasure by icon("M4 12h16M4 8v8M20 8v8M8 12l-2-2M8 12l-2 2M16 12l2-2M16 12l2 2")
     val Bigger by icon("M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6")
     val Smaller by icon("M10 5v5H5M14 19v-5h5M10 10L4 4M14 14l6 6")
 

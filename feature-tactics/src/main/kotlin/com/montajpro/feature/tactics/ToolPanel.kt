@@ -52,6 +52,11 @@ import com.montajpro.core.tactics.TacticShot
 import com.montajpro.core.tactics.TacticKind
 import com.montajpro.core.tactics.TacticTemplate
 import com.montajpro.core.tactics.TacticTool
+import com.montajpro.core.tactics.TacticSpec
+import com.montajpro.core.tactics.TacticStyle
+import com.montajpro.core.tactics.ArrowHead
+import com.montajpro.core.tactics.sanitised
+import com.montajpro.core.tactics.accepts
 import com.montajpro.core.tactics.fewestPoints
 import com.montajpro.core.tactics.placement
 import com.montajpro.rendering.GraphicRenderer
@@ -116,7 +121,8 @@ internal fun ToolPanel(
                     FollowCard(R.string.tactics_follow_team_card, MpIcons.Team, "tactics-follow-team-card", onFollowTeam)
                 }
                 if (group == null) {
-                    TacticTemplate.entries.forEach { template ->
+                    // The plays that move come first.
+                    TacticTemplate.entries.sortedBy { !it.moving }.forEach { template ->
                         TemplateCard(renderer, template, templateWords) { onTemplate(template, templateWords) }
                     }
                 }
@@ -189,7 +195,28 @@ private fun ToolCard(renderer: GraphicRenderer, tool: TacticTool, labelText: Str
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val modifier = Modifier.fillMaxWidth().height(PictureHeight).background(Color(GRASS))
-        picture.let { if (it != null) Image(it, contentDescription = null, modifier) else Spacer(modifier) }
+        Box {
+            picture.let { if (it != null) Image(it, contentDescription = null, modifier) else Spacer(modifier) }
+            if (template.moving) {
+                Row(
+                    Modifier
+                        .padding(MpDimens.SpaceXs)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(Color(0xB3000000))
+                        .padding(horizontal = MpDimens.SpaceXs)
+                        .testTag("tactics-template-moving-${template.name}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(MpIcons.Play, contentDescription = null, modifier = Modifier.size(12.dp), tint = Color.White)
+                    Text(
+                        stringResource(R.string.tactics_templates_moving),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
         Text(
             stringResource(tool.labelRes),
             style = MaterialTheme.typography.labelSmall,
@@ -217,7 +244,28 @@ private fun TemplateCard(renderer: GraphicRenderer, template: TacticTemplate, wo
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val modifier = Modifier.fillMaxWidth().height(PictureHeight).background(Color(GRASS))
-        picture.let { if (it != null) Image(it, contentDescription = null, modifier) else Spacer(modifier) }
+        Box {
+            picture.let { if (it != null) Image(it, contentDescription = null, modifier) else Spacer(modifier) }
+            if (template.moving) {
+                Row(
+                    Modifier
+                        .padding(MpDimens.SpaceXs)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(Color(0xB3000000))
+                        .padding(horizontal = MpDimens.SpaceXs)
+                        .testTag("tactics-template-moving-${template.name}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(MpIcons.Play, contentDescription = null, modifier = Modifier.size(12.dp), tint = Color.White)
+                    Text(
+                        stringResource(R.string.tactics_templates_moving),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
         Text(
             stringResource(template.labelRes),
             style = MaterialTheme.typography.labelSmall,
@@ -237,9 +285,9 @@ private fun templateThumbnail(renderer: GraphicRenderer, template: TacticTemplat
         } else {
             spec
         }
-        TacticShot(worded.copy(style = worded.style.copy(widthPermille = worded.style.widthPermille + 4)), 700_000,
-            4_000_000, settled = true)
-    }
+        TacticShot(worded.copy(style = worded.style.copy(widthPermille = worded.style.widthPermille + 4)),
+            if (template.moving) template.lengthUs / 2 else 700_000, template.lengthUs, settled = true)
+    } + if (template.moving) movingPaths(template, wide.toInt()) else emptyList()
     val scene = TacticEngine.scene(specs, wide.toInt(), 1000)
     val bitmap = Bitmap.createBitmap(THUMB_WIDTH, THUMB_HEIGHT, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
@@ -249,6 +297,23 @@ private fun templateThumbnail(renderer: GraphicRenderer, template: TacticTemplat
     renderer.draw(canvas, scene, wide.toInt(), 1000)
     return bitmap
 }
+
+/** The way each moving player and the ball go in a moving play, as faint dotted paths. */
+private fun movingPaths(template: TacticTemplate, wide: Int): List<TacticShot> =
+    template.create(0.5f, 0.5f, wide, 1000)
+        .filter { it.pointCount == 1 && it.keys.size >= 2 }
+        .map { spec ->
+            val path = spec.keys.flatMap { it.points }
+            TacticShot(
+                TacticSpec(
+                    TacticKind.FREEHAND, path,
+                    style = TacticStyle(color = spec.style.color, widthPermille = 6, opacityPercent = 70, glowPercent = 0, dashed = true),
+                    head = ArrowHead.NONE,
+                ).sanitised(),
+                1_000_000, 2_000_000, settled = true,
+            )
+        }
+        .filter { it.spec.kind.accepts(it.spec.points) }
 
 /** The tool's own element drawn on a patch of grass, close enough to be made out. */
 private fun thumbnail(renderer: GraphicRenderer, tool: TacticTool, labelText: String): Bitmap {
