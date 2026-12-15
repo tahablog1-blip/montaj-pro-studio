@@ -5,6 +5,10 @@ import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import com.montajpro.core.tracking.FollowOutcome
+import com.montajpro.core.tracking.FollowRequest
+import com.montajpro.core.tracking.FollowWay
+import com.montajpro.core.tracking.PlayerSpotting
+import com.montajpro.core.tracking.Spotted
 import com.montajpro.core.tracking.FollowTarget
 import com.montajpro.core.tracking.Place
 import com.montajpro.core.tracking.PlayerFollowing
@@ -20,30 +24,55 @@ private const val TAG = "PlayerTracking"
 class PlayerTrackingEngine @Inject constructor(@ApplicationContext private val context: Context) {
 
     /**
-     * Follows the player at [tap] (a place on the film) through [target]. Cancel the coroutine to
-     * throw the work away; answer true to [stopRequested] to keep what has been followed.
-     * Throws when the video cannot be decoded or the model cannot run.
+     * Follows what was pointed at ([requests], places on the film as shown at the start of
+     * [target]) forwards or backwards through the clip, all through the same frames. Cancel the
+     * coroutine to throw the work away; answer true to [stopRequested] to keep what has been
+     * followed. Throws when the video cannot be decoded or the model cannot run.
      */
+    suspend fun followMany(
+        target: FollowTarget,
+        requests: List<FollowRequest>,
+        way: FollowWay,
+        stopRequested: () -> Boolean,
+        onProgress: (Float) -> Unit,
+    ): List<FollowOutcome> = withContext(Dispatchers.Default) {
+        val started = SystemClock.elapsedRealtime()
+        detector().use { (detector, threads) ->
+            val frames = VideoFrames(context, Uri.parse(target.segment.media.uri))
+            val outcomes = PlayerFollowing.followMany(detector, frames, target, requests, stopRequested, onProgress, way)
+            val seconds = (SystemClock.elapsedRealtime() - started) / 1000f
+            Log.i(TAG, "Followed ${requests.size} ($way) in ${seconds}s on $threads threads: " +
+                outcomes.joinToString { if (it is FollowOutcome.Followed) "${it.points.size} frames, ${it.end}" else it.toString() })
+            outcomes
+        }
+    }
+
     suspend fun follow(
         target: FollowTarget,
         tap: Place,
         stopRequested: () -> Boolean,
         onProgress: (Float) -> Unit,
-    ): FollowOutcome = withContext(Dispatchers.Default) {
+    ): FollowOutcome = followMany(target, listOf(FollowRequest(tap)), FollowWay.FORWARD, stopRequested, onProgress).first()
+
+    /** Every player and the ball on the frame at the start of [target], with their teams; null when unreadable. */
+    suspend fun spot(target: FollowTarget): List<Spotted>? = withContext(Dispatchers.Default) {
         val started = SystemClock.elapsedRealtime()
+        detector().use { (detector, _) ->
+            val found = PlayerSpotting.spot(detector, VideoFrames(context, Uri.parse(target.segment.media.uri)), target)
+            Log.i(TAG, "Spotted ${found?.size} in ${(SystemClock.elapsedRealtime() - started) / 1000f}s")
+            found
+        }
+    }
+
+    private class Loaded(val detector: OnnxPlayerDetector, val threads: Int) : AutoCloseable {
+        operator fun component1() = detector
+        operator fun component2() = threads
+        override fun close() = detector.close()
+    }
+
+    private fun detector(): Loaded {
         val model = context.assets.open(MODEL).use { it.readBytes() }
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
-        OnnxPlayerDetector(model, threads).use { detector ->
-            val frames = VideoFrames(context, Uri.parse(target.segment.media.uri))
-            val outcome = PlayerFollowing.follow(detector, frames, target, tap, stopRequested, onProgress)
-            val seconds = (SystemClock.elapsedRealtime() - started) / 1000f
-            val summary = if (outcome is FollowOutcome.Followed) {
-                "${outcome.points.size} frames, ${outcome.end}, ${outcome.doubts.size} doubtful stretches"
-            } else {
-                outcome.toString()
-            }
-            Log.i(TAG, "Followed in ${seconds}s on $threads threads: $summary")
-            outcome
-        }
+        return Loaded(OnnxPlayerDetector(model, threads), threads)
     }
 }

@@ -2,6 +2,7 @@ package com.montajpro.core
 
 import com.montajpro.core.motion.Pose
 import kotlinx.coroutines.runBlocking
+import com.montajpro.core.tracking.PlayerSpotting
 import com.montajpro.core.tracking.PlayerFollowing
 import com.montajpro.core.tracking.FrameSource
 import com.montajpro.core.tracking.FollowTarget
@@ -545,5 +546,27 @@ class TrackingTest {
         }
         val bound = TrackBinding.bind(ring, path, listOf(0))
         assertTrue(bound.keys.size in 2..600)
+    }
+
+    @Test
+    fun spottingFindsEveryPlayerWithHisTeam() = runBlocking {
+        val red = 0xD03030
+        val film = Film(
+            listOf(
+                Actor(WHITE, WHITE) { 100f to 200f }, Actor(WHITE, WHITE) { 220f to 260f },
+                Actor(red, red) { 160f to 300f }, Actor(red, red) { 300f to 180f },
+            ),
+        )
+        val spotted = PlayerSpotting.spot(film.detector, source(film), target(matchProject(editor()), 0L))
+        assertNotNull(spotted)
+        spotted!!
+        assertEquals(4, spotted.size)
+        val byX = spotted.sortedBy { it.feet.x }
+        // Two kits make two teams; feet stand below heads.
+        assertEquals(byX[0].team, byX[2].team)
+        assertTrue(byX[0].team != byX[1].team)
+        assertTrue(byX[0].team >= 0)
+        for (s in spotted) assertTrue(s.feet.y > s.head.y)
+        assertEquals(100f / W, byX[0].feet.x, 0.01f)
     }
 }

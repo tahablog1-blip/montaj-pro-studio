@@ -28,7 +28,7 @@ class OnnxPlayerDetector(model: ByteArray, threads: Int) : PlayerDetector, AutoC
         .asFloatBuffer()
     private val shape = longArrayOf(1, 3, Yolox.SIZE.toLong(), Yolox.SIZE.toLong())
 
-    override fun detect(picture: Picture, region: Region): List<Detection> {
+    private fun run(picture: Picture, region: Region): FloatArray {
         Yolox.fill(picture, region, pixels)
         buffer.rewind()
         buffer.put(pixels)
@@ -38,10 +38,19 @@ class OnnxPlayerDetector(model: ByteArray, threads: Int) : PlayerDetector, AutoC
                 val answer = (result.get(0) as OnnxTensor).floatBuffer
                 val values = FloatArray(answer.remaining())
                 answer.get(values)
-                return Yolox.people(values, region)
+                return values
             }
         }
     }
 
+    override fun detect(picture: Picture, region: Region): List<Detection> = Yolox.people(run(picture, region), region)
+
+    override fun balls(picture: Picture, region: Region): List<Detection> =
+        Yolox.things(run(picture, region), region, Yolox.SPORTS_BALL, BALL_THRESHOLD, smallest = 2f)
+
     override fun close() = session.close()
+
+    private companion object {
+        const val BALL_THRESHOLD = 0.1f
+    }
 }
