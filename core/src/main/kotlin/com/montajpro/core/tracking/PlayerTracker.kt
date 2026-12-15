@@ -30,7 +30,13 @@ data class TrackStep(val box: TrackBox, val sight: Sight, val confidence: Float,
  *
  * The idea of letting weak detections continue a track, but never start one, is ByteTrack's.
  */
-class PlayerTracker(first: Detection, private val frameWidth: Int, private val frameHeight: Int) {
+class PlayerTracker(
+    first: Detection,
+    private val frameWidth: Int,
+    private val frameHeight: Int,
+    /** The kits on the pitch: nobody in another team's kit is ever taken for him. */
+    private val kits: Kits? = null,
+) {
 
     private class Person(var box: TrackBox, var look: Appearance?) {
         /** Pixels a second, with the camera's own movement taken out. */
@@ -211,6 +217,7 @@ class PlayerTracker(first: Detection, private val frameWidth: Int, private val f
 
     /** What it costs to call [seen] the same person, or null if it cannot be. */
     private fun cost(person: Person, seen: Detection, isTarget: Boolean, faint: Boolean): Float? {
+        if (isTarget && kits != null && !kits.fits(seen.look)) return null
         val tall = max(person.box.height, 8f)
         val hidden = partly(person.box, seen.box)
         // Part of a player is placed by the end of him that shows, not by the middle of what shows.

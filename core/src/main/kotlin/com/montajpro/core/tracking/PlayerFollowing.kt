@@ -178,11 +178,13 @@ object PlayerFollowing {
                 val map = target.place(picture.width, picture.height)
                 mapping = map
                 val pose = target.pose(target.filmUs(target.fromUs))
+                // The kits on the pitch are learnt once, for everyone followed from this frame.
+                val everyone by lazy { PlayerScan.scan(detector, picture) }
                 runs = requests.map { request ->
                     val at = map.toSource(request.tap, pose)
                     when (request.kind) {
                         FollowKind.PLAYER -> Follower.find(detector, picture, at.x, at.y)
-                            ?.let { Run(FollowKind.PLAYER, Follower.start(detector, timeUs, picture, it, backward), null) }
+                            ?.let { Run(FollowKind.PLAYER, Follower.start(detector, timeUs, picture, it, backward, everyone = everyone), null) }
                         FollowKind.BALL -> BallFollower.find(detector, picture, at.x, at.y)
                             ?.let { Run(FollowKind.BALL, null, BallFollower.start(detector, timeUs, picture, it, backward)) }
                     }

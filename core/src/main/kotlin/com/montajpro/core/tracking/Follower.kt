@@ -55,6 +55,8 @@ class Follower private constructor(
     private var look: Appearance?,
     /** Whether to look for him again after losing sight of him, rather than stop. */
     private val searchAgain: Boolean,
+    /** The kits on the pitch when he was chosen, so that he is never swapped for a rival. */
+    private val kits: Kits?,
 ) {
     private val samples = arrayListOf(first)
     private var cameraX = 0f
@@ -111,7 +113,7 @@ class Follower private constructor(
         // Missed by the detector: look for his own pixels around where he was heading.
         if (step.sight == Sight.GUESSED) {
             val match = patch?.find(picture, step.box)
-            if (match != null && match.score >= SAME_PIXELS) {
+            if (match != null && match.score >= SAME_PIXELS && looksLikeHim(picture, match.box)) {
                 tracker.nudge(match.box)
                 step = step.copy(box = tracker.box, sight = Sight.SEEN, confidence = minOf(step.confidence, match.score * 0.7f))
                 matched++
@@ -163,7 +165,7 @@ class Follower private constructor(
             if (size < 0.6f || size > 1.7f) continue
             val seen = Appearance.of(picture, d.box)
             val alike = if (known == null || seen == null) 0.5f else known.similarity(seen)
-            if (alike < SAME_KIT_AGAIN) continue
+            if (alike < SAME_KIT_AGAIN || kits?.fits(seen) == false) continue
             val far = hypot(d.box.cx - last.cx, d.box.cy - last.cy) / side
             val score = alike + d.score * 0.3f - far
             if (score > bestScore) {
@@ -172,13 +174,24 @@ class Follower private constructor(
             }
         }
         val found = best ?: return true
-        tracker = PlayerTracker(found, picture.width, picture.height)
+        tracker = PlayerTracker(found, picture.width, picture.height, kits)
         PlayerPatch.of(picture, found.box)?.let { patch = it }
         lostBox = null
         refound++
         doubtAfterRefind = DOUBT_AFTER_REFIND
         samples.add(sample(timeUs, found.box, Sight.SEEN, found.score.coerceIn(0f, 1f), picture, cameraX, cameraY, true))
         return true
+    }
+
+    /**
+     * Whether his pixels, found without the detector, really show him: a person standing on the
+     * grass there, not grass or a line, and not someone in another kit.
+     */
+    private fun looksLikeHim(picture: Picture, box: TrackBox): Boolean {
+        val look = Appearance.of(picture, box) ?: return false
+        val known = this.look
+        if (known != null && known.similarity(look) < PlayerTracker.DIFFERENT_CLOTHES) return false
+        return kits?.fits(look) != false && Pitch.grassIn(picture, box) < MOSTLY_GRASS
     }
 
     /** Whether he was last seen touching the side of the picture. */
@@ -215,6 +228,9 @@ class Follower private constructor(
         /** How alike his pixels must be to hold him where the detector missed him. */
         const val SAME_PIXELS = 0.6f
 
+        /** A box this much grass holds nobody. */
+        private const val MOSTLY_GRASS = 0.8f
+
         /** Too faint a box is not offered as the player a finger meant. */
         private const val TAPPABLE = 0.3f
 
@@ -249,11 +265,14 @@ class Follower private constructor(
             chosen: Detection,
             backward: Boolean = false,
             searchAgain: Boolean = true,
+            /** The players of this frame, if already looked for; otherwise they are looked for here. */
+            everyone: List<Detection>? = null,
         ): Follower {
-            val tracker = PlayerTracker(chosen, picture.width, picture.height)
+            val chosenLook = chosen.look ?: Appearance.of(picture, chosen.box)
+            val kits = Kits.of(everyone ?: PlayerScan.scan(detector, picture), chosen.copy(look = chosenLook))
+            val tracker = PlayerTracker(chosen.copy(look = chosenLook), picture.width, picture.height, kits)
             val first = sample(timeUs, chosen.box, Sight.SEEN, chosen.score.coerceIn(0f, 1f), picture, 0f, 0f)
-            val look = chosen.look ?: Appearance.of(picture, chosen.box)
-            return Follower(detector, tracker, first, Thumb.of(picture), backward, look, searchAgain).also {
+            return Follower(detector, tracker, first, Thumb.of(picture), backward, chosenLook, searchAgain, kits).also {
                 it.patch = PlayerPatch.of(picture, chosen.box)
             }
         }

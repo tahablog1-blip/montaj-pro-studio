@@ -41,6 +41,29 @@ object Pitch {
         return if (all == 0) 0f else grass.toFloat() / all
     }
 
+    /** How much of the middle of [box] is grass. */
+    fun grassIn(picture: Picture, box: TrackBox): Float {
+        var grass = 0
+        var all = 0
+        val left = max(0, (box.left + box.width * 0.2f).toInt())
+        val right = min(picture.width - 1, (box.right - box.width * 0.2f).toInt())
+        val top = max(0, (box.top + box.height * 0.1f).toInt())
+        val bottom = min(picture.height - 1, (box.bottom - box.height * 0.1f).toInt())
+        val stepX = max(1, (right - left) / 10)
+        val stepY = max(1, (bottom - top) / 16)
+        var y = top
+        while (y <= bottom) {
+            var x = left
+            while (x <= right) {
+                all++
+                if (isGrass(picture.rgb(x, y))) grass++
+                x += stepX
+            }
+            y += stepY
+        }
+        return if (all == 0) 1f else grass.toFloat() / all
+    }
+
     /** How much of the whole frame is grass: a wide shot of a match is mostly grass. */
     fun grassShare(picture: Picture): Float {
         var grass = 0

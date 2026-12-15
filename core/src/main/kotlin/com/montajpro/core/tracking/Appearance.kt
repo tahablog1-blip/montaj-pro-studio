@@ -30,13 +30,20 @@ class Appearance private constructor(private val bins: FloatArray) {
         /** Hues in two strengths, then greys from black to white. */
         private const val PART = HUES * 2 + SHADES
 
+        /** Below this share of pixels other than grass, the kit is taken to be grass coloured. */
+        private const val KIT_SHARE = 0.2f
+
+        /** How far, in levels of each colour together, a pixel may be from the ground to count as ground. */
+        private const val GROUND_NEAR = 45
+
         /** The colours of the person in [box], or null if the box is too small to say. */
         fun of(picture: Picture, box: TrackBox): Appearance? {
             if (box.width < 4f || box.height < 10f) return null
             val bins = FloatArray(PART * 2)
+            val ground = ground(picture, box)
             // The middle of the shirt, then the middle of shorts and legs: little grass in either.
-            val shirt = tally(picture, box, 0.28f, 0.72f, 0.18f, 0.48f, bins, 0)
-            val below = tally(picture, box, 0.3f, 0.7f, 0.52f, 0.76f, bins, PART)
+            val shirt = tally(picture, box, 0.28f, 0.72f, 0.18f, 0.48f, bins, 0, ground)
+            val below = tally(picture, box, 0.3f, 0.7f, 0.52f, 0.76f, bins, PART, ground)
             return if (shirt && below) Appearance(bins) else null
         }
 
@@ -49,6 +56,7 @@ class Appearance private constructor(private val bins: FloatArray) {
             toY: Float,
             bins: FloatArray,
             offset: Int,
+            ground: Int?,
         ): Boolean {
             val left = max(0, floor(box.left + box.width * fromX).toInt())
             val right = min(picture.width, floor(box.left + box.width * toX).toInt() + 1)
@@ -58,20 +66,75 @@ class Appearance private constructor(private val bins: FloatArray) {
             // No more than a few hundred pixels, however large the person.
             val stepX = max(1, (right - left) / 20)
             val stepY = max(1, (bottom - top) / 20)
+            // Grass showing round a small, far player would make every kit look alike: it is left
+            // out, unless the kit itself is mostly the colour of grass.
+            val own = FloatArray(PART)
+            val grass = FloatArray(PART)
             var count = 0
+            var kept = 0
             var y = top
             while (y < bottom) {
                 var x = left
                 while (x < right) {
-                    add(picture.rgb(x, y), bins, offset)
+                    val rgb = picture.rgb(x, y)
+                    if (if (ground != null) near(rgb, ground) else Pitch.isGrass(rgb)) {
+                        add(rgb, grass, 0)
+                    } else {
+                        add(rgb, own, 0)
+                        kept++
+                    }
                     count++
                     x += stepX
                 }
                 y += stepY
             }
             if (count == 0) return false
-            for (i in offset until offset + PART) bins[i] /= count
+            val useOwn = kept >= count * KIT_SHARE
+            val total = if (useOwn) kept else count
+            for (i in 0 until PART) bins[offset + i] = (own[i] + if (useOwn) 0f else grass[i]) / total
             return true
+        }
+
+        /**
+         * The colour of the ground just beside the person, left and right of him at the height of
+         * his body: the middle value of each channel, so that a neighbour there does not count. Null
+         * when it is not grass, or nothing beside him can be seen.
+         */
+        private fun ground(picture: Picture, box: TrackBox): Int? {
+            val reds = ArrayList<Int>()
+            val greens = ArrayList<Int>()
+            val blues = ArrayList<Int>()
+            val gap = max(2f, box.width * 0.15f)
+            val reach = max(3f, box.width * 0.5f)
+            for (side in intArrayOf(-1, 1)) {
+                for (k in 0 until 4) {
+                    val x = (if (side < 0) box.left - gap - reach * k / 3f else box.right + gap + reach * k / 3f).toInt()
+                    if (x < 0 || x >= picture.width) continue
+                    for (j in 0 until 6) {
+                        val y = (box.top + box.height * (0.2f + 0.1f * j)).toInt()
+                        if (y < 0 || y >= picture.height) continue
+                        val rgb = picture.rgb(x, y)
+                        reds.add(rgb shr 16 and 0xFF)
+                        greens.add(rgb shr 8 and 0xFF)
+                        blues.add(rgb and 0xFF)
+                    }
+                }
+            }
+            if (reds.size < 8) return null
+            reds.sort()
+            greens.sort()
+            blues.sort()
+            val m = reds.size / 2
+            val rgb = (reds[m] shl 16) or (greens[m] shl 8) or blues[m]
+            return if (Pitch.isGrass(rgb)) rgb else null
+        }
+
+        /** Whether two colours are close enough to be the same ground under different light. */
+        private fun near(a: Int, b: Int): Boolean {
+            val dr = (a shr 16 and 0xFF) - (b shr 16 and 0xFF)
+            val dg = (a shr 8 and 0xFF) - (b shr 8 and 0xFF)
+            val db = (a and 0xFF) - (b and 0xFF)
+            return dr * dr + dg * dg + db * db < GROUND_NEAR * GROUND_NEAR
         }
 
         /** Puts one colour in its bin, shared between neighbouring hues so that a small shift is small. */
