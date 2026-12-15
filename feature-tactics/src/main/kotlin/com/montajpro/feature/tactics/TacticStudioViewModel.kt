@@ -825,7 +825,13 @@ class TacticStudioViewModel @Inject constructor(
         val players = picking.spotted.filter { !it.ball }
         val touched = players.minByOrNull { distance(it, x, y) }?.takeIf { distance(it, x, y) <= SPOT_REACH } ?: return null
         val team = touched.team.takeIf { it >= 0 } ?: return null
-        val mine = players.filter { it.team == team }.sortedByDescending { it.score }.take(MOST_FOLLOWED)
+        val frame = state.value.frame
+        val side = players.filter { it.team == team }
+        val mine = AutoTactics.together(side.map { it.feet.x to it.feet.y }, frame.width, frame.height)
+            .map { side[it] }
+            .sortedByDescending { it.score }
+            .take(MOST_FOLLOWED)
+            .ifEmpty { return null }
         val others = players.filter { it.team >= 0 && it.team != team }
         val ball = picking.spotted.filter { it.ball }.maxByOrNull { it.score }
         val mineX = mine.map { it.feet.x }.average().toFloat()

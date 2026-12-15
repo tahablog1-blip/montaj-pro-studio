@@ -58,6 +58,8 @@ object AutoTactics {
         height: Int,
     ): List<LinkedElement> {
         val field = Field(width, height, ownGoalRight)
+        val starts = team.map(field::start)
+        val team = together(starts, width, height).map { team[it] }
         return when (plan) {
             AutoPlan.BACK_LINE -> listOfNotNull(backLine(team, field))
             AutoPlan.SHAPE -> listOfNotNull(shape(team, field))
@@ -67,6 +69,35 @@ object AutoTactics {
             AutoPlan.FULL -> listOfNotNull(shape(team, field)) + units(team, field) +
                 ballOptions(team, ball, rival, field)
         }
+    }
+
+    /** Further from the middle of the side than this many times the usual, someone is not with it. */
+    private const val STRAY = 2.5f
+
+    /** Further from his nearest team-mate than this many times the usual, and he stands alone. */
+    private const val ALONE = 3.5f
+
+    /**
+     * Which of [places] stand with the rest of the side: someone on the touchline, on the bench or
+     * on an advertising board, far from everyone else, would bend every shape towards him.
+     */
+    fun together(places: List<Pair<Float, Float>>, width: Int, height: Int): List<Int> {
+        if (places.size < 4) return places.indices.toList()
+        val (w, h) = TacticEngine.designSize(width, height)
+        val xs = places.map { it.first }.sorted()
+        val ys = places.map { it.second }.sorted()
+        val cx = xs[xs.size / 2]
+        val cy = ys[ys.size / 2]
+        val far = places.map { hypot((it.first - cx) * w, (it.second - cy) * h) }
+        val usual = far.sorted()[far.size / 2].coerceAtLeast(1f)
+        // How far each one is from the team-mate nearest him: a man on his own is not in the side.
+        val nearest = places.indices.map { i ->
+            places.indices.filter { it != i }.minOf { j ->
+                hypot((places[i].first - places[j].first) * w, (places[i].second - places[j].second) * h)
+            }
+        }
+        val close = nearest.sorted()[nearest.size / 2].coerceAtLeast(1f)
+        return places.indices.filter { far[it] <= usual * STRAY && !(nearest[it] > close * ALONE && far[it] > usual) }
     }
 
     /** Whether [plan] needs the opponent on the ball followed too. */

@@ -6,6 +6,7 @@ import com.montajpro.core.tactics.GeometryKey
 import com.montajpro.core.tactics.LinkMember
 import com.montajpro.core.tactics.TacticGeometry
 import com.montajpro.core.tactics.TacticKind
+import com.montajpro.core.tactics.TacticLinking
 import com.montajpro.core.tactics.TacticSpec
 import com.montajpro.core.tactics.TacticStyle
 import org.junit.Assert.assertEquals
@@ -99,6 +100,16 @@ class AutoTacticsTest {
         val made = AutoTactics.plan(AutoPlan.BACK_LINE, team + lost, null, null, ownGoalRight = true, w, h)
         val line = made.single()
         assertTrue(line.endUs - line.startUs > 1_000_000)
+    }
+
+    @Test
+    fun someoneOnTheTouchlineIsLeftOut() {
+        // The side as a wide shot shows it, with a man in front of the advertising boards.
+        val side = team.map { val (x, y) = TacticLinking.anchor(it.spec, 0); ring(0.45f + (x - 0.6f) * 0.6f, 0.6f + (y - 0.5f) * 0.5f) }
+        val stray = ring(0.03f, 0.12f)
+        val made = AutoTactics.plan(AutoPlan.SHAPE, side + stray, null, null, ownGoalRight = true, w, h)
+        val xs = xs(made.single().spec.points)
+        assertTrue(xs.all { it > 0.2f })
     }
 
     @Test
