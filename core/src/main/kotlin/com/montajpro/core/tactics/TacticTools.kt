@@ -2,7 +2,7 @@ package com.montajpro.core.tactics
 
 import com.montajpro.core.graphics.Colors
 
-enum class TacticGroup { PLAYERS, ARROWS, LINES, ZONES, TEXT }
+enum class TacticGroup { PLAYERS, ARROWS, LINES, ZONES, TEXT, MARKS, MEASURE, DRAW }
 
 /**
  * What the toolbar offers. Each is only a starting point: every setting of what it makes can be
@@ -30,6 +30,42 @@ enum class TacticTool(val group: TacticGroup, val kind: TacticKind) {
     ZONE_OVAL(TacticGroup.ZONES, TacticKind.ZONE),
     ZONE_FREE(TacticGroup.ZONES, TacticKind.ZONE),
     LABEL(TacticGroup.TEXT, TacticKind.LABEL),
+    RING_DOUBLE(TacticGroup.PLAYERS, TacticKind.CIRCLE),
+    RING_SPIN(TacticGroup.PLAYERS, TacticKind.CIRCLE),
+    RING_DISC(TacticGroup.PLAYERS, TacticKind.CIRCLE),
+    VISION_CONE(TacticGroup.PLAYERS, TacticKind.CONE),
+    PRESS_CONE(TacticGroup.PLAYERS, TacticKind.CONE),
+    ARROW_DRIBBLE(TacticGroup.ARROWS, TacticKind.ARROW),
+    ARROW_ZIGZAG(TacticGroup.ARROWS, TacticKind.ARROW),
+    ARROW_SHOT(TacticGroup.ARROWS, TacticKind.ARROW),
+    ARROW_CROSS(TacticGroup.ARROWS, TacticKind.ARROW),
+    LINE_DEFENCE(TacticGroup.LINES, TacticKind.LINE),
+    LINE_CHAIN(TacticGroup.LINES, TacticKind.LINE),
+    ZONE_TRIANGLE(TacticGroup.ZONES, TacticKind.ZONE),
+    ZONE_DANGER(TacticGroup.ZONES, TacticKind.ZONE),
+    ZONE_SPACE(TacticGroup.ZONES, TacticKind.ZONE),
+    GRID_LANES(TacticGroup.ZONES, TacticKind.GRID),
+    GRID_THIRDS(TacticGroup.ZONES, TacticKind.GRID),
+    GRID_BOXES(TacticGroup.ZONES, TacticKind.GRID),
+    TITLE_BANNER(TacticGroup.TEXT, TacticKind.LABEL),
+    TEXT_PLAIN(TacticGroup.TEXT, TacticKind.LABEL),
+    TEXT_BUBBLE(TacticGroup.TEXT, TacticKind.LABEL),
+    TEXT_OUTLINE(TacticGroup.TEXT, TacticKind.LABEL),
+    CALLOUT(TacticGroup.TEXT, TacticKind.CALLOUT),
+    MARK_CROSS(TacticGroup.MARKS, TacticKind.MARKER),
+    MARK_CHECK(TacticGroup.MARKS, TacticKind.MARKER),
+    MARK_QUESTION(TacticGroup.MARKS, TacticKind.MARKER),
+    MARK_EXCLAIM(TacticGroup.MARKS, TacticKind.MARKER),
+    MARK_STAR(TacticGroup.MARKS, TacticKind.MARKER),
+    MARK_BALL(TacticGroup.MARKS, TacticKind.MARKER),
+    MARK_STEP(TacticGroup.MARKS, TacticKind.MARKER),
+    MARK_WARNING(TacticGroup.MARKS, TacticKind.MARKER),
+    MEASURE_DISTANCE(TacticGroup.MEASURE, TacticKind.MEASURE),
+    MEASURE_GAP(TacticGroup.MEASURE, TacticKind.MEASURE),
+    MEASURE_ANGLE(TacticGroup.MEASURE, TacticKind.ANGLE),
+    PEN(TacticGroup.DRAW, TacticKind.FREEHAND),
+    PEN_ARROW(TacticGroup.DRAW, TacticKind.FREEHAND),
+    PEN_MARKER(TacticGroup.DRAW, TacticKind.FREEHAND),
     ;
 
     /**
@@ -43,6 +79,12 @@ enum class TacticTool(val group: TacticGroup, val kind: TacticKind) {
             TacticRanges.coordinate(if (i % 2 == 0) x + offsets[i] / w else y + offsets[i] / h)
         }
         val draw = TacticMotion(enter = TacticEnter.DRAW, enterUs = 700_000)
+        fun mark(glyph: MarkerGlyph, color: Int) = TacticSpec(
+            TacticKind.MARKER, around(0f, 0f),
+            style = TacticStyle(color = color, widthPermille = 8, glowPercent = 40),
+            motion = TacticMotion(enter = TacticEnter.POP, enterUs = 450_000),
+            glyph = glyph,
+        )
         return when (this) {
             PLAYER_RING -> TacticSpec(
                 kind, around(0f, 0f),
@@ -166,8 +208,185 @@ enum class TacticTool(val group: TacticGroup, val kind: TacticKind) {
                 style = TacticStyle(color = Colors.YELLOW, widthPermille = 6, glowPercent = 0),
                 motion = TacticMotion(enter = TacticEnter.SCALE),
             )
+            RING_DOUBLE -> TacticSpec(
+                kind, around(0f, 0f),
+                style = TacticStyle(color = Colors.WHITE, widthPermille = 6),
+                motion = draw,
+                ring = RingStyle.DOUBLE,
+            )
+            RING_SPIN -> TacticSpec(
+                kind, around(0f, 0f),
+                style = TacticStyle(color = Colors.YELLOW, widthPermille = 7, glowPercent = 50),
+                motion = TacticMotion(enter = TacticEnter.SCALE, loop = TacticLoop.SPIN),
+            )
+            RING_DISC -> TacticSpec(
+                kind, around(0f, 0f),
+                style = TacticStyle(color = Colors.YELLOW, widthPermille = 5, fillPercent = 55, glowPercent = 30),
+                motion = TacticMotion(enter = TacticEnter.POP),
+            )
+            VISION_CONE -> TacticSpec(
+                kind, around(0f, 0f, 260f, -40f),
+                style = TacticStyle(color = Colors.YELLOW, widthPermille = 5, fillPercent = 35, glowPercent = 0),
+                motion = draw,
+                spreadDegrees = 40,
+            )
+            PRESS_CONE -> TacticSpec(
+                kind, around(0f, 0f, 160f, 0f),
+                style = TacticStyle(color = Colors.RED, widthPermille = 6, fillPercent = 40, glowPercent = 30),
+                motion = draw.copy(loop = TacticLoop.PULSE),
+                spreadDegrees = 70,
+            )
+            ARROW_DRIBBLE -> TacticSpec(
+                kind, around(-160f, 40f, 160f, -40f),
+                style = TacticStyle(color = Colors.YELLOW, widthPermille = 8),
+                motion = draw,
+                path = ArrowPath.WAVE,
+            )
+            ARROW_ZIGZAG -> TacticSpec(
+                kind, around(-160f, 40f, 160f, -40f),
+                style = TacticStyle(color = CYAN, widthPermille = 8),
+                motion = draw,
+                path = ArrowPath.ZIGZAG,
+            )
+            ARROW_SHOT -> TacticSpec(
+                kind, around(-180f, 50f, 180f, -50f),
+                style = TacticStyle(
+                    color = Colors.WHITE, color2 = Colors.RED, gradient = true, widthPermille = 18, glowPercent = 60,
+                ),
+                motion = TacticMotion(enter = TacticEnter.DRAW, enterUs = 350_000),
+                taper = true,
+            )
+            ARROW_CROSS -> TacticSpec(
+                kind, around(-180f, 80f, 180f, -20f),
+                style = TacticStyle(color = Colors.WHITE, widthPermille = 9, dashed = true),
+                motion = draw,
+                bendPercent = -45,
+            )
+            LINE_DEFENCE -> TacticSpec(
+                kind, around(-30f, -300f, -10f, -100f, 10f, 100f, 30f, 300f),
+                style = TacticStyle(color = Colors.RED, widthPermille = 6, glowPercent = 55),
+                motion = draw.copy(enterUs = 900_000),
+            )
+            LINE_CHAIN -> TacticSpec(
+                kind, around(-200f, 40f, -70f, -30f, 70f, 30f, 200f, -40f),
+                style = TacticStyle(color = Colors.GREEN, widthPermille = 6, dashed = true),
+                motion = draw.copy(loop = TacticLoop.FLOW),
+            )
+            ZONE_TRIANGLE -> TacticSpec(
+                kind, around(0f, -140f, 140f, 100f, -140f, 100f),
+                style = TacticStyle(color = Colors.GREEN, widthPermille = 6, fillPercent = 25, glowPercent = 0),
+                motion = draw,
+                zone = ZoneForm.POLYGON,
+            )
+            ZONE_DANGER -> TacticSpec(
+                kind, around(-150f, -90f, 150f, 90f),
+                style = TacticStyle(color = Colors.RED, widthPermille = 5, fillPercent = 35, glowPercent = 0),
+                motion = TacticMotion(enter = TacticEnter.FADE, loop = TacticLoop.PULSE),
+                zone = ZoneForm.ELLIPSE,
+            )
+            ZONE_SPACE -> TacticSpec(
+                kind, around(-180f, -110f, 180f, 110f),
+                style = TacticStyle(color = Colors.GREEN, widthPermille = 5, fillPercent = 22, dashed = true, glowPercent = 0),
+                motion = draw.copy(loop = TacticLoop.FLOW),
+            )
+            GRID_LANES -> TacticSpec(
+                kind, around(-420f, -260f, 420f, 260f),
+                style = TacticStyle(color = Colors.WHITE, widthPermille = 4, fillPercent = 12, glowPercent = 0),
+                motion = draw.copy(enterUs = 900_000),
+                columns = 5,
+                rows = 1,
+            )
+            GRID_THIRDS -> TacticSpec(
+                kind, around(-420f, -260f, 420f, 260f),
+                style = TacticStyle(color = Colors.YELLOW, widthPermille = 4, fillPercent = 12, glowPercent = 0),
+                motion = draw.copy(enterUs = 900_000),
+                columns = 3,
+                rows = 1,
+            )
+            GRID_BOXES -> TacticSpec(
+                kind, around(-360f, -240f, 360f, 240f),
+                style = TacticStyle(color = CYAN, widthPermille = 4, fillPercent = 14, glowPercent = 0),
+                motion = draw.copy(enterUs = 900_000),
+                columns = 5,
+                rows = 3,
+            )
+            TITLE_BANNER -> TacticSpec(
+                kind, around(0f, 0f),
+                style = TacticStyle(color = Colors.RED, color2 = BLUE, gradient = true, widthPermille = 6, glowPercent = 0),
+                motion = TacticMotion(enter = TacticEnter.SLIDE, enterUs = 500_000),
+                look = LabelLook.BANNER,
+                sizePermille = 140,
+            )
+            TEXT_PLAIN -> TacticSpec(
+                kind, around(0f, 0f),
+                style = TacticStyle(color = Colors.WHITE, widthPermille = 6, glowPercent = 40),
+                motion = TacticMotion(enter = TacticEnter.TYPE, enterUs = 900_000),
+                look = LabelLook.PLAIN,
+            )
+            TEXT_BUBBLE -> TacticSpec(
+                kind, around(0f, 0f),
+                style = TacticStyle(color = Colors.WHITE, widthPermille = 6, glowPercent = 0),
+                motion = TacticMotion(enter = TacticEnter.POP),
+                look = LabelLook.BUBBLE,
+            )
+            TEXT_OUTLINE -> TacticSpec(
+                kind, around(0f, 0f),
+                style = TacticStyle(color = Colors.YELLOW, widthPermille = 6, glowPercent = 0),
+                motion = TacticMotion(enter = TacticEnter.SCALE),
+                look = LabelLook.OUTLINE,
+                textPercent = 140,
+            )
+            CALLOUT -> TacticSpec(
+                kind, around(-140f, 80f, 120f, -120f),
+                style = TacticStyle(color = Colors.YELLOW, widthPermille = 6, glowPercent = 20),
+                motion = draw,
+            )
+            MARK_CROSS -> mark(MarkerGlyph.CROSS, Colors.RED)
+            MARK_CHECK -> mark(MarkerGlyph.CHECK, Colors.GREEN)
+            MARK_QUESTION -> mark(MarkerGlyph.QUESTION, Colors.YELLOW)
+            MARK_EXCLAIM -> mark(MarkerGlyph.EXCLAIM, Colors.RED)
+            MARK_STAR -> mark(MarkerGlyph.STAR, Colors.YELLOW)
+            MARK_BALL -> mark(MarkerGlyph.BALL, Colors.WHITE)
+            MARK_STEP -> mark(MarkerGlyph.STEP, BLUE).copy(number = "1")
+            MARK_WARNING -> mark(MarkerGlyph.WARNING, Colors.YELLOW)
+            MEASURE_DISTANCE -> TacticSpec(
+                kind, around(-160f, 0f, 160f, 0f),
+                style = TacticStyle(color = Colors.WHITE, widthPermille = 5, glowPercent = 30),
+                motion = draw,
+                text = "#",
+            )
+            MEASURE_GAP -> TacticSpec(
+                kind, around(0f, -120f, 0f, 120f),
+                style = TacticStyle(color = Colors.YELLOW, widthPermille = 5, dashed = true, glowPercent = 30),
+                motion = draw,
+                text = "#",
+            )
+            MEASURE_ANGLE -> TacticSpec(
+                kind, around(-160f, -80f, 0f, 60f, 170f, -60f),
+                style = TacticStyle(color = CYAN, widthPermille = 5, glowPercent = 30),
+                motion = draw,
+                text = "#°",
+            )
+            PEN -> TacticSpec(
+                kind, around(-120f, 0f, 120f, 0f),
+                style = TacticStyle(color = Colors.YELLOW, widthPermille = 7, glowPercent = 30),
+                motion = draw,
+                head = ArrowHead.NONE,
+            )
+            PEN_ARROW -> TacticSpec(
+                kind, around(-120f, 0f, 120f, 0f),
+                style = TacticStyle(color = Colors.WHITE, widthPermille = 8, glowPercent = 30),
+                motion = draw,
+            )
+            PEN_MARKER -> TacticSpec(
+                kind, around(-120f, 0f, 120f, 0f),
+                style = TacticStyle(color = Colors.YELLOW, widthPermille = 26, opacityPercent = 45, glowPercent = 0),
+                motion = draw,
+                head = ArrowHead.NONE,
+            )
         }
     }
+
 
     companion object {
         const val BLUE = 0xFF2F6BFF.toInt()

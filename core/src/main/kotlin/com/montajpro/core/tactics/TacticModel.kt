@@ -28,7 +28,37 @@ enum class TacticKind(val minPoints: Int, val maxPoints: Int) {
 
     /** One point: the middle of the words. */
     LABEL(1, 1),
+
+    /** One point: the middle of a small sign such as a cross, a question mark or a numbered step. */
+    MARKER(1, 1),
+
+    /** Two points: where the player stands and how far and which way he looks. */
+    CONE(2, 2),
+
+    /** Two points: the ends of a measured distance. */
+    MEASURE(2, 2),
+
+    /** Three points: one end, the corner whose angle is shown, the other end. */
+    ANGLE(3, 3),
+
+    /** Two opposite corners of an area split into lanes or boxes. */
+    GRID(2, 2),
+
+    /** A path drawn by hand, kept as up to 64 points. */
+    FREEHAND(2, 64),
+
+    /** Two points: what is pointed at, and the middle of the words that explain it. */
+    CALLOUT(2, 2),
 }
+
+/** The sign a marker shows. */
+enum class MarkerGlyph { CROSS, CHECK, QUESTION, EXCLAIM, STAR, BALL, STEP, WARNING }
+
+/** The way an arrow's body runs between its ends. */
+enum class ArrowPath { STRAIGHT, WAVE, ZIGZAG }
+
+/** How words are set: in a dark box, bare, on a coloured band, in a speech bubble, or as outlined letters. */
+enum class LabelLook { BOX, PLAIN, BANNER, BUBBLE, OUTLINE }
 
 enum class ArrowHead { TRIANGLE, CHEVRON, DOT, BAR, NONE }
 
@@ -36,12 +66,12 @@ enum class ZoneForm { RECT, ELLIPSE, FRAME, POLYGON }
 
 enum class RingStyle { SOLID, DASHED, DOUBLE }
 
-enum class TacticEnter { NONE, FADE, SCALE, DRAW }
+enum class TacticEnter { NONE, FADE, SCALE, DRAW, SLIDE, POP, TYPE }
 
-enum class TacticExit { NONE, FADE, SCALE }
+enum class TacticExit { NONE, FADE, SCALE, SLIDE, DRAW }
 
 /** Movement that goes on for as long as the element stays. */
-enum class TacticLoop { NONE, PULSE, FLOW }
+enum class TacticLoop { NONE, PULSE, FLOW, BLINK, SPIN, BOUNCE, GLOW }
 
 data class TacticStyle(
     val color: Int = Colors.YELLOW,
@@ -107,6 +137,21 @@ data class TacticSpec(
     val dimPercent: Int = 55,
     /** When not empty the element follows these instead of [points]. Sorted by time. */
     val keys: List<GeometryKey> = emptyList(),
+    val glyph: MarkerGlyph = MarkerGlyph.CROSS,
+    val path: ArrowPath = ArrowPath.STRAIGHT,
+    val look: LabelLook = LabelLook.BOX,
+    /** How wide a cone opens, in degrees. */
+    val spreadDegrees: Int = 40,
+    /** How many metres the width of the frame covers, for measured distances. */
+    val scaleMetres: Int = 60,
+    val columns: Int = 5,
+    val rows: Int = 1,
+    /** Turned clockwise around its middle, in degrees. */
+    val rotationDegrees: Int = 0,
+    /** The size of its words, in percent of their usual size. */
+    val textPercent: Int = 100,
+    /** A dark edge around every line, so that it stands out on a bright picture. */
+    val outline: Boolean = false,
 ) {
     val pointCount: Int get() = points.size / 2
 }
@@ -119,6 +164,12 @@ object TacticRanges {
     val HEAD = 40..300
     val SPEED = 25..400
     val PERCENT = 0..100
+    val SPREAD = 10..170
+    val SCALE_METRES = 5..150
+    val COLUMNS = 1..8
+    val ROWS = 1..6
+    val ROTATION = -180..180
+    val TEXT_SIZE = 50..300
     const val MAX_TEXT = 60
     const val MAX_NUMBER = 3
     const val MAX_KEYS = 600
@@ -162,6 +213,12 @@ fun TacticSpec.sanitised(): TacticSpec {
         number = number.take(ranges.MAX_NUMBER),
         directionDegrees = directionDegrees?.let { ((it % 360) + 360) % 360 },
         dimPercent = dimPercent.coerceIn(ranges.PERCENT),
+        spreadDegrees = spreadDegrees.coerceIn(ranges.SPREAD),
+        scaleMetres = scaleMetres.coerceIn(ranges.SCALE_METRES),
+        columns = columns.coerceIn(ranges.COLUMNS),
+        rows = rows.coerceIn(ranges.ROWS),
+        rotationDegrees = rotationDegrees.coerceIn(ranges.ROTATION),
+        textPercent = textPercent.coerceIn(ranges.TEXT_SIZE),
         // A key for a different number of points would make the element jump apart.
         keys = keys.filter { it.points.size == points.size && it.atUs >= -ranges.MAX_ANIMATION_US }
             .map { it.copy(points = held(it.points)) }

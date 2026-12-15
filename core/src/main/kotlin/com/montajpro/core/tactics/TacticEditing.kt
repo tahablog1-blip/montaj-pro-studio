@@ -215,7 +215,17 @@ object TacticEditing {
                 val box = TacticEngine.labelBox(spec, first)
                 points + at(HandleRole.SIZE, Dot(box.right + SIZE_HANDLE_GAP, box.bottom))
             }
-            TacticKind.LINE, TacticKind.ZONE -> points
+            TacticKind.MARKER -> {
+                val box = TacticEngine.markerBox(spec, first)
+                points + at(HandleRole.SIZE, Dot(box.right + SIZE_HANDLE_GAP, first.y))
+            }
+            TacticKind.CALLOUT -> {
+                val box = TacticEngine.calloutBox(spec, dots[1])
+                points + at(HandleRole.SIZE, Dot(box.right + SIZE_HANDLE_GAP, box.bottom))
+            }
+            TacticKind.LINE, TacticKind.ZONE, TacticKind.CONE, TacticKind.MEASURE, TacticKind.ANGLE,
+            TacticKind.GRID, TacticKind.FREEHAND,
+            -> points
         }
     }
 
@@ -249,6 +259,13 @@ object TacticEditing {
                         }
                         spec.sizePermille * wide / (box.w / 2).coerceAtLeast(1f)
                     }
+                    TacticKind.CALLOUT -> {
+                        if (dots.size < 2) return spec
+                        val box = TacticEngine.calloutBox(spec, dots[1])
+                        val far = (abs(to.x - dots[1].x) - SIZE_HANDLE_GAP).coerceAtLeast(0f)
+                        spec.sizePermille * far / (box.w / 2).coerceAtLeast(1f)
+                    }
+                    TacticKind.MARKER -> wide / 0.3f
                     else -> wide * 2
                 }
                 spec.copy(sizePermille = size.roundToInt().coerceIn(TacticRanges.SIZE))
@@ -303,6 +320,90 @@ object TacticEditing {
             TacticKind.TAG -> within(TacticEngine.card(spec, first).whole)
             TacticKind.LABEL -> within(TacticEngine.labelBox(spec, first))
             TacticKind.SPOTLIGHT -> within(TacticEngine.body(spec, first))
+            TacticKind.MARKER -> within(TacticEngine.markerBox(spec, first))
+            TacticKind.CONE -> {
+                val corners = TacticEngine.coneCorners(spec, first, dots[1])
+                TacticGeometry.inside(p, corners) || TacticGeometry.distanceToPath(p, corners + first) <= reach
+            }
+            TacticKind.MEASURE -> TacticGeometry.distanceToPath(p, dots) <= reach + 20f
+            TacticKind.ANGLE -> TacticGeometry.distanceToPath(p, dots) <= reach
+            TacticKind.GRID -> within(TacticEngine.spread(dots))
+            TacticKind.FREEHAND -> TacticGeometry.distanceToPath(p, TacticEngine.handPath(dots)) <= reach
+            TacticKind.CALLOUT ->
+                within(TacticEngine.calloutBox(spec, dots[1])) || TacticGeometry.distanceToPath(p, dots) <= reach
         }
     }
+
+    // region whole-element changes
+
+    private fun everyPlace(spec: TacticSpec, change: (List<Float>) -> List<Float>): TacticSpec =
+        spec.copy(
+            points = change(spec.points).map(TacticRanges::coordinate),
+            keys = spec.keys.map { key -> key.copy(points = change(key.points).map(TacticRanges::coordinate)) },
+        )
+
+    /** The middle of the element's fixed points, as parts of the frame. */
+    private fun centreOf(points: List<Float>): Pair<Float, Float> {
+        val xs = points.filterIndexed { i, _ -> i % 2 == 0 }
+        val ys = points.filterIndexed { i, _ -> i % 2 == 1 }
+        return (xs.min() + xs.max()) / 2 to (ys.min() + ys.max()) / 2
+    }
+
+    /**
+     * Turns the element over, left for right ([across] true) or top for bottom, around its own
+     * middle. A bent arrow bends the other way, so that it keeps its look in the mirror.
+     */
+    fun mirror(spec: TacticSpec, across: Boolean): TacticSpec {
+        val (cx, cy) = centreOf(spec.points)
+        val flipped = everyPlace(spec) { points ->
+            points.mapIndexed { i, v ->
+                if (across && i % 2 == 0) 2 * cx - v else if (!across && i % 2 == 1) 2 * cy - v else v
+            }
+        }
+        val direction = spec.directionDegrees?.let { d ->
+            val turned = if (across) 180 - d else 360 - d
+            (turned % 360 + 360) % 360
+        }
+        return flipped.copy(
+            bendPercent = -spec.bendPercent,
+            directionDegrees = direction,
+            rotationDegrees = -spec.rotationDegrees,
+        )
+    }
+
+    /** Runs the element the other way: an arrow points back where it came from. */
+    fun reverse(spec: TacticSpec): TacticSpec {
+        fun back(points: List<Float>) = points.chunked(2).asReversed().flatten()
+        return everyPlace(spec, ::back).copy(bendPercent = -spec.bendPercent)
+    }
+
+    /** Grows or shrinks the element around its middle, its size included. */
+    fun scale(spec: TacticSpec, factor: Float, width: Int, height: Int): TacticSpec {
+        if (factor <= 0f) return spec
+        val (cx, cy) = centreOf(spec.points)
+        val grown = everyPlace(spec) { points ->
+            points.mapIndexed { i, v -> if (i % 2 == 0) cx + (v - cx) * factor else cy + (v - cy) * factor }
+        }
+        val size = (spec.sizePermille * factor).roundToInt().coerceIn(TacticRanges.SIZE)
+        return grown.copy(sizePermille = size)
+    }
+
+    /** Puts the element's middle on the middle of the frame, across ([across]) or down. */
+    fun centre(spec: TacticSpec, across: Boolean): TacticSpec {
+        val (cx, cy) = centreOf(spec.points)
+        return if (across) nudge(spec, 0.5f - cx, 0f) else nudge(spec, 0f, 0.5f - cy)
+    }
+
+    /** The look of [from] on [to]: colour, width, motion and words' style, but not its places or words. */
+    fun copyStyle(from: TacticSpec, to: TacticSpec): TacticSpec = to.copy(
+        style = from.style,
+        motion = from.motion,
+        outline = from.outline,
+        look = if (from.kind == to.kind || to.kind == TacticKind.LABEL || to.kind == TacticKind.CALLOUT) from.look else to.look,
+        textPercent = from.textPercent,
+        head = if (from.kind == to.kind) from.head else to.head,
+        tail = if (from.kind == to.kind) from.tail else to.tail,
+    )
+
+    // endregion
 }

@@ -2,6 +2,9 @@ package com.montajpro.core.codec
 
 import com.montajpro.core.model.Easing
 import com.montajpro.core.tactics.ArrowHead
+import com.montajpro.core.tactics.ArrowPath
+import com.montajpro.core.tactics.LabelLook
+import com.montajpro.core.tactics.MarkerGlyph
 import com.montajpro.core.tactics.GeometryKey
 import com.montajpro.core.tactics.RingStyle
 import com.montajpro.core.tactics.TacticEnter
@@ -53,6 +56,16 @@ internal object TacticCodec {
         if (s.number.isNotEmpty()) put("number", s.number)
         s.directionDegrees?.let { put("direction", it) }
         if (s.dimPercent != plain.dimPercent) put("dim", s.dimPercent)
+        if (s.glyph != plain.glyph) put("glyph", s.glyph.name)
+        if (s.path != plain.path) put("path", s.path.name)
+        if (s.look != plain.look) put("look", s.look.name)
+        if (s.spreadDegrees != plain.spreadDegrees) put("spread", s.spreadDegrees)
+        if (s.scaleMetres != plain.scaleMetres) put("metres", s.scaleMetres)
+        if (s.columns != plain.columns) put("columns", s.columns)
+        if (s.rows != plain.rows) put("rows", s.rows)
+        if (s.rotationDegrees != plain.rotationDegrees) put("rotation", s.rotationDegrees)
+        if (s.textPercent != plain.textPercent) put("textSize", s.textPercent)
+        if (s.outline) put("outline", true)
         if (s.keys.isNotEmpty()) {
             put("keys", s.keys.map { mapOf("at" to it.atUs, "points" to it.points, "easing" to it.easing.name) })
         }
@@ -113,6 +126,16 @@ internal object TacticCodec {
                 val at = key["at"] as? Long ?: return@mapNotNull null
                 GeometryKey(at, points(key["points"]), enumOr(key["easing"], Easing.LINEAR))
             },
+            glyph = enumOr(map["glyph"], plain.glyph),
+            path = enumOr(map["path"], plain.path),
+            look = enumOr(map["look"], plain.look),
+            spreadDegrees = map.int("spread", plain.spreadDegrees),
+            scaleMetres = map.int("metres", plain.scaleMetres),
+            columns = map.int("columns", plain.columns),
+            rows = map.int("rows", plain.rows),
+            rotationDegrees = map.int("rotation", plain.rotationDegrees),
+            textPercent = map.int("textSize", plain.textPercent),
+            outline = map["outline"] == true,
         ).sanitised()
     }
 
