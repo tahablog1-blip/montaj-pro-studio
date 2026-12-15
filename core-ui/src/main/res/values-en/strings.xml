@@ -1236,6 +1236,12 @@
     <string name="tactics_ring_solid">Solid</string>
     <string name="tactics_ring_dashed">Dashed</string>
     <string name="tactics_ring_double">Double</string>
+    <string name="tactics_ring_spotlight">Spotlight</string>
+    <string name="tactics_mark">How the player is marked</string>
+    <string name="tactics_mark_pulse">Pulsing ring</string>
+    <string name="tactics_mark_spotlight">Spotlight</string>
+    <string name="tactics_mark_spin">Turning ring</string>
+    <string name="tactics_mark_plain">Still ring</string>
     <string name="tactics_direction">Direction pointer</string>
     <string name="tactics_direction_angle">Direction</string>
     <string name="tactics_bend">Curve</string>

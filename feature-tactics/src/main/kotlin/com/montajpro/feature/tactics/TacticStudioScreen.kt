@@ -175,7 +175,7 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
         val following = state.following
         val linking = state.linking
         when {
-            following != null -> FollowPanel(viewModel, following, state.followDirection)
+            following != null -> FollowPanel(viewModel, following, state.followDirection, state.playerMark)
 
             linking != null -> LinkingPanel(viewModel, linking)
 

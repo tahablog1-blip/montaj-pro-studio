@@ -344,6 +344,7 @@ object TacticEngine {
         val w = spec.sizePermille.toFloat()
         val h = w * spec.flattenPercent / 100f
         val box = Box.centred(centre.x, centre.y, w, h)
+        if (spec.ring == RingStyle.SPOTLIGHT) spotlight(brush, centre, box)
         val inside = brush.style.fillPercent / 100f * brush.state.fill
         if (inside > 0f) {
             brush.add(ShapeNode(Shape.Oval(box), fill = Fill.Solid(brush.colour(strength = inside))))
@@ -395,6 +396,41 @@ object TacticEngine {
                     Shape.Poly(flat(listOf(on(0f, 1.62f), on(0.26f, 1.2f), on(-0.26f, 1.2f)))),
                     fill = Fill.Solid(brush.colour()),
                     shadow = brush.shade(),
+                ),
+            )
+        }
+    }
+
+    /**
+     * A light on the player: a beam from above that widens down to his feet, and a bright pool
+     * on the grass that fades at its edge, breathing while the element stays.
+     */
+    private fun spotlight(brush: Brush, centre: Dot, box: Box) {
+        val shown = brush.state.fill
+        if (shown <= 0f) return
+        val breath = 0.8f + 0.2f * brush.wave
+        val w = box.w
+        val top = centre.y - w * 2.1f
+        val beam = listOf(
+            Dot(centre.x - w * 0.16f, top), Dot(centre.x + w * 0.16f, top),
+            Dot(centre.x + w * 0.5f, centre.y), Dot(centre.x - w * 0.5f, centre.y),
+        )
+        brush.add(
+            ShapeNode(
+                Shape.Poly(flat(beam)),
+                fill = Fill.Linear(
+                    centre.x, top, centre.x, centre.y,
+                    listOf(brush.colour(strength = 0f), brush.colour(strength = 0.42f * shown * breath)),
+                ),
+            ),
+        )
+        // The pool: ovals one inside another, brighter towards the middle.
+        for (step in 0 until 4) {
+            val part = 1.25f - step * 0.22f
+            brush.add(
+                ShapeNode(
+                    Shape.Oval(box.scaled(part)),
+                    fill = Fill.Solid(brush.colour(strength = (0.16f + 0.06f * step) * shown * breath)),
                 ),
             )
         }

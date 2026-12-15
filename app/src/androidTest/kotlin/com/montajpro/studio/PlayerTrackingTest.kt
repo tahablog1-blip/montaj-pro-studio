@@ -149,6 +149,9 @@ class PlayerTrackingTest {
         app.awaitTag("tactics-auto-FULL")
         compose.onNodeWithTag("tactics-auto-PRESS").performScrollTo().performClick()
         compose.waitForIdle()
+        // The way the players will be marked can be chosen before the touch.
+        compose.onNodeWithTag("tactics-mark-SPOTLIGHT").performScrollTo().performClick()
+        compose.waitForIdle()
         app.screenshot("auto-pick")
         compose.onNodeWithTag("tactics-follow-cancel").performScrollTo().performClick()
         app.awaitTag("tactics-tools")

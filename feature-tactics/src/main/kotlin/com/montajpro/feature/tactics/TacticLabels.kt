@@ -6,6 +6,7 @@ import com.montajpro.core.tactics.ArrowHead
 import com.montajpro.core.tactics.ArrowPath
 import com.montajpro.core.tactics.LabelLook
 import com.montajpro.core.tactics.MarkerGlyph
+import com.montajpro.core.tactics.PlayerMark
 import com.montajpro.core.tactics.RingStyle
 import com.montajpro.core.tactics.TacticEnter
 import com.montajpro.core.tactics.TacticExit
@@ -171,6 +172,7 @@ internal val RingStyle.labelRes: Int
         RingStyle.SOLID -> R.string.tactics_ring_solid
         RingStyle.DASHED -> R.string.tactics_ring_dashed
         RingStyle.DOUBLE -> R.string.tactics_ring_double
+        RingStyle.SPOTLIGHT -> R.string.tactics_ring_spotlight
     }
 
 internal val TacticEnter.labelRes: Int
@@ -202,4 +204,12 @@ internal val TacticLoop.labelRes: Int
         TacticLoop.SPIN -> R.string.tactics_loop_spin
         TacticLoop.BOUNCE -> R.string.tactics_loop_bounce
         TacticLoop.GLOW -> R.string.tactics_loop_glow
+    }
+
+internal val PlayerMark.labelRes: Int
+    get() = when (this) {
+        PlayerMark.PULSE -> R.string.tactics_mark_pulse
+        PlayerMark.SPOTLIGHT -> R.string.tactics_mark_spotlight
+        PlayerMark.SPIN -> R.string.tactics_mark_spin
+        PlayerMark.PLAIN -> R.string.tactics_mark_plain
     }

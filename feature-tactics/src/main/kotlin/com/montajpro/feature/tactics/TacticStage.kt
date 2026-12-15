@@ -6,6 +6,11 @@
 package com.montajpro.feature.tactics
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -259,7 +264,7 @@ private fun Marks(viewModel: TacticStudioViewModel, state: StudioUiState, positi
                 when (handle.role) {
                     HandleRole.POINT -> MpColors.Violet
                     HandleRole.BEND -> MpColors.Blue
-                    HandleRole.SIZE -> MpColors.Warning
+                    HandleRole.SIZE -> MpColors.VioletLight
                     HandleRole.DIRECTION -> MpColors.Success
                 },
             )
@@ -304,6 +309,12 @@ private val SideColours = listOf(Color(0xFF3A86FF), Color(0xFFE5383B), Color(0xF
 /** Each one being followed, ringed where the following has got to, so the ring runs with him. */
 @Composable
 private fun LiveRings(live: LiveFollow, modifier: Modifier) {
+    val beat by rememberInfiniteTransition(label = "live").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
+        label = "beat",
+    )
     Canvas(modifier.testTag("tactics-live")) {
         val line = 2.5.dp.toPx()
         for (place in live.places) {
@@ -315,12 +326,20 @@ private fun LiveRings(live: LiveFollow, modifier: Modifier) {
             val corner = Offset(feet.x - width / 2, feet.y - width * 0.18f)
             drawOval(Color.Black.copy(alpha = 0.45f), corner, oval, style = Stroke(line * 2.2f))
             drawOval(LiveColour, corner, oval, style = Stroke(line))
-            drawCircle(LiveColour, 4.dp.toPx(), Offset(head.x, head.y - 5.dp.toPx()))
+            // A wave that spreads out from the ring and fades, so the one being followed stands out.
+            val grow = 1f + 0.7f * beat
+            val wave = androidx.compose.ui.geometry.Size(width * grow, width * 0.36f * grow)
+            drawOval(
+                LiveColour.copy(alpha = 1f - beat),
+                Offset(feet.x - wave.width / 2, feet.y - wave.height / 2),
+                wave,
+                style = Stroke(line * (1f - 0.5f * beat)),
+            )
         }
     }
 }
 
-private val LiveColour = Color(0xFFFFD60A)
+private val LiveColour = Color.White
 
 /** The players and the ball found on the frame, marked so that a touch can choose one. */
 @Composable

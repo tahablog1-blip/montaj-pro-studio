@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.montajpro.core.tactics.AutoPlan
+import com.montajpro.core.tactics.PlayerMark
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.core.tracking.TrackEnd
 import com.montajpro.ui.MpColors
@@ -36,7 +37,12 @@ import com.montajpro.ui.ltr
 
 /** Shown while a player is being chosen or followed. */
 @Composable
-internal fun FollowPanel(viewModel: TacticStudioViewModel, following: Following, direction: FollowDirection) {
+internal fun FollowPanel(
+    viewModel: TacticStudioViewModel,
+    following: Following,
+    direction: FollowDirection,
+    mark: PlayerMark,
+) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MpDimens.SpaceM).testTag("tactics-follow"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
@@ -77,6 +83,16 @@ internal fun FollowPanel(viewModel: TacticStudioViewModel, following: Following,
                 )
                 if (following.spotting) {
                     LinearProgressIndicator(Modifier.fillMaxWidth().testTag("tactics-follow-spotting"))
+                }
+                if (following.elementId == null) {
+                    Text(stringResource(R.string.tactics_mark), style = MaterialTheme.typography.labelMedium)
+                    MpChoiceRow(
+                        options = PlayerMark.entries,
+                        selected = mark,
+                        label = { stringResource(it.labelRes) },
+                        onSelect = viewModel::setPlayerMark,
+                        tag = { "tactics-mark-$it" },
+                    )
                 }
                 Text(stringResource(R.string.tactics_follow_way), style = MaterialTheme.typography.labelMedium)
                 MpChoiceRow(

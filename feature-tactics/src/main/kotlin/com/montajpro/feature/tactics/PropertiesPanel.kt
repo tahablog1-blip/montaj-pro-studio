@@ -40,6 +40,8 @@ import com.montajpro.core.tactics.ArrowHead
 import com.montajpro.core.tactics.ArrowPath
 import com.montajpro.core.tactics.LabelLook
 import com.montajpro.core.tactics.MarkerGlyph
+import com.montajpro.core.tactics.PlayerMark
+import com.montajpro.core.tactics.PlayerMarks
 import com.montajpro.core.tactics.RingStyle
 import com.montajpro.core.tactics.TacticEditing
 import com.montajpro.core.tactics.TacticEnter
@@ -221,6 +223,9 @@ private fun ShapeSettings(viewModel: TacticStudioViewModel, element: StudioEleme
         }
     }
     if (kind == TacticKind.CIRCLE) {
+        Choice<PlayerMark?>(R.string.tactics_mark, PlayerMark.entries, PlayerMarks.of(spec), { it?.labelRes ?: 0 }, "tactics-mark") { mark ->
+            if (mark != null) set { PlayerMarks.apply(it, mark) }
+        }
         Choice(R.string.tactics_ring, RingStyle.entries, spec.ring, { it.labelRes }, "tactics-ring") { ring ->
             set { it.copy(ring = ring) }
         }

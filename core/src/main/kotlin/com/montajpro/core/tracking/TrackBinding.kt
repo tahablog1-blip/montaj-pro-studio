@@ -149,4 +149,30 @@ object TrackBinding {
         }
         return keys.filterIndexed { i, _ -> keep[i] }
     }
+
+    /** A guess longer than this is not trusted to have stayed on the same player. */
+    const val LONG_DOUBT_US = 800_000L
+
+    /**
+     * The part of [points] that can be trusted to be on the player: a guess at either end, or one
+     * as long as [longUs] in the middle, ends it there, so that a ring never stays on empty grass
+     * once the player has been lost.
+     */
+    fun trusted(points: List<FilmPoint>, doubts: List<LongRange>, stepUs: Long, longUs: Long = LONG_DOUBT_US): List<FilmPoint> {
+        if (points.isEmpty() || doubts.isEmpty()) return points
+        val near = maxOf(stepUs, 1L) * 2
+        var from = points.first().filmUs
+        var until = points.last().filmUs
+        for (doubt in doubts.sortedBy { it.first }) {
+            if (doubt.first <= from + near && doubt.last > from) {
+                from = doubt.last + 1
+                continue
+            }
+            if (doubt.first >= from && (doubt.last >= until - near || doubt.last - doubt.first >= longUs)) {
+                until = doubt.first - 1
+                break
+            }
+        }
+        return points.filter { it.filmUs in from..until }
+    }
 }

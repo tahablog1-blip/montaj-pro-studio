@@ -1236,6 +1236,12 @@
     <string name="tactics_ring_solid">متصلة</string>
     <string name="tactics_ring_dashed">متقطعة</string>
     <string name="tactics_ring_double">مزدوجة</string>
+    <string name="tactics_ring_spotlight">بقعة ضوء</string>
+    <string name="tactics_mark">شكل تمييز اللاعب</string>
+    <string name="tactics_mark_pulse">دائرة نابضة</string>
+    <string name="tactics_mark_spotlight">بقعة ضوء</string>
+    <string name="tactics_mark_spin">دائرة دوّارة</string>
+    <string name="tactics_mark_plain">دائرة ثابتة</string>
     <string name="tactics_direction">سهم اتجاه اللاعب</string>
     <string name="tactics_direction_angle">زاوية الاتجاه</string>
     <string name="tactics_bend">الانحناء</string>

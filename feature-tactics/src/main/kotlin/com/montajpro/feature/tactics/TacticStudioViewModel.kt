@@ -41,6 +41,8 @@ import com.montajpro.core.graphics.Colors
 import com.montajpro.core.tactics.TacticKind
 import com.montajpro.core.tactics.AutoPlan
 import com.montajpro.core.tactics.AutoTactics
+import com.montajpro.core.tactics.PlayerMark
+import com.montajpro.core.tactics.PlayerMarks
 import com.montajpro.core.tactics.LinkMember
 import com.montajpro.core.tactics.LinkShape
 import com.montajpro.core.tactics.RunMark
@@ -196,6 +198,7 @@ data class StudioUiState(
     val following: Following? = null,
     val followNote: FollowNote? = null,
     val followDirection: FollowDirection = FollowDirection.FORWARD,
+    val playerMark: PlayerMark = PlayerMark.PULSE,
     /** A style has been copied and can be pasted onto another element. */
     val styleCopied: Boolean = false,
     /** Thirds and centre lines over the picture, to place things by. */
@@ -739,6 +742,9 @@ class TacticStudioViewModel @Inject constructor(
 
     fun setFollowDirection(direction: FollowDirection) = mutableState.update { it.copy(followDirection = direction) }
 
+    /** How the next followed players are marked. */
+    fun setPlayerMark(mark: PlayerMark) = mutableState.update { it.copy(playerMark = mark) }
+
     /** Ends the run where it is, keeping what has been followed. */
     fun stopFollowing() {
         stopRequested = true
@@ -991,7 +997,11 @@ class TacticStudioViewModel @Inject constructor(
         var size: Int? = null
         if (id == null) {
             val start = run.points.first()
-            val ring = TacticTool.PLAYER_RING.create(start.feet.x, start.feet.y, frame.width, frame.height)
+            val mark = state.value.playerMark.let { if (ball && it == PlayerMark.SPOTLIGHT) PlayerMark.PULSE else it }
+            val ring = PlayerMarks.apply(
+                TacticTool.PLAYER_RING.create(start.feet.x, start.feet.y, frame.width, frame.height),
+                mark,
+            )
             val added = editor.addTactic(base, ring, start.filmUs, NEW_ELEMENT_US)
             if (added !is EditResult.Success) return notFollowed(FollowProblem.FAILED, null)
             base = added.project
@@ -1031,20 +1041,23 @@ class TacticStudioViewModel @Inject constructor(
         var end: TrackEnd? = null
         var refound = 0
         for (outcome in outcomes) {
-            if (outcome !is FollowOutcome.Followed || outcome.points.size < FEWEST_POINTS) continue
-            val start = outcome.points.first()
+            if (outcome !is FollowOutcome.Followed) continue
+            val points = TrackBinding.trusted(outcome.points, outcome.doubts, outcome.stepUs)
+            if (points.size < FEWEST_POINTS) continue
+            val start = points.first()
             val ring = TacticTool.PLAYER_RING.create(start.feet.x, start.feet.y, frame.width, frame.height)
                 .let { it.copy(style = it.style.copy(color = colour)) }
+                .let { PlayerMarks.apply(it, state.value.playerMark) }
             val added = editor.addTactic(base, ring, start.filmUs, NEW_ELEMENT_US) as? EditResult.Success ?: continue
             val id = added.selectedClipId ?: continue
-            val size = TrackBinding.ringSize(outcome.points, frame.width, frame.height)
-            val bound = editor.followPlayer(added.project, id, outcome.points, outcome.stepUs, size)
+            val size = TrackBinding.ringSize(points, frame.width, frame.height)
+            val bound = editor.followPlayer(added.project, id, points, outcome.stepUs, size)
                 as? EditResult.Success ?: continue
             base = bound.project
             last = bound.selectedClipId
             count++
             from = minOf(from, start.filmUs)
-            until = maxOf(until, outcome.points.last().filmUs)
+            until = maxOf(until, points.last().filmUs)
             doubts += outcome.doubts
             refound += outcome.refound
             end = end ?: outcome.end
@@ -1071,6 +1084,7 @@ class TacticStudioViewModel @Inject constructor(
         val current = project ?: return
         val frame = state.value.frame
         val side = ask.team.coerceIn(0, 1)
+        val mark = state.value.playerMark
         var base = current
         var last: String? = null
         val team = ArrayList<LinkMember>()
@@ -1082,10 +1096,12 @@ class TacticStudioViewModel @Inject constructor(
         var end: TrackEnd? = null
         var refound = 0
         outcomes.forEachIndexed { i, outcome ->
-            if (outcome !is FollowOutcome.Followed || outcome.points.size < FEWEST_POINTS) return@forEachIndexed
+            if (outcome !is FollowOutcome.Followed) return@forEachIndexed
+            val points = TrackBinding.trusted(outcome.points, outcome.doubts, outcome.stepUs)
+            if (points.size < FEWEST_POINTS) return@forEachIndexed
             val isBall = i == ask.ball
             val isRival = i == ask.rival
-            val start = outcome.points.first()
+            val start = points.first()
             val colour = when {
                 isBall -> Colors.WHITE
                 isRival -> TEAM_COLOURS[1 - side]
@@ -1093,11 +1109,12 @@ class TacticStudioViewModel @Inject constructor(
             }
             val ring = TacticTool.PLAYER_RING.create(start.feet.x, start.feet.y, frame.width, frame.height)
                 .let { it.copy(style = it.style.copy(color = colour)) }
+                .let { PlayerMarks.apply(it, if (isBall && mark == PlayerMark.SPOTLIGHT) PlayerMark.PULSE else mark) }
             val added = editor.addTactic(base, ring, start.filmUs, NEW_ELEMENT_US) as? EditResult.Success
                 ?: return@forEachIndexed
             val id = added.selectedClipId ?: return@forEachIndexed
-            val size = if (isBall) BALL_RING else TrackBinding.ringSize(outcome.points, frame.width, frame.height)
-            val bound = editor.followPlayer(added.project, id, outcome.points, outcome.stepUs, size)
+            val size = if (isBall) BALL_RING else TrackBinding.ringSize(points, frame.width, frame.height)
+            val bound = editor.followPlayer(added.project, id, points, outcome.stepUs, size)
                 as? EditResult.Success ?: return@forEachIndexed
             base = bound.project
             last = bound.selectedClipId
@@ -1112,7 +1129,7 @@ class TacticStudioViewModel @Inject constructor(
             }
             if (!isBall && !isRival) {
                 from = minOf(from, start.filmUs)
-                until = maxOf(until, outcome.points.last().filmUs)
+                until = maxOf(until, points.last().filmUs)
                 doubts += outcome.doubts
                 refound += outcome.refound
                 end = end ?: outcome.end

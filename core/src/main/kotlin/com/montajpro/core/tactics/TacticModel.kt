@@ -64,7 +64,7 @@ enum class ArrowHead { TRIANGLE, CHEVRON, DOT, BAR, NONE }
 
 enum class ZoneForm { RECT, ELLIPSE, FRAME, POLYGON }
 
-enum class RingStyle { SOLID, DASHED, DOUBLE }
+enum class RingStyle { SOLID, DASHED, DOUBLE, SPOTLIGHT }
 
 enum class TacticEnter { NONE, FADE, SCALE, DRAW, SLIDE, POP, TYPE }
 
