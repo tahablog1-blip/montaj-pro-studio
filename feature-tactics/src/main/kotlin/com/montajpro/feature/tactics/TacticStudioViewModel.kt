@@ -54,6 +54,7 @@ import com.montajpro.core.tracking.FollowKind
 import com.montajpro.core.tracking.FollowOutcome
 import com.montajpro.core.tracking.FollowRequest
 import com.montajpro.core.tracking.FollowWay
+import com.montajpro.core.tracking.LensPicture
 import com.montajpro.core.tracking.LiveFollow
 import com.montajpro.core.tracking.Spotted
 import com.montajpro.core.tracking.TrackStats
@@ -130,6 +131,8 @@ sealed interface Following {
         val wholeTeam: Boolean = false,
         /** A ready-made analysis to draw by itself on the side touched, instead of only rings. */
         val auto: AutoPlan? = null,
+        /** The frame being chosen on, for the lens above the finger; null until it is read. */
+        val picture: LensPicture? = null,
     ) : Following
 
     /** [live] is where each followed one is on the film at the moment reached so far, shown as it goes. */
@@ -265,6 +268,8 @@ class TacticStudioViewModel @Inject constructor(
     private var touch: Touch? = null
     private var followJob: Job? = null
     private var spotJob: Job? = null
+    /** Counts the looks at a frame, so that a late answer to an earlier one is not shown. */
+    @Volatile private var spotRun = 0
     private var copiedStyle: TacticSpec? = null
 
     /** Read by the thread that follows. */
@@ -709,9 +714,15 @@ class TacticStudioViewModel @Inject constructor(
             )
         }
         spotJob?.cancel()
+        val run = ++spotRun
         spotJob = viewModelScope.launch {
             val found = try {
-                tracking.spot(target).orEmpty()
+                tracking.spot(target) { picture ->
+                    mutableState.update { state ->
+                        val picking = state.following as? Following.Picking
+                        if (picking == null || run != spotRun) state else state.copy(following = picking.copy(picture = picture))
+                    }
+                }.orEmpty()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

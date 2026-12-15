@@ -9,6 +9,7 @@ import com.montajpro.core.tracking.FollowTarget
 import com.montajpro.core.tracking.FollowOutcome
 import com.montajpro.core.tracking.FollowRequest
 import com.montajpro.core.tracking.LiveFollow
+import com.montajpro.core.tracking.LensPicture
 import com.montajpro.core.tracking.FilmPoint
 import com.montajpro.core.render.RenderPlanner
 import com.montajpro.core.model.Project
@@ -311,6 +312,58 @@ class TrackingTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun theLensPictureLiesOnTheFilmJustAsThePlayersFoundOnIt() {
+        // Three corners are enough, however the picture is turned, mirrored, grown or moved.
+        val pose = Pose(dx = 0.1f, dy = -0.05f, scale = 1.4f, rotationDegrees = 20f)
+        for (rotation in listOf(0, 90, 180, 270)) {
+            for (mirrored in listOf(false, true)) {
+                for (fill in listOf(false, true)) {
+                    val mapping = FrameMapping(1280, 720, 1080, 1080, mirrored, rotation, fill)
+                    val lens = LensPicture(
+                        1, 1, IntArray(1),
+                        mapping.toFilm(Place(0f, 0f), pose), mapping.toFilm(Place(1f, 0f), pose),
+                        mapping.toFilm(Place(0f, 1f), pose),
+                    )
+                    for ((x, y) in listOf(0.3f to 0.8f, 0.9f to 0.1f, 0.5f to 0.5f)) {
+                        val want = mapping.toFilm(Place(x, y), pose)
+                        val got = lens.onFilm(x, y)
+                        assertEquals(want.x, got.x, 0.001f)
+                        assertEquals(want.y, got.y, 0.001f)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theLensGetsTheFrameBeforeThePlayersOnItAreFound() = runBlocking {
+        val film = runner()
+        val events = ArrayList<String>()
+        var lens: LensPicture? = null
+        val detector = PlayerDetector { picture, region ->
+            events.add("look")
+            film.detector.detect(picture, region)
+        }
+        val found = PlayerSpotting.spot(detector, source(film), target(matchProject(editor()), 8 * STEP_US)) {
+            events.add("picture")
+            lens = it
+        }!!
+        assertEquals("picture", events.first())
+        val picture = lens!!
+        assertTrue(picture.width <= LensPicture.LONGEST && picture.height <= LensPicture.LONGEST)
+        // The runner's feet are where the lens shows them, and in his own colour.
+        val feet = found.first { !it.ball }.feet
+        val frame = film.picture(8)
+        val fx = ((100f + 3f * 8) / W * picture.width).toInt()
+        val fy = (215f / H * picture.height).toInt()
+        assertEquals(frame.rgb((100 + 3 * 8), 215), picture.pixels[fy * picture.width + fx] and 0xFFFFFF)
+        assertEquals(0xFF, picture.pixels[0] ushr 24)
+        val onFilm = picture.onFilm((100f + 3f * 8) / W, 220f / H)
+        assertEquals(feet.x, onFilm.x, 0.02f)
+        assertEquals(feet.y, onFilm.y, 0.03f)
     }
 
     private fun walk(from: Int, to: Int): List<PathPoint> = (from..to).map { i ->

@@ -6,22 +6,28 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.montajpro.core.tracking.LensPicture
 import kotlin.coroutines.resume
 import kotlin.math.max
 import kotlin.math.min
@@ -67,24 +73,58 @@ internal suspend fun stillOf(view: SurfaceView): ImageBitmap? {
  */
 @Composable
 internal fun Loupe(at: Offset?, still: ImageBitmap?, picking: Following.Picking?, modifier: Modifier) {
-    if (at == null || picking == null) return
-    Canvas(modifier.testTag("tactics-loupe")) {
-        val r = LensRadius.toPx()
-        val lift = LensLift.toPx()
-        // Above the finger, or below it when there is no room above.
-        val y = if (at.y - lift - r >= 0f) at.y - lift else at.y + lift
-        val x = if (size.width >= 2 * r) at.x.coerceIn(r, size.width - r) else size.width / 2
-        val centre = Offset(x, y)
-        val lens = Path().apply { addOval(Rect(centre, r)) }
-        drawCircle(Color.Black.copy(alpha = 0.45f), r + 3.dp.toPx(), centre + Offset(0f, 2.dp.toPx()))
-        clipPath(lens) {
-            drawRect(Color.Black, Offset(centre.x - r, centre.y - r), Size(2 * r, 2 * r))
-            if (still != null) piece(still, at, centre, r)
-            spots(picking, at, centre)
-            cross(centre)
-        }
-        drawCircle(Color.White, r, centre, style = Stroke(2.dp.toPx()))
+    val picture = picking?.picture
+    val image = remember(picture) {
+        picture?.let { Bitmap.createBitmap(it.pixels, it.width, it.height, Bitmap.Config.ARGB_8888).asImageBitmap() }
     }
+    if (at == null || picking == null) return
+    // The frame read from the video comes first; a copy of the screen is only for until it is read.
+    val shown = if (picture != null && image != null) "tactics-loupe-picture" else "tactics-loupe-screen"
+    Box(modifier.testTag("tactics-loupe")) {
+        Canvas(Modifier.fillMaxSize().testTag(shown)) {
+            val r = LensRadius.toPx()
+            val lift = LensLift.toPx()
+            // Above the finger, or below it when there is no room above.
+            val y = if (at.y - lift - r >= 0f) at.y - lift else at.y + lift
+            val x = if (size.width >= 2 * r) at.x.coerceIn(r, size.width - r) else size.width / 2
+            val centre = Offset(x, y)
+            val lens = Path().apply { addOval(Rect(centre, r)) }
+            drawCircle(Color.Black.copy(alpha = 0.45f), r + 3.dp.toPx(), centre + Offset(0f, 2.dp.toPx()))
+            clipPath(lens) {
+                drawRect(Color.Black, Offset(centre.x - r, centre.y - r), Size(2 * r, 2 * r))
+                if (picture != null && image != null) {
+                    frame(image, picture, at, centre)
+                } else if (still != null) {
+                    piece(still, at, centre, r)
+                }
+                spots(picking, at, centre)
+                cross(centre)
+            }
+            drawCircle(Color.White, r, centre, style = Stroke(2.dp.toPx()))
+        }
+    }
+}
+
+/**
+ * The frame read from the video, laid on the stage as the film shows it (turned, mirrored, grown
+ * or moved alike) and then made [ZOOM] times larger about [at], so that the lens shows exactly
+ * what is under the finger.
+ */
+private fun DrawScope.frame(image: ImageBitmap, picture: LensPicture, at: Offset, centre: Offset) {
+    val w = size.width
+    val h = size.height
+    val o = picture.origin
+    val a = picture.across
+    val d = picture.down
+    val place = Matrix()
+    // A pixel (u, v) of the frame lands at x = [0,0]u + [1,0]v + [3,0], y = [0,1]u + [1,1]v + [3,1].
+    place[0, 0] = ZOOM * w * (a.x - o.x) / picture.width
+    place[0, 1] = ZOOM * h * (a.y - o.y) / picture.width
+    place[1, 0] = ZOOM * w * (d.x - o.x) / picture.height
+    place[1, 1] = ZOOM * h * (d.y - o.y) / picture.height
+    place[3, 0] = centre.x + ZOOM * (w * o.x - at.x)
+    place[3, 1] = centre.y + ZOOM * (h * o.y - at.y)
+    withTransform({ transform(place) }) { drawImage(image) }
 }
 
 /** The part of [still] around [at], drawn [ZOOM] times larger into the lens at [centre]. */

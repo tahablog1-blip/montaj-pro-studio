@@ -21,9 +21,16 @@ object PlayerSpotting {
      * The players and the ball on the frame at the start of [target], or null when no frame can
      * be read there.
      */
-    suspend fun spot(detector: PlayerDetector, frames: FrameSource, target: FollowTarget): List<Spotted>? {
+    suspend fun spot(
+        detector: PlayerDetector,
+        frames: FrameSource,
+        target: FollowTarget,
+        onPicture: (LensPicture) -> Unit = {},
+    ): List<Spotted>? {
         var found: List<Spotted>? = null
         frames.read(target.fromUs, target.fromUs + PlayerFollowing.STEP_US * 3, PlayerFollowing.STEP_US) { _, picture ->
+            // The lens can show the frame while the players on it are still being looked for.
+            onPicture(LensPicture.of(picture, target))
             found = spotIn(detector, picture, target)
             false
         }

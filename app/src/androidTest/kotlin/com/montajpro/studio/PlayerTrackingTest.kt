@@ -171,6 +171,8 @@ class PlayerTrackingTest {
             moveBy(Offset(6f, 0f))
         }
         app.awaitTag("tactics-loupe")
+        // It shows the frame read from the video itself, whatever the screen lets be copied.
+        app.awaitTag("tactics-loupe-picture", 120_000)
         // The lens is in the tree before it reaches the screen: let it be drawn before the picture.
         compose.waitForIdle()
         Thread.sleep(LENS_SETTLE_MS)

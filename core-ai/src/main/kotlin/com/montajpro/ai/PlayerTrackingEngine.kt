@@ -11,6 +11,7 @@ import com.montajpro.core.tracking.LiveFollow
 import com.montajpro.core.tracking.PlayerSpotting
 import com.montajpro.core.tracking.Spotted
 import com.montajpro.core.tracking.FollowTarget
+import com.montajpro.core.tracking.LensPicture
 import com.montajpro.core.tracking.Place
 import com.montajpro.core.tracking.PlayerFollowing
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -57,10 +58,10 @@ class PlayerTrackingEngine @Inject constructor(@ApplicationContext private val c
     ): FollowOutcome = followMany(target, listOf(FollowRequest(tap)), FollowWay.FORWARD, stopRequested, onProgress).first()
 
     /** Every player and the ball on the frame at the start of [target], with their teams; null when unreadable. */
-    suspend fun spot(target: FollowTarget): List<Spotted>? = withContext(Dispatchers.Default) {
+    suspend fun spot(target: FollowTarget, onPicture: (LensPicture) -> Unit = {}): List<Spotted>? = withContext(Dispatchers.Default) {
         val started = SystemClock.elapsedRealtime()
         detector().use { (detector, _) ->
-            val found = PlayerSpotting.spot(detector, VideoFrames(context, Uri.parse(target.segment.media.uri)), target)
+            val found = PlayerSpotting.spot(detector, VideoFrames(context, Uri.parse(target.segment.media.uri)), target, onPicture)
             Log.i(TAG, "Spotted ${found?.size} in ${(SystemClock.elapsedRealtime() - started) / 1000f}s")
             found
         }
