@@ -33,6 +33,7 @@ fun PreviewSurface(
     size: FrameSize,
     modifier: Modifier = Modifier,
     onSurfaceReady: () -> Unit = {},
+    onView: (SurfaceView) -> Unit = {},
 ) {
     var surface by remember { mutableStateOf<SurfaceView?>(null) }
     val ready by rememberUpdatedState(onSurfaceReady)
@@ -51,6 +52,7 @@ fun PreviewSurface(
                     },
                 )
                 surface = it
+                onView(it)
             }
         },
         modifier = modifier,

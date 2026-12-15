@@ -1191,7 +1191,7 @@
     <string name="tactics_label_default">Open space</string>
     <string name="tactics_follow_new">Follow player</string>
     <string name="tactics_follow_title">Follow a player</string>
-    <string name="tactics_follow_pick">Touch the player to follow. Following starts from this moment.</string>
+    <string name="tactics_follow_pick">Touch the player to follow. A lens shows him larger above your finger: slide until the cross is on him, then lift. Following starts from this moment.</string>
     <string name="tactics_follow_working">Following on your phone… %1$d%%</string>
     <string name="tactics_follow_stopping">Stopping…</string>
     <string name="tactics_follow_stop">Stop and keep</string>
@@ -1457,7 +1457,7 @@
     <string name="tactics_auto_card">Auto analysis</string>
     <string name="tactics_auto_title">Automatic tactical analysis</string>
     <string name="tactics_auto_choose">Choose the analysis</string>
-    <string name="tactics_auto_pick">Touch any player of the team to analyse. The app follows the team and the ball and draws the analysis moving with them.</string>
+    <string name="tactics_auto_pick">Touch any player of the team to analyse, slide until the lens cross is on him, then lift. The app follows the team and the ball and draws the analysis moving with them.</string>
     <string name="tactics_auto_full">Full analysis</string>
     <string name="tactics_auto_back_line">Back line</string>
     <string name="tactics_auto_shape">Team shape</string>

@@ -1191,7 +1191,7 @@
     <string name="tactics_label_default">مساحة خالية</string>
     <string name="tactics_follow_new">تتبع لاعب</string>
     <string name="tactics_follow_title">تتبع لاعب</string>
-    <string name="tactics_follow_pick">المس جسم اللاعب الذي تريد تتبعه. يبدأ التتبع من هذه اللحظة.</string>
+    <string name="tactics_follow_pick">المس اللاعب الذي تريد تتبعه. تظهر عدسة مكبّرة فوق إصبعك: حرّكه حتى تكون العلامة على اللاعب ثم ارفعه. يبدأ التتبع من هذه اللحظة.</string>
     <string name="tactics_follow_working">جارٍ التتبع على هاتفك… %1$d%%</string>
     <string name="tactics_follow_stopping">جارٍ الإيقاف…</string>
     <string name="tactics_follow_stop">إيقاف وحفظ ما تم</string>
@@ -1457,7 +1457,7 @@
     <string name="tactics_auto_card">تحليل تلقائي</string>
     <string name="tactics_auto_title">تحليل تكتيكي تلقائي</string>
     <string name="tactics_auto_choose">اختر التحليل</string>
-    <string name="tactics_auto_pick">المس أي لاعب من الفريق الذي تريد تحليله، وسيتتبع التطبيق الفريق والكرة ويرسم التحليل متحركاً معهم.</string>
+    <string name="tactics_auto_pick">المس أي لاعب من الفريق الذي تريد تحليله، وحرّك إصبعك حتى تكون علامة العدسة عليه ثم ارفعه. سيتتبع التطبيق الفريق والكرة ويرسم التحليل متحركاً معهم.</string>
     <string name="tactics_auto_full">تحليل كامل</string>
     <string name="tactics_auto_back_line">خط الدفاع</string>
     <string name="tactics_auto_shape">شكل الفريق</string>

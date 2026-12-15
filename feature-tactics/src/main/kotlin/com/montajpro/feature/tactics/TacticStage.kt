@@ -6,6 +6,7 @@
 package com.montajpro.feature.tactics
 
 import android.graphics.Bitmap
+import android.view.SurfaceView
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -60,8 +61,12 @@ import com.montajpro.rendering.GraphicRenderer
 import com.montajpro.ui.MpColors
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
+
+/** How long after the picture stops the lens takes its still. */
+private const val STILL_AFTER_MS = 150L
 
 /** The drawing over the picture is no finer than this across its short side. */
 private const val OVERLAY_SHORT_SIDE = 720
@@ -92,9 +97,25 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
             val heightPx = with(density) { height.toPx() }
 
             Box(Modifier.size(width, height).testTag("tactics-stage")) {
+                var surface by remember { mutableStateOf<SurfaceView?>(null) }
                 // Turning the phone lays the screen out anew, and a stopped player leaves the new
                 // surface black until it is asked for the frame again.
-                PreviewSurface(player, frame, Modifier.fillMaxSize(), viewModel.preview::redrawFrame)
+                PreviewSurface(player, frame, Modifier.fillMaxSize(), viewModel.preview::redrawFrame) { surface = it }
+
+                // While a player is being chosen, a lens above the finger shows what is under it.
+                val picking = state.following as? Following.Picking
+                var lens by remember { mutableStateOf<Offset?>(null) }
+                var still by remember { mutableStateOf<ImageBitmap?>(null) }
+                val choosing = picking != null
+                LaunchedEffect(choosing, position, surface) {
+                    still = null
+                    val view = surface ?: return@LaunchedEffect
+                    if (!choosing) return@LaunchedEffect
+                    // Give the stopped picture a moment to reach the surface.
+                    delay(STILL_AFTER_MS)
+                    still = stillOf(view)
+                }
+                val pickingNow by rememberUpdatedState(choosing)
 
                 val shots = shots(state, position, playing)
                 Overlay(shots, widthPx, heightPx, viewModel.renderer, Modifier.fillMaxSize())
@@ -102,6 +123,7 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
                 (state.following as? Following.Picking)?.let { Spots(it, Modifier.fillMaxSize()) }
                 (state.following as? Following.Working)?.live?.let { LiveRings(it, Modifier.fillMaxSize()) }
                 if (!playing) Marks(viewModel, state, position, Modifier.fillMaxSize())
+                Loupe(lens, still, picking, Modifier.fillMaxSize())
 
                 val reach = with(density) { HandleReach.toPx() }
                 val slop = with(density) { TouchSlop.toPx() }
@@ -118,6 +140,7 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
                                 val h = currentHeight
                                 if (w <= 0f || h <= 0f) return@awaitEachGesture
                                 val start = down.position
+                                if (pickingNow) lens = start
                                 viewModel.touchStart(
                                     start.x / w, start.y / h, reach / w, reach / h,
                                     viewModel.designUnits(slop, minOf(w, h)),
@@ -128,13 +151,22 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
                                     val event = awaitPointerEvent()
                                     val change = event.changes.firstOrNull { it.id == down.id }
                                     if (change == null || event.changes.any { it.id != down.id && it.pressed }) {
+                                        lens = null
                                         viewModel.touchCancel()
                                         break
                                     }
                                     if (!change.pressed) {
+                                        lens = null
                                         change.consume()
                                         viewModel.touchEnd(moved)
                                         break
+                                    }
+                                    if (pickingNow) {
+                                        // The lens follows the finger, and the choice with it.
+                                        lens = change.position
+                                        viewModel.touchDrag(change.position.x / w, change.position.y / h)
+                                        change.consume()
+                                        continue
                                     }
                                     if (!moved &&
                                         (change.position - start).getDistance() > viewConfiguration.touchSlop

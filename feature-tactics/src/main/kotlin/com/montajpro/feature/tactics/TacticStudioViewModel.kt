@@ -607,7 +607,10 @@ class TacticStudioViewModel @Inject constructor(
                 mutableState.update { it.copy(stroke = now.tool.drawn(path, frame.width, frame.height)?.worded()) }
             }
 
-            is Touch.Place, is Touch.Pick, is Touch.Link, null -> Unit
+            // The finger slides to put the lens on the player; he is chosen where it is lifted.
+            is Touch.Pick -> touch = Touch.Pick(x, y)
+
+            is Touch.Place, is Touch.Link, null -> Unit
         }
     }
 
@@ -618,7 +621,7 @@ class TacticStudioViewModel @Inject constructor(
         val current = state.value
         val frame = current.frame
         when (now) {
-            // A finger that slid a little still means the player it came down on.
+            // The player is the one under the finger when it is lifted, as the lens showed.
             is Touch.Pick -> follow(now.x, now.y)
 
             is Touch.Link -> linkAt(now.x, now.y, now.slop)

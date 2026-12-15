@@ -162,7 +162,15 @@ class PlayerTrackingTest {
         compose.onNodeWithTag("tactics-follow-new").performScrollTo().performClick()
         app.awaitTag("tactics-follow")
         app.screenshot("track-pick")
-        tap(EMPTY_X, EMPTY_Y)
+        // While the finger is down a lens shows the picture under it, and the choice is made on lifting.
+        compose.onNodeWithTag("tactics-touch").performTouchInput {
+            down(Offset(width * EMPTY_X, height * EMPTY_Y))
+            moveBy(Offset(6f, 0f))
+        }
+        app.awaitTag("tactics-loupe")
+        app.screenshot("track-lens")
+        compose.onNodeWithTag("tactics-touch").performTouchInput { up() }
+        compose.waitForIdle()
         // It says that nobody is there, and goes on waiting for a better touch.
         app.awaitTag("tactics-follow-note", 180_000)
         app.screenshot("track-nobody")
