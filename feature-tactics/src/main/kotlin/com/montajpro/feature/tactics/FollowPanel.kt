@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import com.montajpro.core.tactics.AutoPlan
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.core.tracking.TrackEnd
 import com.montajpro.ui.MpColors
@@ -40,9 +41,23 @@ internal fun FollowPanel(viewModel: TacticStudioViewModel, following: Following,
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MpDimens.SpaceM).testTag("tactics-follow"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
     ) {
-        Text(stringResource(R.string.tactics_follow_title), style = MaterialTheme.typography.titleSmall)
+        val auto = (following as? Following.Picking)?.auto
+        Text(
+            stringResource(if (auto != null) R.string.tactics_auto_title else R.string.tactics_follow_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
         when (following) {
             is Following.Picking -> {
+                if (auto != null) {
+                    Text(stringResource(R.string.tactics_auto_choose), style = MaterialTheme.typography.labelMedium)
+                    MpChoiceRow(
+                        options = AutoPlan.entries,
+                        selected = auto,
+                        label = { stringResource(it.labelRes) },
+                        onSelect = viewModel::setAutoPlan,
+                        tag = { "tactics-auto-$it" },
+                    )
+                }
                 val players = following.spotted.count { !it.ball }
                 Text(
                     when {
@@ -56,7 +71,7 @@ internal fun FollowPanel(viewModel: TacticStudioViewModel, following: Following,
                     modifier = Modifier.testTag("tactics-follow-hint"),
                 )
                 Text(
-                    stringResource(R.string.tactics_follow_pick),
+                    stringResource(if (auto != null) R.string.tactics_auto_pick else R.string.tactics_follow_pick),
                     style = MaterialTheme.typography.bodySmall,
                     color = MpColors.Muted,
                 )
@@ -71,7 +86,7 @@ internal fun FollowPanel(viewModel: TacticStudioViewModel, following: Following,
                     onSelect = viewModel::setFollowDirection,
                     tag = { "tactics-follow-way-$it" },
                 )
-                if (following.elementId == null) {
+                if (following.elementId == null && auto == null) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             stringResource(R.string.tactics_follow_team),
@@ -149,6 +164,13 @@ internal fun followNoteText(note: FollowNote): String = when (note) {
         val from = ltr(TimeFormat.precise(note.fromUs))
         val until = ltr(TimeFormat.precise(note.untilUs))
         val lines = mutableListOf<String>()
+        note.drawn?.let { drawn ->
+            lines += if (drawn > 0) {
+                stringResource(R.string.tactics_auto_drawn, drawn)
+            } else {
+                stringResource(R.string.tactics_auto_none)
+            }
+        }
         when {
             note.players > 1 -> lines += stringResource(R.string.tactics_follow_team_done, note.players, from, until)
             note.ball -> lines += stringResource(R.string.tactics_follow_ball_done, from, until)
@@ -189,6 +211,16 @@ internal fun followNoteText(note: FollowNote): String = when (note) {
 }
 
 private fun oneDecimal(value: Float): String = String.format(Locale.ROOT, "%.1f", value)
+
+private val AutoPlan.labelRes: Int
+    get() = when (this) {
+        AutoPlan.FULL -> R.string.tactics_auto_full
+        AutoPlan.BACK_LINE -> R.string.tactics_auto_back_line
+        AutoPlan.SHAPE -> R.string.tactics_auto_shape
+        AutoPlan.UNITS -> R.string.tactics_auto_units
+        AutoPlan.PRESS -> R.string.tactics_auto_press
+        AutoPlan.BALL_OPTIONS -> R.string.tactics_auto_ball
+    }
 
 private val FollowDirection.labelRes: Int
     get() = when (this) {

@@ -80,6 +80,7 @@ class PlayerTrackingTest {
     @Test
     fun playerTracking() {
         step("80-open") { open() }
+        step("80b-auto") { autoPanel() }
         step("81-nobody") { nobody() }
         step("82-follow") { follow() }
         step("83-undo") { undoAndRedo() }
@@ -139,6 +140,19 @@ class PlayerTrackingTest {
         app.awaitTag("tactics-tools")
         projectId = (app.projectIds() - before).single()
         app.await("the video in the studio", 60_000) { stageCount(Part(0.1f, 0.6f, 0.4f, 0.9f)) { it.isGrass() } > 500 }
+    }
+
+    /** The ready-made analysis offers its plays and waits for a touch on the side to analyse. */
+    private fun autoPanel() {
+        compose.onNodeWithTag("tactics-auto-card").performScrollTo().performClick()
+        app.awaitTag("tactics-follow")
+        app.awaitTag("tactics-auto-FULL")
+        compose.onNodeWithTag("tactics-auto-PRESS").performScrollTo().performClick()
+        compose.waitForIdle()
+        app.screenshot("auto-pick")
+        compose.onNodeWithTag("tactics-follow-cancel").performScrollTo().performClick()
+        app.awaitTag("tactics-tools")
+        assertEquals("Something was added before a touch", 0, elements().size)
     }
 
     private fun nobody() {

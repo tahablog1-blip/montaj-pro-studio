@@ -196,6 +196,7 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
                 onTool = viewModel::arm,
                 onFollow = { viewModel.startFollowing(null) },
                 onFollowTeam = { viewModel.startFollowing(null, wholeTeam = true) },
+                onAuto = { viewModel.startAuto() },
                 onTemplate = viewModel::addTemplate,
                 onList = { viewModel.openList(true) },
             )

@@ -86,6 +86,7 @@ internal fun ToolPanel(
     onTool: (TacticTool, String) -> Unit,
     onFollow: () -> Unit,
     onFollowTeam: () -> Unit,
+    onAuto: () -> Unit,
     onTemplate: (TacticTemplate, String) -> Unit,
     onList: () -> Unit,
 ) {
@@ -119,6 +120,9 @@ internal fun ToolPanel(
                 if (group == TacticGroup.PLAYERS) {
                     FollowCard(R.string.tactics_follow_new, MpIcons.Tactics, "tactics-follow-new", onFollow)
                     FollowCard(R.string.tactics_follow_team_card, MpIcons.Team, "tactics-follow-team-card", onFollowTeam)
+                }
+                if (group == TacticGroup.PLAYERS || group == null) {
+                    FollowCard(R.string.tactics_auto_card, MpIcons.Templates, "tactics-auto-card", onAuto)
                 }
                 if (group == null) {
                     // The plays that move come first.

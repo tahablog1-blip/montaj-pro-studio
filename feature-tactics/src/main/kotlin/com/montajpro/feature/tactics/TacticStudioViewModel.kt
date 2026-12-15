@@ -39,6 +39,8 @@ import com.montajpro.core.tactics.through
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.core.graphics.Colors
 import com.montajpro.core.tactics.TacticKind
+import com.montajpro.core.tactics.AutoPlan
+import com.montajpro.core.tactics.AutoTactics
 import com.montajpro.core.tactics.LinkMember
 import com.montajpro.core.tactics.LinkShape
 import com.montajpro.core.tactics.RunMark
@@ -124,6 +126,8 @@ sealed interface Following {
         val spotted: List<Spotted> = emptyList(),
         val spotting: Boolean = false,
         val wholeTeam: Boolean = false,
+        /** A ready-made analysis to draw by itself on the side touched, instead of only rings. */
+        val auto: AutoPlan? = null,
     ) : Following
 
     /** [live] is where each followed one is on the film at the moment reached so far, shown as it goes. */
@@ -149,6 +153,8 @@ sealed interface FollowNote {
         /** How many were followed at once. */
         val players: Int = 1,
         val ball: Boolean = false,
+        /** How many moving shapes a ready-made analysis drew, or null when none was asked for. */
+        val drawn: Int? = null,
     ) : FollowNote
 }
 
@@ -675,7 +681,7 @@ class TacticStudioViewModel @Inject constructor(
      * Asks for a touch on a player: the element [elementId] goes with him, or else a new ring.
      * Meanwhile everyone on the frame is looked for, so that a touch lands on a real player.
      */
-    fun startFollowing(elementId: String?, wholeTeam: Boolean = false) {
+    fun startFollowing(elementId: String?, wholeTeam: Boolean = false, auto: AutoPlan? = null) {
         if (working) return
         preview.pause()
         val current = project ?: return
@@ -691,8 +697,8 @@ class TacticStudioViewModel @Inject constructor(
         }
         mutableState.update {
             it.copy(
-                following = Following.Picking(element?.clip?.id?.takeUnless { wholeTeam }, spotting = true,
-                    wholeTeam = wholeTeam),
+                following = Following.Picking(element?.clip?.id?.takeUnless { wholeTeam || auto != null }, spotting = true,
+                    wholeTeam = wholeTeam || auto != null, auto = auto),
                 followNote = null, armed = null, points = emptyList(), stroke = null, listOpen = false,
             )
         }
@@ -720,6 +726,15 @@ class TacticStudioViewModel @Inject constructor(
     fun setWholeTeam(on: Boolean) = mutableState.update { state ->
         val picking = state.following as? Following.Picking ?: return@update state
         state.copy(following = picking.copy(wholeTeam = on, elementId = picking.elementId.takeUnless { on }))
+    }
+
+    /** Starts a ready-made analysis: one touch on any player of the side to analyse does the rest. */
+    fun startAuto(plan: AutoPlan = AutoPlan.FULL) = startFollowing(null, auto = plan)
+
+    fun setAutoPlan(plan: AutoPlan) = mutableState.update { state ->
+        val picking = state.following as? Following.Picking ?: return@update state
+        if (picking.auto == null) return@update state
+        state.copy(following = picking.copy(auto = plan))
     }
 
     fun setFollowDirection(direction: FollowDirection) = mutableState.update { it.copy(followDirection = direction) }
@@ -792,6 +807,49 @@ class TacticStudioViewModel @Inject constructor(
         }
     }
 
+    /** Who is asked to be followed for a ready-made analysis, and where each one is in the list. */
+    private data class AutoAsk(
+        val requests: List<FollowRequest>,
+        val team: Int,
+        val ball: Int?,
+        val rival: Int?,
+        val ownGoalRight: Boolean,
+    )
+
+    /**
+     * The side of the player touched, the ball when it was spotted and, for a press, the opponent
+     * nearest it. Which goal the side defends is guessed from where the two sides stand: the
+     * defending side is nearer its own goal.
+     */
+    private fun autoAsk(picking: Following.Picking, plan: AutoPlan, x: Float, y: Float): AutoAsk? {
+        val players = picking.spotted.filter { !it.ball }
+        val touched = players.minByOrNull { distance(it, x, y) }?.takeIf { distance(it, x, y) <= SPOT_REACH } ?: return null
+        val team = touched.team.takeIf { it >= 0 } ?: return null
+        val mine = players.filter { it.team == team }.sortedByDescending { it.score }.take(MOST_FOLLOWED)
+        val others = players.filter { it.team >= 0 && it.team != team }
+        val ball = picking.spotted.filter { it.ball }.maxByOrNull { it.score }
+        val mineX = mine.map { it.feet.x }.average().toFloat()
+        val ownGoalRight = when {
+            others.isNotEmpty() -> mineX > others.map { it.feet.x }.average().toFloat()
+            ball != null -> mineX > ball.feet.x
+            else -> mineX > 0.5f
+        }
+        val requests = mine.map { FollowRequest(it.middle()) }.toMutableList()
+        var ballAt: Int? = null
+        if (ball != null && AutoTactics.wantsBall(plan)) {
+            ballAt = requests.size
+            requests += FollowRequest(ball.middle(), FollowKind.BALL)
+        }
+        var rivalAt: Int? = null
+        if (AutoTactics.needsRival(plan) && others.isNotEmpty()) {
+            val near = ball?.middle() ?: Place(mineX, mine.map { it.feet.y }.average().toFloat())
+            val rival = others.minBy { hypot(it.feet.x - near.x, it.feet.y - near.y) }
+            rivalAt = requests.size
+            requests += FollowRequest(rival.middle())
+        }
+        return AutoAsk(requests, team, ballAt, rivalAt, ownGoalRight)
+    }
+
     private fun follow(x: Float, y: Float) {
         val picking = state.value.following as? Following.Picking ?: return
         val current = project ?: return
@@ -800,7 +858,9 @@ class TacticStudioViewModel @Inject constructor(
             mutableState.update { it.copy(following = null, followNote = FollowNote.Problem(FollowProblem.NO_VIDEO)) }
             return
         }
-        val requests = requestsFor(picking, x, y)
+        val plan = picking.auto
+        val autoAsk = plan?.let { autoAsk(picking, it, x, y) ?: return notFollowed(FollowProblem.NOBODY, picking) }
+        val requests = autoAsk?.requests ?: requestsFor(picking, x, y)
         if (requests.isNullOrEmpty()) return notFollowed(FollowProblem.NOBODY, picking)
         spotJob?.cancel()
         preview.pause()
@@ -832,6 +892,7 @@ class TacticStudioViewModel @Inject constructor(
                 null
             }
             if (outcomes == null) return@launch notFollowed(FollowProblem.FAILED, null)
+            if (plan != null && autoAsk != null) return@launch hangAuto(plan, autoAsk, outcomes, picking)
             if (requests.size > 1) return@launch hangTeam(requests, outcomes, picking)
             when (val outcome = outcomes.first()) {
                 FollowOutcome.Unreadable -> notFollowed(FollowProblem.UNREADABLE, null)
@@ -990,6 +1051,85 @@ class TacticStudioViewModel @Inject constructor(
                 following = null,
                 followNote = FollowNote.Done(end ?: TrackEnd.REACHED, from, until, doubts, null, refound, count),
                 selectedId = last,
+                tab = StudioTab.SHAPE,
+            )
+        }
+        playFrom(from)
+    }
+
+    /**
+     * Puts a ring on everyone followed for a ready-made analysis, then draws the analysis on them,
+     * all as one step that one undo takes back.
+     */
+    private fun hangAuto(plan: AutoPlan, ask: AutoAsk, outcomes: List<FollowOutcome>, picking: Following.Picking) {
+        val current = project ?: return
+        val frame = state.value.frame
+        val side = ask.team.coerceIn(0, 1)
+        var base = current
+        var last: String? = null
+        val team = ArrayList<LinkMember>()
+        var ball: LinkMember? = null
+        var rival: LinkMember? = null
+        var from = Long.MAX_VALUE
+        var until = 0L
+        val doubts = ArrayList<LongRange>()
+        var end: TrackEnd? = null
+        var refound = 0
+        outcomes.forEachIndexed { i, outcome ->
+            if (outcome !is FollowOutcome.Followed || outcome.points.size < FEWEST_POINTS) return@forEachIndexed
+            val isBall = i == ask.ball
+            val isRival = i == ask.rival
+            val start = outcome.points.first()
+            val colour = when {
+                isBall -> Colors.WHITE
+                isRival -> TEAM_COLOURS[1 - side]
+                else -> TEAM_COLOURS[side]
+            }
+            val ring = TacticTool.PLAYER_RING.create(start.feet.x, start.feet.y, frame.width, frame.height)
+                .let { it.copy(style = it.style.copy(color = colour)) }
+            val added = editor.addTactic(base, ring, start.filmUs, NEW_ELEMENT_US) as? EditResult.Success
+                ?: return@forEachIndexed
+            val id = added.selectedClipId ?: return@forEachIndexed
+            val size = if (isBall) BALL_RING else TrackBinding.ringSize(outcome.points, frame.width, frame.height)
+            val bound = editor.followPlayer(added.project, id, outcome.points, outcome.stepUs, size)
+                as? EditResult.Success ?: return@forEachIndexed
+            base = bound.project
+            last = bound.selectedClipId
+            val clip = bound.selectedClipId?.let { base.findClip(it)?.second }
+            val member = clip?.let { c -> c.tactic?.let { LinkMember(c.startUs, c.endUs, it) } }
+            if (member != null) {
+                when {
+                    isBall -> ball = member
+                    isRival -> rival = member
+                    else -> team += member
+                }
+            }
+            if (!isBall && !isRival) {
+                from = minOf(from, start.filmUs)
+                until = maxOf(until, outcome.points.last().filmUs)
+                doubts += outcome.doubts
+                refound += outcome.refound
+                end = end ?: outcome.end
+            }
+        }
+        if (team.isEmpty()) return notFollowed(FollowProblem.LOST_AT_ONCE, picking)
+        val made = AutoTactics.plan(plan, team, ball, rival, ask.ownGoalRight, frame.width, frame.height)
+        var drawn = 0
+        for (element in made) {
+            val length = (element.endUs - element.startUs).coerceAtLeast(MIN_CLIP_US)
+            val added = editor.addTactic(base, element.spec.worded(), element.startUs, length) as? EditResult.Success
+                ?: continue
+            base = added.project
+            last = added.selectedClipId ?: last
+            drawn++
+        }
+        if (!commit(EditResult.Success(base, last))) return notFollowed(FollowProblem.FAILED, picking)
+        mutableState.update {
+            it.copy(
+                following = null,
+                followNote = FollowNote.Done(end ?: TrackEnd.REACHED, from, until, doubts, null, refound, team.size,
+                    drawn = drawn),
+                selectedId = null,
                 tab = StudioTab.SHAPE,
             )
         }

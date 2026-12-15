@@ -1448,4 +1448,16 @@
     <string name="tactics_follow_ball_done">تم تتبع الكرة من %1$s إلى %2$s. قد تضيع الكرة إذا ارتفعت أو اختفت أكثر من ثانية.</string>
     <string name="tactics_follow_stats">تقدير: %1$s م في %2$s ث، أعلى سرعة %3$s كم/س، متوسط %4$s كم/س، انطلاقات سريعة: %5$d</string>
     <string name="tactics_follow_refound">ضاع ثم عُثر عليه %1$d مرة.</string>
+    <string name="tactics_auto_card">تحليل تلقائي</string>
+    <string name="tactics_auto_title">تحليل تكتيكي تلقائي</string>
+    <string name="tactics_auto_choose">اختر التحليل</string>
+    <string name="tactics_auto_pick">المس أي لاعب من الفريق الذي تريد تحليله، وسيتتبع التطبيق الفريق والكرة ويرسم التحليل متحركاً معهم.</string>
+    <string name="tactics_auto_full">تحليل كامل</string>
+    <string name="tactics_auto_back_line">خط الدفاع</string>
+    <string name="tactics_auto_shape">شكل الفريق</string>
+    <string name="tactics_auto_units">خطوط الفريق</string>
+    <string name="tactics_auto_press">الضغط</string>
+    <string name="tactics_auto_ball">حامل الكرة والتمرير</string>
+    <string name="tactics_auto_drawn">رُسم التحليل: %1$d عناصر تتحرك مع اللاعبين. كل عنصر قابل للتعديل أو الحذف.</string>
+    <string name="tactics_auto_none">تتبعت اللاعبين، لكنهم لم يبقوا في الصورة معاً وقتاً كافياً لرسم التحليل. جرّب لقطة أوسع أو أطول.</string>
 </resources>

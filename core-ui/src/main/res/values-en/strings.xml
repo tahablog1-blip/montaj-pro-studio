@@ -1448,4 +1448,16 @@
     <string name="tactics_follow_ball_done">Followed the ball from %1$s to %2$s. It can be lost in the air or when hidden for over a second.</string>
     <string name="tactics_follow_stats">Estimate: %1$s m in %2$s s, top speed %3$s km/h, average %4$s km/h, sprints: %5$d</string>
     <string name="tactics_follow_refound">Lost and found again %1$d times.</string>
+    <string name="tactics_auto_card">Auto analysis</string>
+    <string name="tactics_auto_title">Automatic tactical analysis</string>
+    <string name="tactics_auto_choose">Choose the analysis</string>
+    <string name="tactics_auto_pick">Touch any player of the team to analyse. The app follows the team and the ball and draws the analysis moving with them.</string>
+    <string name="tactics_auto_full">Full analysis</string>
+    <string name="tactics_auto_back_line">Back line</string>
+    <string name="tactics_auto_shape">Team shape</string>
+    <string name="tactics_auto_units">Team units</string>
+    <string name="tactics_auto_press">Pressing</string>
+    <string name="tactics_auto_ball">Ball and passes</string>
+    <string name="tactics_auto_drawn">Analysis drawn: %1$d elements moving with the players. Each one can be changed or removed.</string>
+    <string name="tactics_auto_none">The players were followed but not on screen together long enough to draw the analysis. Try a wider or longer shot.</string>
 </resources>

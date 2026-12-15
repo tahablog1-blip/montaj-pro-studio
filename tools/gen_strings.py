@@ -1534,6 +1534,18 @@ STRINGS = {
     "tactics_follow_ball_done": ("تم تتبع الكرة من %1$s إلى %2$s. قد تضيع الكرة إذا ارتفعت أو اختفت أكثر من ثانية.", "Followed the ball from %1$s to %2$s. It can be lost in the air or when hidden for over a second."),
     "tactics_follow_stats": ("تقدير: %1$s م في %2$s ث، أعلى سرعة %3$s كم/س، متوسط %4$s كم/س، انطلاقات سريعة: %5$d", "Estimate: %1$s m in %2$s s, top speed %3$s km/h, average %4$s km/h, sprints: %5$d"),
     "tactics_follow_refound": ("ضاع ثم عُثر عليه %1$d مرة.", "Lost and found again %1$d times."),
+    "tactics_auto_card": ("تحليل تلقائي", "Auto analysis"),
+    "tactics_auto_title": ("تحليل تكتيكي تلقائي", "Automatic tactical analysis"),
+    "tactics_auto_choose": ("اختر التحليل", "Choose the analysis"),
+    "tactics_auto_pick": ("المس أي لاعب من الفريق الذي تريد تحليله، وسيتتبع التطبيق الفريق والكرة ويرسم التحليل متحركاً معهم.", "Touch any player of the team to analyse. The app follows the team and the ball and draws the analysis moving with them."),
+    "tactics_auto_full": ("تحليل كامل", "Full analysis"),
+    "tactics_auto_back_line": ("خط الدفاع", "Back line"),
+    "tactics_auto_shape": ("شكل الفريق", "Team shape"),
+    "tactics_auto_units": ("خطوط الفريق", "Team units"),
+    "tactics_auto_press": ("الضغط", "Pressing"),
+    "tactics_auto_ball": ("حامل الكرة والتمرير", "Ball and passes"),
+    "tactics_auto_drawn": ("رُسم التحليل: %1$d عناصر تتحرك مع اللاعبين. كل عنصر قابل للتعديل أو الحذف.", "Analysis drawn: %1$d elements moving with the players. Each one can be changed or removed."),
+    "tactics_auto_none": ("تتبعت اللاعبين، لكنهم لم يبقوا في الصورة معاً وقتاً كافياً لرسم التحليل. جرّب لقطة أوسع أو أطول.", "The players were followed but not on screen together long enough to draw the analysis. Try a wider or longer shot."),
 }
 
 
