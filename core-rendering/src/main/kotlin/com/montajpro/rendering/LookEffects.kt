@@ -42,6 +42,14 @@ internal fun lookEffects(video: List<VideoSegment>): List<Effect> {
             uniforms(timeUs, width, height)?.let { FrameDraw(fragment, it) }
         }
     return buildList {
+        // First, so the key reads the clip's own colours.
+        if (stage.hasMatte) {
+            add(
+                single(Shaders.matte) { timeUs, width, height ->
+                    stage.matte(timeUs)?.let { ShaderUniforms.matte(it, width, height) }
+                },
+            )
+        }
         if (stage.hasColor) {
             add(
                 single(Shaders.color) { timeUs, width, height ->

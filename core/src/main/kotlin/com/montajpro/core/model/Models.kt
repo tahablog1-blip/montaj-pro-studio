@@ -129,6 +129,8 @@ data class Clip(
     val speedPercent: Int = 100,
     /** Whether the voice keeps its pitch when the speed changes. */
     val keepPitch: Boolean = true,
+    /** A colour key, a cut-out person or a shape mask on a main-track clip. */
+    val matte: Matte = Matte(),
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 

@@ -6,6 +6,7 @@ import com.montajpro.core.grade.CurvePoint
 import com.montajpro.core.grade.LutRef
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
+import com.montajpro.core.model.Matte
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ClipSpeed
 import com.montajpro.core.model.ColorAdjustment
@@ -158,6 +159,7 @@ object ProjectCodec {
         if (clip.fillFrame) put("fill", true)
         if (clip.speedPercent != ClipSpeed.NORMAL) put("speed", clip.speedPercent)
         if (!clip.keepPitch) put("keepPitch", false)
+        if (clip.matte != Matte()) put("matte", matte(clip.matte))
         clip.media?.let {
             put(
                 "media",
@@ -253,6 +255,7 @@ object ProjectCodec {
         fillFrame = map["fill"] == true,
         speedPercent = ClipSpeed.clamp(map.int("speed", ClipSpeed.NORMAL)),
         keepPitch = map["keepPitch"] != false,
+        matte = map["matte"]?.asMap()?.let(::readMatte) ?: Matte(),
         media = map["media"]?.asMap()?.let {
             MediaRef(
                 uri = it.string("uri"),
@@ -425,6 +428,34 @@ object ProjectCodec {
 
     private fun Map<String, Any?>.long(key: String, fallback: Long? = null): Long =
         this[key] as? Long ?: fallback ?: throw ProjectFormatException("Missing number field '$key'")
+
+    private fun matte(m: Matte) = mapOf(
+        "key" to m.key.name, "keyColor" to m.keyColorArgb, "tolerance" to m.tolerance, "softness" to m.softness,
+        "spill" to m.spill, "mask" to m.mask.name, "x" to m.maskX, "y" to m.maskY, "w" to m.maskWidth,
+        "h" to m.maskHeight, "angle" to m.maskAngle, "feather" to m.feather, "invert" to m.invert,
+        "fill" to m.fill.name, "fillColor" to m.fillColorArgb,
+    )
+
+    private fun readMatte(map: Map<String, Any?>): Matte {
+        val d = Matte()
+        return Matte(
+            key = enumOr(map["key"], d.key),
+            keyColorArgb = map.long("keyColor", d.keyColorArgb),
+            tolerance = map.int("tolerance", d.tolerance),
+            softness = map.int("softness", d.softness),
+            spill = map.int("spill", d.spill),
+            mask = enumOr(map["mask"], d.mask),
+            maskX = map.int("x", d.maskX),
+            maskY = map.int("y", d.maskY),
+            maskWidth = map.int("w", d.maskWidth),
+            maskHeight = map.int("h", d.maskHeight),
+            maskAngle = map.int("angle", d.maskAngle),
+            feather = map.int("feather", d.feather),
+            invert = map["invert"] == true,
+            fill = enumOr(map["fill"], d.fill),
+            fillColorArgb = map.long("fillColor", d.fillColorArgb),
+        ).clamped()
+    }
 
     private fun Map<String, Any?>.int(key: String, fallback: Int): Int = (this[key] as? Long)?.toInt() ?: fallback
 

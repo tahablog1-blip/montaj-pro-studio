@@ -20,6 +20,7 @@ import com.montajpro.core.model.MAX_VOLUME_PERCENT
 import com.montajpro.core.model.MIN_CLIP_US
 import com.montajpro.core.model.MIN_MOTION_US
 import com.montajpro.core.model.MIN_TRANSITION_US
+import com.montajpro.core.model.Matte
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
 import com.montajpro.core.model.MotionSpec
@@ -589,6 +590,10 @@ class TimelineEditor(private val newId: () -> String) {
 
     fun setColor(project: Project, clipId: String, color: ColorSpec): EditResult =
         editPicture(project, clipId) { it.copy(color = color) }
+
+    /** Green screen, background removal and a shape mask on a clip of the video track. */
+    fun setMatte(project: Project, clipId: String, matte: Matte): EditResult =
+        editPicture(project, clipId) { it.copy(matte = matte.clamped()) }
 
     /** Movement of a clip on the video track or of a caption. */
     fun setMotion(project: Project, clipId: String, motion: MotionSpec): EditResult {

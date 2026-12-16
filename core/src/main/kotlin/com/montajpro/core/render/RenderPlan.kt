@@ -8,6 +8,7 @@ import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ClipSpeed
 import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.Keyframe
+import com.montajpro.core.model.Matte
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
 import com.montajpro.core.model.MotionSpec
@@ -58,6 +59,7 @@ data class VideoSegment(
     val fillFrame: Boolean = false,
     val speedPercent: Int = ClipSpeed.NORMAL,
     val keepPitch: Boolean = true,
+    val matte: Matte = Matte(),
 ) {
     /** The length the segment takes in the film, after its speed. */
     val durationUs: Long get() = ClipSpeed.onTimeline(outUs - inUs, speedPercent)
@@ -137,6 +139,7 @@ object RenderPlanner {
                 fillFrame = clip.fillFrame,
                 speedPercent = if (media.kind == MediaKind.IMAGE) ClipSpeed.NORMAL else clip.speedPercent,
                 keepPitch = clip.keepPitch,
+                matte = clip.matte,
             )
         }
 

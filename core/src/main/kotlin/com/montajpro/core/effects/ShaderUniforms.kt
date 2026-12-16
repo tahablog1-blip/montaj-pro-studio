@@ -1,6 +1,10 @@
 package com.montajpro.core.effects
 
 import com.montajpro.core.model.ClipEffect
+import com.montajpro.core.model.KeyMode
+import com.montajpro.core.model.MaskShape
+import com.montajpro.core.model.Matte
+import com.montajpro.core.model.MatteFill
 import com.montajpro.core.motion.Pose
 import com.montajpro.core.render.EffectState
 import com.montajpro.core.render.TransitionMoment
@@ -66,6 +70,36 @@ object ShaderUniforms {
         "uShadowTint" to three(colors.shadowTint),
         "uHighlightTint" to three(colors.highlightTint),
     )
+
+    /** Percent values become the fractions the matte shader works in; screen y grows downwards. */
+    fun matte(m: Matte, width: Int, height: Int): Map<String, FloatArray> {
+        val short = minOf(width, height).toFloat().coerceAtLeast(1f)
+        val key = m.keyColorArgb
+        val fill = m.fillColorArgb
+        val kind = when (m.mask) {
+            MaskShape.NONE -> 0f
+            MaskShape.RECTANGLE -> 1f
+            MaskShape.ELLIPSE -> 2f
+            MaskShape.LINE -> 3f
+        }
+        return mapOf(
+            "uResolution" to size(width, height),
+            "uKeyOn" to one(if (m.key == KeyMode.COLOR) 1f else 0f),
+            "uKey" to floatArrayOf(channel(key, 16), channel(key, 8), channel(key, 0)),
+            "uTolerance" to one(0.02f + m.tolerance / 100f * 0.3f),
+            "uSoftness" to one(m.softness / 100f * 0.2f),
+            "uSpill" to one(m.spill / 100f),
+            "uMaskKind" to one(kind),
+            "uCenter" to floatArrayOf(m.maskX / 100f, 1f - m.maskY / 100f),
+            // Half the size, in short sides of the frame.
+            "uHalf" to floatArrayOf(m.maskWidth / 200f * width / short, m.maskHeight / 200f * height / short),
+            "uAngle" to one(Math.toRadians(m.maskAngle.toDouble()).toFloat()),
+            "uFeather" to one(m.feather / 100f * 0.5f),
+            "uInvert" to one(if (m.invert) 1f else 0f),
+            "uFillBlur" to one(if (m.fill == MatteFill.BLUR) 1f else 0f),
+            "uFill" to floatArrayOf(channel(fill, 16), channel(fill, 8), channel(fill, 0)),
+        )
+    }
 
     /** [Pose] counts downwards and in degrees; textures count upwards and the shader in radians. */
     fun motion(pose: Pose, width: Int, height: Int): Map<String, FloatArray> = mapOf(

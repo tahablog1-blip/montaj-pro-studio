@@ -3,6 +3,7 @@ package com.montajpro.core.render
 import com.montajpro.core.effects.ColorGrade
 import com.montajpro.core.effects.ColorUniforms
 import com.montajpro.core.model.EffectValue
+import com.montajpro.core.model.Matte
 import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.US_PER_SECOND
@@ -53,6 +54,11 @@ class StageTimeline(private val segments: List<VideoSegment>) {
     /** The effects that will ever be drawn in this place of a stack. */
     fun effectsInSlot(slot: Int): Set<VisualEffect> =
         segments.mapNotNullTo(LinkedHashSet()) { it.effects.getOrNull(slot)?.type }
+
+    val hasMatte: Boolean = segments.any { it.matte.usesShader }
+
+    /** The matte of the clip on screen, or null when it removes nothing with the shader. */
+    fun matte(timeUs: Long): Matte? = segments.getOrNull(indexAt(timeUs))?.matte?.takeIf { it.usesShader }
 
     val hasColor: Boolean = segments.any { !it.color.isNeutral }
     val hasMotion: Boolean = segments.any {

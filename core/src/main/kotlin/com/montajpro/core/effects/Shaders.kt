@@ -418,6 +418,64 @@ void effectMain() {
     }
 
     /** Colour grading; its uniforms are the fields of [ColorUniforms]. */
+    /**
+     * Removes part of a clip: a colour key with spill taken out, then a shape mask. What is removed
+     * shows [uFill], or the clip itself blurred when uFillBlur is 1.
+     */
+    val matte: String = HEADER + DISK_BLUR + """
+uniform float uKeyOn;
+uniform vec3 uKey;
+uniform float uTolerance;
+uniform float uSoftness;
+uniform float uSpill;
+uniform float uMaskKind;
+uniform vec2 uCenter;
+uniform vec2 uHalf;
+uniform float uAngle;
+uniform float uFeather;
+uniform float uInvert;
+uniform float uFillBlur;
+uniform vec3 uFill;
+
+vec2 chroma(vec3 c) {
+  return vec2(-0.1687 * c.r - 0.3313 * c.g + 0.5 * c.b, 0.5 * c.r - 0.4187 * c.g - 0.0813 * c.b);
+}
+
+void main() {
+  vec2 uv = vTexSamplingCoord;
+  vec3 c = texture2D(uTexSampler, uv).rgb;
+  float keep = 1.0;
+  if (uKeyOn > 0.5) {
+    float d = distance(chroma(c), chroma(uKey));
+    keep = smoothstep(uTolerance, uTolerance + uSoftness + 0.001, d);
+    // Near the key colour the edges keep a tint of it; grey them towards their own brightness.
+    float near = 1.0 - smoothstep(uTolerance, uTolerance + uSoftness + 0.2, d);
+    c = mix(c, vec3(luma(c)), uSpill * near);
+  }
+  if (uMaskKind > 0.5) {
+    vec2 p = (uv - uCenter) * uResolution / min(uResolution.x, uResolution.y);
+    float s = sin(uAngle);
+    float k = cos(uAngle);
+    p = vec2(k * p.x - s * p.y, s * p.x + k * p.y);
+    float inside;
+    if (uMaskKind < 1.5) {
+      vec2 q = abs(p) / max(uHalf, vec2(0.001));
+      float edge = max(q.x, q.y);
+      inside = 1.0 - smoothstep(1.0 - uFeather, 1.0 + uFeather + 0.001, edge);
+    } else if (uMaskKind < 2.5) {
+      float edge = length(p / max(uHalf, vec2(0.001)));
+      inside = 1.0 - smoothstep(1.0 - uFeather, 1.0 + uFeather + 0.001, edge);
+    } else {
+      inside = 1.0 - smoothstep(-uFeather * 0.5, uFeather * 0.5 + 0.001, p.y);
+    }
+    if (uInvert > 0.5) inside = 1.0 - inside;
+    keep *= inside;
+  }
+  vec3 fill = uFillBlur > 0.5 ? disk(uv, 0.08) : uFill;
+  gl_FragColor = vec4(mix(fill, c, keep), 1.0);
+}
+"""
+
     val color: String = HEADER + """
 uniform float uExposure;
 uniform float uBrightness;
