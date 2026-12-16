@@ -1,5 +1,9 @@
 package com.montajpro.core.codec
 
+import com.montajpro.core.grade.ColorCurves
+import com.montajpro.core.grade.CurveChannel
+import com.montajpro.core.grade.CurvePoint
+import com.montajpro.core.grade.LutRef
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
@@ -178,7 +182,7 @@ object ProjectCodec {
                     "filter" to clip.color.filter.name,
                     "filterPercent" to clip.color.filterPercent,
                     "adjust" to clip.color.adjustments.mapKeys { it.key.name },
-                ),
+                ) + colorGrade(clip.color),
             )
         }
         if (clip.motion != MotionSpec()) {
@@ -320,9 +324,36 @@ object ProjectCodec {
         return read.copy(keys = keys.filterKeys(read::has))
     }
 
+    private fun colorGrade(color: ColorSpec): Map<String, Any?> = buildMap {
+        if (!color.curves.isNeutral) {
+            put(
+                "curves",
+                color.curves.points.mapKeys { it.key.name }.mapValues { (_, pts) -> pts.flatMap { listOf(it.x, it.y) } },
+            )
+        }
+        color.lut?.let { put("lut", mapOf("path" to it.path, "name" to it.name, "strength" to it.strengthPercent)) }
+    }
+
+    private fun readCurves(map: Map<String, Any?>): ColorCurves {
+        var curves = ColorCurves()
+        for (channel in CurveChannel.entries) {
+            val raw = (map[channel.name] as? List<*>)?.mapNotNull { (it as? Number)?.toInt()?.coerceIn(0, 255) } ?: continue
+            curves = curves.with(channel, raw.chunked(2).filter { it.size == 2 }.map { CurvePoint(it[0], it[1]) })
+        }
+        return curves
+    }
+
+    private fun readLut(map: Map<String, Any?>?): LutRef? {
+        map ?: return null
+        val path = map["path"] as? String ?: return null
+        return LutRef(path, map["name"] as? String ?: "", map.int("strength", 100).coerceIn(0, 100))
+    }
+
     private fun readColor(map: Map<String, Any?>): ColorSpec {
         val adjust = map["adjust"]?.asMap().orEmpty()
         return ColorSpec(
+            curves = (map["curves"] as? Map<*, *>)?.let { readCurves(it.mapKeys { k -> k.key.toString() }) } ?: ColorCurves(),
+            lut = (map["lut"] as? Map<*, *>)?.let { readLut(it.mapKeys { k -> k.key.toString() }) },
             filter = enumOr(map["filter"], ColorFilter.NONE),
             filterPercent = map.int("filterPercent", 100).coerceIn(0, 100),
             adjustments = enumValues<ColorAdjustment>().mapNotNull { key ->

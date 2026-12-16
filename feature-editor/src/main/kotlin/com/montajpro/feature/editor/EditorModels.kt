@@ -43,6 +43,9 @@ sealed interface EditorMessage {
     data class AppliedToAll(val captions: Boolean) : EditorMessage
     data class GraphicsAdded(val count: Int) : EditorMessage
     data object GraphicsNeedVideo : EditorMessage
+
+    /** A plain note given by its string resource, with optional arguments. */
+    data class Note(val res: Int, val args: List<Any> = emptyList()) : EditorMessage
 }
 
 enum class LoadError { NOT_FOUND, CORRUPT }

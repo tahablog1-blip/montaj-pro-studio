@@ -1,5 +1,7 @@
 package com.montajpro.core.model
 
+import com.montajpro.core.grade.ColorCurves
+import com.montajpro.core.grade.LutRef
 import com.montajpro.core.model.EffectOption.ANGLE
 import com.montajpro.core.model.EffectOption.COLOR
 import com.montajpro.core.model.EffectOption.SCALE
@@ -376,6 +378,8 @@ data class ColorSpec(
     val filter: ColorFilter = ColorFilter.NONE,
     val filterPercent: Int = 100,
     val adjustments: Map<ColorAdjustment, Int> = emptyMap(),
+    val curves: ColorCurves = ColorCurves(),
+    val lut: LutRef? = null,
 ) {
     fun value(adjustment: ColorAdjustment): Int = adjustments[adjustment] ?: 0
 
@@ -386,6 +390,10 @@ data class ColorSpec(
 
     val isNeutral: Boolean
         get() = (filter == ColorFilter.NONE || filterPercent == 0) && adjustments.values.all { it == 0 }
+
+    /** True when curves or a LUT change the picture; these render as a colour table. */
+    val hasGrade: Boolean
+        get() = !curves.isNeutral || (lut != null && lut.strengthPercent > 0)
 }
 
 /** How something arrives or leaves. [textOnly] ones need individual words or letters. */

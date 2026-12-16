@@ -116,6 +116,7 @@ interface LookActions {
     fun chooseFilter(filter: ColorFilter)
     fun dragColor(color: ColorSpec)
     fun resetColor()
+    fun importLut(uri: android.net.Uri)
     fun chooseMotion(motion: MotionSpec)
     fun dragMotion(motion: MotionSpec)
     fun chooseTransition(kind: TransitionKind)
@@ -419,6 +420,7 @@ private fun Colors(clip: Clip, actions: LookActions, modifier: Modifier) {
                 modifier = Modifier.testTag("look-reset-colors"),
             ) { Text(stringResource(R.string.look_reset_colors)) }
         }
+        CurvesSection(color, actions)
     }
 }
 

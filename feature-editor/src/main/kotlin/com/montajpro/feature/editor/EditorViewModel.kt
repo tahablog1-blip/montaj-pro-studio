@@ -61,6 +61,7 @@ import com.montajpro.media.ThumbnailLoader
 import com.montajpro.rendering.CompositionFactory
 import com.montajpro.rendering.ShaderThumbnailer
 import com.montajpro.rendering.TextRenderer
+import com.montajpro.ui.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -72,8 +73,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -986,6 +987,17 @@ class EditorViewModel @Inject constructor(
             editor.setColor(project, clip.id, clip.color.copy(adjustments = emptyMap()))
         }
 
+        override fun importLut(uri: Uri) {
+            viewModelScope.launch {
+                val ref = withContext(Dispatchers.IO) { LutImport.copy(context, uri) }
+                if (ref == null) {
+                    note(R.string.lut_bad_file)
+                    return@launch
+                }
+                onLook { project, clip -> editor.setColor(project, clip.id, clip.color.copy(lut = ref)) }
+            }
+        }
+
         override fun chooseMotion(motion: MotionSpec) = onLook { project, clip ->
             editor.setMotion(project, clip.id, motion)
                 .playingIfDone(motionRange(clip.motion, motion, clip))
@@ -1052,6 +1064,10 @@ class EditorViewModel @Inject constructor(
     }
 
     /** A change to the selected clip; a [key] makes a slider movement a single undo step. */
+    private fun note(res: Int, vararg args: Any) {
+        mutableState.update { it.copy(message = EditorMessage.Note(res, args.toList())) }
+    }
+
     private fun onLook(key: String? = null, change: (Project, Clip) -> EditResult) {
         val current = project ?: return
         val clip = state.value.selectedClipId?.let { current.findClip(it)?.second } ?: return

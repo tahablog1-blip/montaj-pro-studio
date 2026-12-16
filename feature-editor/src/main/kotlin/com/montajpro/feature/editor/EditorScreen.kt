@@ -455,6 +455,7 @@ private fun messageText(message: EditorMessage): String = when (message) {
         if (message.count == 1) stringResource(R.string.fb_added) else stringResource(R.string.fb_added_many, message.count)
 
     EditorMessage.GraphicsNeedVideo -> stringResource(R.string.fb_needs_video)
+    is EditorMessage.Note -> stringResource(message.res, *message.args.toTypedArray())
 }
 
 @Composable

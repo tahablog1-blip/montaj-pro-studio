@@ -125,6 +125,7 @@ class CompositionFactory(
         if (segment.fillFrame) {
             videoEffects.add(Presentation.createForAspectRatio(frameShape, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
         }
+        GradeLuts.effectFor(segment.color)?.let(videoEffects::add)
         val audible = keepAudio && !isImage && media.hasAudio
         val audioProcessors: List<AudioProcessor> = if (audible) {
             listOfNotNull(
