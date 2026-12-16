@@ -2,7 +2,7 @@ package com.montajpro.core.graphics
 
 /** Names of these enums are stored in projects: add to them, never rename. */
 
-enum class GraphicCategory { SCORE, EVENT, PLAYER, STATS, LINEUP, TRANSITION, TITLE, CINEMATIC }
+enum class GraphicCategory { SCORE, EVENT, PLAYER, STATS, LINEUP, TRANSITION, TITLE, CINEMATIC, STICKER }
 
 enum class GraphicStyle { BROADCAST, EDITORIAL, CINEMATIC, MINIMAL, NEON, GLASS, SPORTS_3D, DARK, DYNAMIC, ARABIC }
 

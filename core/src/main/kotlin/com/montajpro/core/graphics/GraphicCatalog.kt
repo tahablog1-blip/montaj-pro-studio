@@ -6,7 +6,7 @@ object GraphicCatalog {
     val templates: List<GraphicTemplate> =
         BROADCAST_SCORE_TEMPLATES + SCORE_TEMPLATES + EVENT_TEMPLATES + ARABIC_EVENT + PLAYER_TEMPLATES + MORE_PLAYER_TEMPLATES +
             STATS_TEMPLATES + GLASS_STATS + LINEUP_TEMPLATES + TITLE_TEMPLATES + TRANSITION_TEMPLATES +
-            CINEMATIC_TEMPLATES
+            CINEMATIC_TEMPLATES + STICKER_TEMPLATES
 
     private val byId: Map<String, GraphicTemplate> = templates.associateBy { it.id }
 

@@ -87,6 +87,58 @@ internal fun templateName(id: String): Int = when (id) {
     "cinematic.energy" -> R.string.fb_t_cinematic_energy
     "cinematic.smoke" -> R.string.fb_t_cinematic_smoke
     "cinematic.freeze" -> R.string.fb_t_cinematic_freeze
+    "sticker.arrow_down" -> R.string.fb_st_arrow_down
+    "sticker.arrow_up" -> R.string.fb_st_arrow_up
+    "sticker.arrow_curved" -> R.string.fb_st_arrow_curved
+    "sticker.ring_pulse" -> R.string.fb_st_ring_pulse
+    "sticker.ring_dashed" -> R.string.fb_st_ring_dashed
+    "sticker.focus_frame" -> R.string.fb_st_focus_frame
+    "sticker.target" -> R.string.fb_st_target
+    "sticker.star" -> R.string.fb_st_star
+    "sticker.sparkles" -> R.string.fb_st_sparkles
+    "sticker.fire" -> R.string.fb_st_fire
+    "sticker.heart" -> R.string.fb_st_heart
+    "sticker.hearts_rise" -> R.string.fb_st_hearts_rise
+    "sticker.check" -> R.string.fb_st_check
+    "sticker.cross" -> R.string.fb_st_cross
+    "sticker.warning" -> R.string.fb_st_warning
+    "sticker.question" -> R.string.fb_st_question
+    "sticker.exclaim" -> R.string.fb_st_exclaim
+    "sticker.bubble" -> R.string.fb_st_bubble
+    "sticker.thought" -> R.string.fb_st_thought
+    "sticker.goal_burst" -> R.string.fb_st_goal_burst
+    "sticker.wow_burst" -> R.string.fb_st_wow_burst
+    "sticker.amazing_burst" -> R.string.fb_st_amazing_burst
+    "sticker.save_burst" -> R.string.fb_st_save_burst
+    "sticker.tag_live" -> R.string.fb_st_tag_live
+    "sticker.tag_replay" -> R.string.fb_st_tag_replay
+    "sticker.tag_new" -> R.string.fb_st_tag_new
+    "sticker.tag_skill" -> R.string.fb_st_tag_skill
+    "sticker.ball" -> R.string.fb_st_ball
+    "sticker.yellow_card" -> R.string.fb_st_yellow_card
+    "sticker.red_card" -> R.string.fb_st_red_card
+    "sticker.var" -> R.string.fb_st_var
+    "sticker.offside_flag" -> R.string.fb_st_offside_flag
+    "sticker.whistle" -> R.string.fb_st_whistle
+    "sticker.injury" -> R.string.fb_st_injury
+    "sticker.trophy" -> R.string.fb_st_trophy
+    "sticker.crown" -> R.string.fb_st_crown
+    "sticker.medal" -> R.string.fb_st_medal
+    "sticker.lightning" -> R.string.fb_st_lightning
+    "sticker.laugh" -> R.string.fb_st_laugh
+    "sticker.shock" -> R.string.fb_st_shock
+    "sticker.fire_eyes" -> R.string.fb_st_fire_eyes
+    "sticker.clap" -> R.string.fb_st_clap
+    "sticker.number_100" -> R.string.fb_st_number_100
+    "sticker.speed_lines" -> R.string.fb_st_speed_lines
+    "sticker.confetti" -> R.string.fb_st_confetti
+    "sticker.fireworks" -> R.string.fb_st_fireworks
+    "sticker.pin" -> R.string.fb_st_pin
+    "sticker.stopwatch" -> R.string.fb_st_stopwatch
+    "sticker.music" -> R.string.fb_st_music
+    "sticker.hashtag" -> R.string.fb_st_hashtag
+    "sticker.underline" -> R.string.fb_st_underline
+    "sticker.glow_orb" -> R.string.fb_st_glow_orb
     else -> R.string.fb_design
 }
 
@@ -100,6 +152,7 @@ internal fun categoryName(category: GraphicCategory): Int = when (category) {
     GraphicCategory.TRANSITION -> R.string.fb_cat_transition
     GraphicCategory.TITLE -> R.string.fb_cat_title
     GraphicCategory.CINEMATIC -> R.string.fb_cat_cinematic
+    GraphicCategory.STICKER -> R.string.fb_cat_sticker
 }
 
 @StringRes

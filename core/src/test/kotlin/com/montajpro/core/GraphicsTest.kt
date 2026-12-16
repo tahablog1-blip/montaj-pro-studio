@@ -107,7 +107,8 @@ class GraphicsTest {
                         val label = "${template.id} ${width}x$height $language $fraction"
                         val drawn = scene(spec(template), width, height, fraction, match.copy(language = language))
                         check(drawn.nodes, label)
-                        if (fraction == 0.5f) assertTrue(label, flat(drawn.nodes).size >= 3)
+                        val least = if (template.category == GraphicCategory.STICKER) 1 else 3
+                        if (fraction == 0.5f) assertTrue(label, flat(drawn.nodes).size >= least)
                     }
                 }
             }

@@ -616,6 +616,7 @@ private fun graphicKind(spec: GraphicSpec): Int = when (GraphicCatalog.byId(spec
     GraphicCategory.TRANSITION -> R.string.fb_cat_transition
     GraphicCategory.TITLE -> R.string.fb_cat_title
     GraphicCategory.CINEMATIC -> R.string.fb_cat_cinematic
+    GraphicCategory.STICKER -> R.string.fb_cat_sticker
     null -> R.string.track_graphic
 }
 
