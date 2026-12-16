@@ -48,19 +48,25 @@ import java.util.Locale
 /** A written reading of the attacks, key moments and defending, by an online AI with the user's own key. */
 @Composable
 internal fun CoachPanel(viewModel: TacticStudioViewModel, coach: CoachUi) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MpDimens.SpaceM).testTag("tactics-coach"),
-        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // The title and its close button stay in view while the rest scrolls under them.
+    Column(Modifier.fillMaxSize().testTag("tactics-coach")) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = MpDimens.SpaceM, end = MpDimens.SpaceM, top = MpDimens.SpaceS),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(stringResource(R.string.coach_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             MpIconButton(MpIcons.Close, stringResource(R.string.common_close), viewModel::closeCoach, Modifier.testTag("coach-close"))
         }
-        val reading = coach.reading
-        when {
-            coach.working -> Working(viewModel, coach)
-            reading != null -> Reading(viewModel, reading)
-            else -> Setup(viewModel, coach)
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(MpDimens.SpaceM),
+            verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+        ) {
+            val reading = coach.reading
+            when {
+                coach.working -> Working(viewModel, coach)
+                reading != null -> Reading(viewModel, reading)
+                else -> Setup(viewModel, coach)
+            }
         }
     }
 }
