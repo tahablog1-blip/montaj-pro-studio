@@ -228,7 +228,7 @@ internal fun followNoteText(note: FollowNote): String = when (note) {
 
 private fun oneDecimal(value: Float): String = String.format(Locale.ROOT, "%.1f", value)
 
-private val AutoPlan.labelRes: Int
+internal val AutoPlan.labelRes: Int
     get() = when (this) {
         AutoPlan.FULL -> R.string.tactics_auto_full
         AutoPlan.BACK_LINE -> R.string.tactics_auto_back_line
