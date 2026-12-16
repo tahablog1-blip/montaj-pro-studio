@@ -1,5 +1,7 @@
 package com.montajpro.feature.templates
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -42,8 +45,11 @@ import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.templates.MontageTemplate
 import com.montajpro.core.templates.TemplateCatalog
 import com.montajpro.core.templates.TemplateCategory
+import com.montajpro.core.templates.UserTemplates
+import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
+import com.montajpro.ui.MpConfirmDialog
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
@@ -73,6 +79,7 @@ private fun categoryLabel(category: TemplateCategory?): Int = when (category) {
     TemplateCategory.LEARN -> R.string.templates_cat_learn
     TemplateCategory.OCCASION -> R.string.templates_cat_occasion
     TemplateCategory.CHANNEL -> R.string.templates_cat_channel
+    TemplateCategory.MINE -> R.string.templates_cat_mine
 }
 
 @Composable
@@ -82,15 +89,58 @@ fun TemplatesScreen(
     viewModel: TemplatesViewModel = hiltViewModel(),
 ) {
     var category by rememberSaveable { mutableStateOf<TemplateCategory?>(null) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var savingId by rememberSaveable { mutableStateOf<String?>(null) }
     val arabic = inArabic()
-    val shown = TemplateCatalog.all.filter { category == null || it.category == category }
+    val mine by viewModel.mine.collectAsState()
+    val message by viewModel.message.collectAsState()
+    val shown = when (category) {
+        null -> mine + TemplateCatalog.all
+        TemplateCategory.MINE -> mine
+        else -> TemplateCatalog.all.filter { it.category == category }
+    }
+
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::importFrom)
+    }
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val id = savingId
+        if (uri != null && id != null) viewModel.saveFile(id, uri)
+        savingId = null
+    }
 
     Surface(Modifier.fillMaxSize(), color = MpColors.Background) {
         Box(Modifier.systemBarsPadding(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MpIconButton(MpIcons.Back, stringResource(R.string.common_back), onBack)
-                    Text(stringResource(R.string.templates_title), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.templates_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MpIconButton(
+                        MpIcons.Import,
+                        stringResource(R.string.templates_import),
+                        { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) },
+                        modifier = Modifier.testTag("templates-import"),
+                    )
+                }
+                message?.let { current ->
+                    MpBanner(
+                        message = stringResource(
+                            when (current) {
+                                TemplatesMessage.IMPORTED -> R.string.templates_imported
+                                TemplatesMessage.SAVED_FILE -> R.string.templates_saved_file
+                                TemplatesMessage.DELETED -> R.string.templates_deleted
+                                TemplatesMessage.BAD_FILE -> R.string.templates_bad_file
+                                TemplatesMessage.FILE_ERROR -> R.string.templates_file_error
+                            },
+                        ),
+                        onDismiss = viewModel::clearMessage,
+                        isError = current == TemplatesMessage.BAD_FILE || current == TemplatesMessage.FILE_ERROR,
+                        modifier = Modifier.padding(horizontal = MpDimens.SpaceL).testTag("templates-message"),
+                    )
                 }
                 MpChoiceRow(
                     options = listOf<TemplateCategory?>(null) + TemplateCategory.entries,
@@ -100,6 +150,14 @@ fun TemplatesScreen(
                     modifier = Modifier.padding(horizontal = MpDimens.SpaceL),
                     tag = { "templates-category-${it?.name ?: "ALL"}" },
                 )
+                if (category == TemplateCategory.MINE && mine.isEmpty()) {
+                    Text(
+                        stringResource(R.string.templates_mine_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MpColors.Muted,
+                        modifier = Modifier.padding(MpDimens.SpaceL).testTag("templates-mine-empty"),
+                    )
+                }
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(150.dp),
                     modifier = Modifier.fillMaxSize().testTag("templates-grid"),
@@ -108,11 +166,39 @@ fun TemplatesScreen(
                     verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceM),
                 ) {
                     items(shown, key = { it.id }) { template ->
-                        TemplateCard(template, arabic, viewModel) { onOpen(template.id) }
+                        val own = template.id.startsWith(UserTemplates.ID_PREFIX)
+                        TemplateCard(
+                            template = template,
+                            arabic = arabic,
+                            viewModel = viewModel,
+                            onClick = { onOpen(template.id) },
+                            onSave = if (own) {
+                                {
+                                    savingId = template.id
+                                    saver.launch(viewModel.fileName(template.id))
+                                }
+                            } else {
+                                null
+                            },
+                            onDelete = if (own) ({ deletingId = template.id }) else null,
+                        )
                     }
                 }
             }
         }
+    }
+
+    deletingId?.let { id ->
+        MpConfirmDialog(
+            title = stringResource(R.string.templates_delete_title),
+            body = stringResource(R.string.templates_delete_body),
+            confirmLabel = stringResource(R.string.templates_delete),
+            onConfirm = {
+                viewModel.delete(id)
+                deletingId = null
+            },
+            onDismiss = { deletingId = null },
+        )
     }
 }
 
@@ -122,6 +208,8 @@ private fun TemplateCard(
     arabic: Boolean,
     viewModel: TemplatesViewModel,
     onClick: () -> Unit,
+    onSave: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
 ) {
     val still by produceState<ImageBitmap?>(viewModel.cached(template, arabic), template.id, arabic) {
         value = viewModel.still(template, arabic)
@@ -155,6 +243,26 @@ private fun TemplateCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MpColors.Muted,
             )
+            if (onSave != null || onDelete != null) {
+                Row {
+                    onSave?.let {
+                        MpIconButton(
+                            MpIcons.Share,
+                            stringResource(R.string.templates_save_file),
+                            it,
+                            modifier = Modifier.testTag("template-save-${template.id}"),
+                        )
+                    }
+                    onDelete?.let {
+                        MpIconButton(
+                            MpIcons.Trash,
+                            stringResource(R.string.templates_delete),
+                            it,
+                            modifier = Modifier.testTag("template-delete-${template.id}"),
+                        )
+                    }
+                }
+            }
         }
     }
 }

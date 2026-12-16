@@ -205,7 +205,7 @@ object ProjectCodec {
         }
     }
 
-    private fun effect(e: ClipEffect) = buildMap<String, Any?> {
+    internal fun effect(e: ClipEffect) = buildMap<String, Any?> {
         val plain = e.reset()
         put("type", e.type.name)
         put("intensity", e.intensity)
@@ -223,7 +223,7 @@ object ProjectCodec {
         value.name to keys.map { mapOf("t" to it.timeUs, "v" to it.value, "ease" to it.easing.name) }
     }
 
-    private fun style(s: TextStyleSpec) = mapOf(
+    internal fun style(s: TextStyleSpec) = mapOf(
         "font" to s.font, "size" to s.sizePermille, "color" to s.colorArgb, "bold" to s.bold,
         "align" to s.align.name, "strokeColor" to s.strokeColorArgb, "stroke" to s.strokePermille,
         "shadow" to s.shadow, "background" to s.backgroundArgb, "opacity" to s.opacityPercent,
@@ -311,7 +311,7 @@ object ProjectCodec {
         }.toMap()
     }
 
-    private fun readEffect(map: Map<String, Any?>): ClipEffect? {
+    internal fun readEffect(map: Map<String, Any?>): ClipEffect? {
         // An effect this version does not know is left out rather than refusing the whole project.
         val type = enumValues<VisualEffect>().firstOrNull { it.name == map["type"] } ?: return null
         val plain = ClipEffect(type)
@@ -387,7 +387,7 @@ object ProjectCodec {
         durationUs = map.long("durationUs", DEFAULT_TRANSITION_US).coerceIn(MIN_TRANSITION_US, MAX_TRANSITION_US),
     )
 
-    private fun readStyle(map: Map<String, Any?>): TextStyleSpec {
+    internal fun readStyle(map: Map<String, Any?>): TextStyleSpec {
         val d = TextStyleSpec()
         return TextStyleSpec(
             font = map["font"] as? String ?: d.font,

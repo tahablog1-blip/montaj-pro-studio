@@ -12,6 +12,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.montajpro.core.domain.CreateProjectFromTemplate
+import com.montajpro.core.domain.TemplateLibrary
 import com.montajpro.core.engine.TimelineEditor
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
@@ -70,10 +71,11 @@ class TemplateDetailViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val editor: TimelineEditor,
     private val createProject: CreateProjectFromTemplate,
+    library: TemplateLibrary,
 ) : ViewModel() {
 
     val template: MontageTemplate =
-        saved.get<String>(TEMPLATE_ID_ARG)?.let(TemplateCatalog::byId) ?: TemplateCatalog.all.first()
+        saved.get<String>(TEMPLATE_ID_ARG)?.let { TemplateCatalog.byId(it) ?: library.byId(it) } ?: TemplateCatalog.all.first()
 
     /** Only the lines the user touched; the others keep the sample of the current language. */
     var texts by mutableStateOf(

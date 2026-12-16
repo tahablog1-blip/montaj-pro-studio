@@ -117,6 +117,7 @@ class EditorViewModel @Inject constructor(
     compositions: CompositionFactory,
     coachKeys: com.montajpro.ai.CoachKeys,
     objectTracking: com.montajpro.ai.ObjectTrackingEngine,
+    private val templates: com.montajpro.core.domain.TemplateLibrary,
     @ApplicationContext private val context: Context,
 ) : ViewModel(), TimelineActions, StudioActions {
 
@@ -659,6 +660,21 @@ class EditorViewModel @Inject constructor(
     fun setAspect(aspect: AspectRatio) {
         val current = project ?: return
         commit(editor.setAspect(current, aspect), select = false)
+    }
+
+    /** True once the project was kept as a template, false when it had no shots to keep. */
+    private val mutableTemplateSaved = MutableStateFlow<Boolean?>(null)
+    val templateSaved: StateFlow<Boolean?> = mutableTemplateSaved.asStateFlow()
+
+    fun saveAsTemplate(name: String) {
+        val current = project ?: return
+        viewModelScope.launch {
+            mutableTemplateSaved.value = templates.saveFrom(current, name.ifBlank { current.name }) != null
+        }
+    }
+
+    fun clearTemplateSaved() {
+        mutableTemplateSaved.value = null
     }
 
     fun rename(name: String) {

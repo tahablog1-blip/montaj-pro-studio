@@ -1672,4 +1672,22 @@
     <string name="pin_no_video">لا يوجد فيديو متحرك تحت هذا العنصر عند المؤشر.</string>
     <string name="pin_lost">لم أجد الشيء في الإطارات التالية. جرّب حجماً آخر أو لحظة أوضح.</string>
     <string name="pin_failed">تعذّرت قراءة الفيديو للتتبع.</string>
+    <string name="templates_cat_mine">قوالبي</string>
+    <string name="templates_import">استيراد قالب</string>
+    <string name="templates_imported">أُضيف القالب إلى «قوالبي».</string>
+    <string name="templates_saved_file">حُفظ ملف القالب. يمكنك إرساله لمن تريد ليستورده.</string>
+    <string name="templates_deleted">حُذف القالب.</string>
+    <string name="templates_bad_file">هذا الملف ليس قالباً من مونتاج برو.</string>
+    <string name="templates_file_error">تعذّرت قراءة الملف أو حفظه. جرّب مكاناً آخر.</string>
+    <string name="templates_mine_empty">لا قوالب لك بعد. احفظ أي مشروع كقالب من إعدادات المشروع في المحرر، أو استورد ملف قالب.</string>
+    <string name="templates_save_file">حفظ ملف القالب</string>
+    <string name="templates_delete">حذف</string>
+    <string name="templates_delete_title">حذف القالب؟</string>
+    <string name="templates_delete_body">سيُحذف القالب من «قوالبي». مشاريعك التي صنعتها منه لن تتأثر.</string>
+    <string name="editor_template_section">قالب</string>
+    <string name="editor_template_hint">يحفظ مدة كل لقطة وانتقالها وحركتها ولونها ومؤثراتها، وكل نص بشكله ووقته، دون صورك وفيديوهاتك.</string>
+    <string name="editor_save_template">حفظ المشروع كقالب</string>
+    <string name="editor_template_name">اسم القالب</string>
+    <string name="editor_template_saved">حُفظ القالب. تجده في «القوالب» ثم «قوالبي».</string>
+    <string name="editor_template_empty">أضف لقطة واحدة على الأقل أولاً.</string>
 </resources>

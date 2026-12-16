@@ -69,3 +69,22 @@ interface SettingsRepository {
 
     suspend fun update(transform: (AppSettings) -> AppSettings)
 }
+
+/** Templates the user made from their own projects or opened from a template file. */
+interface TemplateLibrary {
+    /** Newest first. */
+    val templates: kotlinx.coroutines.flow.StateFlow<List<com.montajpro.core.templates.MontageTemplate>>
+
+    fun byId(id: String): com.montajpro.core.templates.MontageTemplate?
+
+    /** Makes a template of [project] and keeps it. Null when the project has no shots. */
+    suspend fun saveFrom(project: Project, name: String): com.montajpro.core.templates.MontageTemplate?
+
+    /** @throws IllegalArgumentException when the text is not a template file. */
+    suspend fun import(text: String): com.montajpro.core.templates.MontageTemplate
+
+    suspend fun delete(id: String)
+
+    /** The file's text, to be saved wherever the user chooses. */
+    fun fileText(id: String): String?
+}

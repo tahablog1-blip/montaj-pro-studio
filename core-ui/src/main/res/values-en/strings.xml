@@ -1672,4 +1672,22 @@
     <string name="pin_no_video">There is no moving video under this item at the playhead.</string>
     <string name="pin_lost">It could not be found in the next frames. Try another size or a clearer moment.</string>
     <string name="pin_failed">The video could not be read for following.</string>
+    <string name="templates_cat_mine">My templates</string>
+    <string name="templates_import">Import a template</string>
+    <string name="templates_imported">The template was added to My templates.</string>
+    <string name="templates_saved_file">The template file was saved. You can send it to anyone to import.</string>
+    <string name="templates_deleted">The template was deleted.</string>
+    <string name="templates_bad_file">This file is not a Montaj Pro template.</string>
+    <string name="templates_file_error">The file could not be read or saved. Try another place.</string>
+    <string name="templates_mine_empty">No templates of yours yet. Save any project as a template from the project settings in the editor, or import a template file.</string>
+    <string name="templates_save_file">Save template file</string>
+    <string name="templates_delete">Delete</string>
+    <string name="templates_delete_title">Delete the template?</string>
+    <string name="templates_delete_body">The template is removed from My templates. Projects you made from it stay as they are.</string>
+    <string name="editor_template_section">Template</string>
+    <string name="editor_template_hint">Keeps each shot\'s length, change, motion, colour and effects, and every text with its look and timing, without your pictures and videos.</string>
+    <string name="editor_save_template">Save project as template</string>
+    <string name="editor_template_name">Template name</string>
+    <string name="editor_template_saved">Saved. Find it in Templates, under My templates.</string>
+    <string name="editor_template_empty">Add at least one shot first.</string>
 </resources>

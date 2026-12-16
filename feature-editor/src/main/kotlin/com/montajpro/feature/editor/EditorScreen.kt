@@ -765,6 +765,8 @@ private fun Look(state: EditorUiState, clip: Clip, project: Project, viewModel: 
 @Composable
 private fun ProjectPanel(project: Project, viewModel: EditorViewModel) {
     var renaming by remember { mutableStateOf(false) }
+    var naming by remember { mutableStateOf(false) }
+    val templateSaved by viewModel.templateSaved.collectAsStateWithLifecycle()
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
@@ -795,7 +797,42 @@ private fun ProjectPanel(project: Project, viewModel: EditorViewModel) {
             style = MaterialTheme.typography.bodySmall,
             color = MpColors.Muted,
         )
+        Text(stringResource(R.string.editor_template_section), style = MaterialTheme.typography.labelMedium)
+        Text(
+            stringResource(R.string.editor_template_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MpColors.Muted,
+        )
+        MpPrimaryButton(
+            text = stringResource(R.string.editor_save_template),
+            onClick = {
+                viewModel.clearTemplateSaved()
+                naming = true
+            },
+            icon = MpIcons.Templates,
+            enabled = project.mainTrack.clips.isNotEmpty(),
+            modifier = Modifier.testTag("save-template"),
+        )
+        templateSaved?.let { saved ->
+            Text(
+                stringResource(if (saved) R.string.editor_template_saved else R.string.editor_template_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (saved) MpColors.OnSurface else MpColors.Muted,
+                modifier = Modifier.testTag("template-saved"),
+            )
+        }
         Spacer(Modifier.width(MpDimens.SpaceL))
+    }
+    if (naming) {
+        MpTextDialog(
+            title = stringResource(R.string.editor_template_name),
+            initial = project.name,
+            onConfirm = {
+                naming = false
+                viewModel.saveAsTemplate(it)
+            },
+            onDismiss = { naming = false },
+        )
     }
     if (renaming) {
         MpTextDialog(

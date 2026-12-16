@@ -52,7 +52,7 @@ class TemplateTest {
         assertEquals(24, all.size)
         assertEquals(all.size, all.map { it.id }.distinct().size)
         assertEquals(all.size, all.map { it.name.ar }.distinct().size)
-        TemplateCategory.entries.forEach { category ->
+        TemplateCategory.entries.filter { it != TemplateCategory.MINE }.forEach { category ->
             assertTrue("$category", all.count { it.category == category } >= 3)
         }
         all.forEach { t ->

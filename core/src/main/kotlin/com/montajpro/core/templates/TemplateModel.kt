@@ -24,7 +24,7 @@ data class Said(val ar: String, val en: String) {
     fun of(arabic: Boolean): String = if (arabic) ar else en
 }
 
-enum class TemplateCategory { SOCIAL, BUSINESS, VLOG, LEARN, OCCASION, CHANNEL }
+enum class TemplateCategory { SOCIAL, BUSINESS, VLOG, LEARN, OCCASION, CHANNEL, MINE }
 
 /** How one of the user's pictures or videos is cut, moved and coloured. */
 data class ShotStyle(

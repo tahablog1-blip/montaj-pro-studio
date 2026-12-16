@@ -10,6 +10,7 @@ import com.montajpro.core.domain.ProjectRepository
 import com.montajpro.core.domain.SettingsRepository
 import com.montajpro.core.domain.StudioRepository
 import com.montajpro.core.domain.SubtitleExchange
+import com.montajpro.core.domain.TemplateLibrary
 import com.montajpro.core.engine.TimelineEditor
 import dagger.Module
 import dagger.Provides
@@ -47,6 +48,10 @@ object DataModule {
     @Singleton
     fun studioRepository(@ApplicationContext context: Context): StudioRepository =
         DataStoreStudioRepository(context)
+
+    @Provides
+    @Singleton
+    fun templateLibrary(@ApplicationContext context: Context): TemplateLibrary = FileTemplateLibrary(context)
 
     @Provides
     @Singleton
