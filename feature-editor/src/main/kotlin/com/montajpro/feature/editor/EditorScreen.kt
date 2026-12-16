@@ -669,6 +669,8 @@ private fun Controls(
 
             state.panel == EditorPanel.PROJECT -> ProjectPanel(project, viewModel)
 
+            state.panel == EditorPanel.RECORD -> RecordPanel(viewModel::addRecording, viewModel::closePanel)
+
             state.panel == EditorPanel.CAPTIONS -> {
                 val captions by viewModel.captions.state.collectAsStateWithLifecycle()
                 CaptionsPanel(captions, viewModel.captions, viewModel::closePanel)

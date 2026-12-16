@@ -42,6 +42,7 @@ import com.montajpro.core.model.MediaRef
 import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextStyleSpec
+import com.montajpro.core.model.TrackType
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.VisualEffect
@@ -57,6 +58,7 @@ import com.montajpro.feature.football.StudioPage
 import com.montajpro.feature.text.TextTab
 import com.montajpro.feature.timeline.TimelineActions
 import com.montajpro.media.MediaProbe
+import com.montajpro.media.ProbeResult
 import com.montajpro.media.ThumbnailLoader
 import com.montajpro.rendering.CompositionFactory
 import com.montajpro.rendering.ShaderThumbnailer
@@ -579,6 +581,19 @@ class EditorViewModel @Inject constructor(
         val current = project ?: return
         val id = state.value.selectedClipId ?: return
         commit(editor.setFades(current, id, fadeInUs, fadeOutUs), "fades-$id")
+    }
+
+    /** A voice recording just made in the app goes on the voice track at the playhead. */
+    fun addRecording(file: java.io.File) {
+        viewModelScope.launch {
+            when (val result = probe.probe(Uri.fromFile(file))) {
+                is ProbeResult.Ok -> {
+                    addPicked(PickTarget.Audio(TrackType.VOICE), listOf(result.media))
+                    note(R.string.record_added)
+                }
+                is ProbeResult.Unsupported -> note(R.string.record_failed)
+            }
+        }
     }
 
     fun addPicked(target: PickTarget, media: List<MediaRef>) {

@@ -1555,4 +1555,14 @@
     <string name="auto_captions_none">لم يُسمع كلام يمكن كتابته.</string>
     <string name="auto_captions_no_sound">لا يوجد في المشروع فيديو أو تسجيل فيه صوت.</string>
     <string name="auto_captions_check">الكتابة الآلية قد تخطئ في بعض الكلمات، فراجعها قبل النشر.</string>
+    <string name="tool_record">تسجيل صوت</string>
+    <string name="record_title">تسجيل صوتك</string>
+    <string name="record_hint">اضغط الزر وتكلّم. يُوضع التسجيل على مسار الصوت عند المؤشر.</string>
+    <string name="record_running">جارٍ التسجيل… اضغط الزر نفسه للإيقاف.</string>
+    <string name="record_start">ابدأ التسجيل</string>
+    <string name="record_stop">أوقف التسجيل</string>
+    <string name="record_failed">تعذّر التسجيل. ربما يستخدم تطبيق آخر الميكروفون.</string>
+    <string name="record_denied">يحتاج التسجيل إذن الميكروفون. يمكنك منحه من إعدادات الهاتف.</string>
+    <string name="record_where">يبقى التسجيل على هذا الهاتف داخل التطبيق، ولا يُرسل إلى أي مكان.</string>
+    <string name="record_added">أُضيف التسجيل إلى مسار الصوت.</string>
 </resources>

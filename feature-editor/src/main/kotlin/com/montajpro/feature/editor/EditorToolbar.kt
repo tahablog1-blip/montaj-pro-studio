@@ -80,6 +80,7 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("music", MpIcons.Music, R.string.tool_music) { vm.openPicker(PickTarget.Audio(TrackType.MUSIC)) },
     Tool("sfx", MpIcons.Sfx, R.string.tool_sfx) { vm.openPicker(PickTarget.Audio(TrackType.SFX)) },
     Tool("voice", MpIcons.Mic, R.string.tool_voice) { vm.openPicker(PickTarget.Audio(TrackType.VOICE)) },
+    Tool("record", MpIcons.Mic, R.string.tool_record) { vm.openPanel(EditorPanel.RECORD) },
     Tool("split", MpIcons.Split, R.string.tool_split) { vm.split() },
     Tool("aspect", MpIcons.Aspect, R.string.tool_aspect) { vm.openPanel(EditorPanel.PROJECT) },
 )

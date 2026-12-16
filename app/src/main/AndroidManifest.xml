@@ -10,9 +10,13 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
-    <!-- Used by the free library only, after the user agrees: searching and downloading.
-         Nothing is uploaded, and plain http is refused (usesCleartextTraffic below). -->
+    <!-- Used by the free library (searching and downloading), and, only when the user starts
+         them with their own key, by the AI explanation and automatic captions, which send
+         pictures or sound to the service they chose. Plain http is refused (usesCleartextTraffic below). -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Asked for only when the user presses record in the voice recorder. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- The apps a finished video can be sent to directly (ShareTarget); Android 11 hides others. -->
     <queries>

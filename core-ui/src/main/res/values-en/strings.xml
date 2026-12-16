@@ -1555,4 +1555,14 @@
     <string name="auto_captions_none">No speech could be heard to write down.</string>
     <string name="auto_captions_no_sound">The project has no video or recording with sound.</string>
     <string name="auto_captions_check">Automatic writing can get some words wrong, so check it before publishing.</string>
+    <string name="tool_record">Record voice</string>
+    <string name="record_title">Record your voice</string>
+    <string name="record_hint">Press the button and speak. The recording goes on the voice track at the playhead.</string>
+    <string name="record_running">Recording… press the same button to stop.</string>
+    <string name="record_start">Start recording</string>
+    <string name="record_stop">Stop recording</string>
+    <string name="record_failed">Could not record. Another app may be using the microphone.</string>
+    <string name="record_denied">Recording needs microphone access. You can allow it in the phone settings.</string>
+    <string name="record_where">The recording stays on this phone inside the app and is not sent anywhere.</string>
+    <string name="record_added">The recording was added to the voice track.</string>
 </resources>

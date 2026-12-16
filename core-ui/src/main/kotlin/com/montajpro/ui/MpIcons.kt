@@ -18,6 +18,7 @@ object MpIcons {
     val Plus by icon("M12 5v14M5 12h14")
     val Play by icon("M8 5.5v13l11-6.5z")
     val Pause by icon("M8 5v14M16 5v14")
+    val Stop by icon("M7 7h10v10H7z")
     val ToStart by icon("M6 5v14M19 5.5v13L9 12z")
     val ToEnd by icon("M18 5v14M5 5.5v13L15 12z")
     val PrevFrame by icon("M14 7l-5 5 5 5M18 7v10")

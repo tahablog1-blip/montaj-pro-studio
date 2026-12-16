@@ -1641,6 +1641,16 @@ STRINGS = {
     "auto_captions_none": ("لم يُسمع كلام يمكن كتابته.", "No speech could be heard to write down."),
     "auto_captions_no_sound": ("لا يوجد في المشروع فيديو أو تسجيل فيه صوت.", "The project has no video or recording with sound."),
     "auto_captions_check": ("الكتابة الآلية قد تخطئ في بعض الكلمات، فراجعها قبل النشر.", "Automatic writing can get some words wrong, so check it before publishing."),
+    "tool_record": ("تسجيل صوت", "Record voice"),
+    "record_title": ("تسجيل صوتك", "Record your voice"),
+    "record_hint": ("اضغط الزر وتكلّم. يُوضع التسجيل على مسار الصوت عند المؤشر.", "Press the button and speak. The recording goes on the voice track at the playhead."),
+    "record_running": ("جارٍ التسجيل… اضغط الزر نفسه للإيقاف.", "Recording… press the same button to stop."),
+    "record_start": ("ابدأ التسجيل", "Start recording"),
+    "record_stop": ("أوقف التسجيل", "Stop recording"),
+    "record_failed": ("تعذّر التسجيل. ربما يستخدم تطبيق آخر الميكروفون.", "Could not record. Another app may be using the microphone."),
+    "record_denied": ("يحتاج التسجيل إذن الميكروفون. يمكنك منحه من إعدادات الهاتف.", "Recording needs microphone access. You can allow it in the phone settings."),
+    "record_where": ("يبقى التسجيل على هذا الهاتف داخل التطبيق، ولا يُرسل إلى أي مكان.", "The recording stays on this phone inside the app and is not sent anywhere."),
+    "record_added": ("أُضيف التسجيل إلى مسار الصوت.", "The recording was added to the voice track."),
 }
 
 
