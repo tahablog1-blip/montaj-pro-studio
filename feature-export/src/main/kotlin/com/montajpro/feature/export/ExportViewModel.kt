@@ -46,6 +46,7 @@ sealed interface ExportJob {
         val height: Int,
         val durationMs: Long,
         val sizeBytes: Long,
+        val mime: String = "video/mp4",
     ) : ExportJob
 
     data class Failed(val reason: String) : ExportJob
@@ -209,6 +210,7 @@ class ExportViewModel @Inject constructor(
                 height = data.getInt(ExportKeys.HEIGHT, 0),
                 durationMs = data.getLong(ExportKeys.DURATION_MS, 0),
                 sizeBytes = data.getLong(ExportKeys.SIZE_BYTES, 0),
+                mime = data.getString(ExportKeys.MIME) ?: "video/mp4",
             )
 
             WorkInfo.State.FAILED -> ExportJob.Failed(data.getString(ExportKeys.ERROR).orEmpty())

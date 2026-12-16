@@ -8,6 +8,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.montajpro.core.export.ExportSettings
+import com.montajpro.core.export.FileFormat
 import com.montajpro.core.export.Quality
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.export.VideoCodecChoice
@@ -28,6 +29,8 @@ internal object ExportKeys {
     const val AUDIO_BITRATE = "audioBitrate"
     const val SAMPLE_RATE = "sampleRate"
     const val ASPECT = "aspect"
+    const val FORMAT = "format"
+    const val MIME = "mime"
 
     const val PERCENT = "percent"
     const val URI = "uri"
@@ -54,6 +57,7 @@ data class ExportRequest(
         ExportKeys.AUDIO_BITRATE to settings.audioBitrate,
         ExportKeys.SAMPLE_RATE to settings.sampleRate,
         ExportKeys.ASPECT to aspect?.name,
+        ExportKeys.FORMAT to settings.format.name,
     )
 
     companion object {
@@ -67,6 +71,7 @@ data class ExportRequest(
                 quality = named<Quality>(data.getString(ExportKeys.QUALITY)) ?: defaults.quality,
                 audioBitrate = data.getInt(ExportKeys.AUDIO_BITRATE, defaults.audioBitrate),
                 sampleRate = data.getInt(ExportKeys.SAMPLE_RATE, defaults.sampleRate),
+                format = named<FileFormat>(data.getString(ExportKeys.FORMAT)) ?: defaults.format,
             )
             return ExportRequest(projectId, settings, named<AspectRatio>(data.getString(ExportKeys.ASPECT)))
         }

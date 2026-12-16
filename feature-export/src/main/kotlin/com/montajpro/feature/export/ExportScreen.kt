@@ -41,20 +41,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.montajpro.core.export.AUDIO_BITRATES
 import com.montajpro.core.export.DirectShare
-import com.montajpro.core.export.ShareTarget
 import com.montajpro.core.export.FRAME_RATES
+import com.montajpro.core.export.FileFormat
+import com.montajpro.core.export.GifLimits
 import com.montajpro.core.export.PLATFORM_PRESETS
 import com.montajpro.core.export.Quality
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.export.SAMPLE_RATES
+import com.montajpro.core.export.ShareTarget
 import com.montajpro.core.export.VideoCodecChoice
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.time.TimeFormat
@@ -70,7 +72,6 @@ import com.montajpro.ui.R
 import com.montajpro.ui.formatBytes
 import com.montajpro.ui.ltr
 
-private const val MP4 = "video/mp4"
 
 @Composable
 fun ExportScreen(onBack: () -> Unit, viewModel: ExportViewModel = hiltViewModel()) {
@@ -161,6 +162,20 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                 )
             }
 
+            Section(R.string.export_format) {
+                MpChoiceRow(
+                    options = FileFormat.entries,
+                    selected = settings.format,
+                    label = { ltr(it.name) },
+                    onSelect = { value -> viewModel.setSettings { it.copy(format = value) } },
+                    tag = { "export-format-${it.extension}" },
+                )
+                when (settings.format) {
+                    FileFormat.GIF -> Hint(stringResource(R.string.export_gif_hint, GifLimits.MOST_SECONDS))
+                    FileFormat.MOV -> Hint(stringResource(R.string.export_mov_hint))
+                    FileFormat.MP4 -> Unit
+                }
+            }
             Section(R.string.export_presets) {
                 MpChoiceRow(
                     options = PLATFORM_PRESETS,
@@ -252,7 +267,7 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
             Column(Modifier.fillMaxWidth().padding(MpDimens.SpaceL), verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
                 Text(
                     ltr(
-                        "MP4 · ${state.size.width}×${state.size.height} · " +
+                        "${settings.format.name} · ${state.size.width}×${state.size.height} · " +
                             "${TimeFormat.short(state.durationUs)} · ≈ ${formatBytes(state.estimateBytes)}",
                     ),
                     style = MaterialTheme.typography.titleSmall,
@@ -359,7 +374,7 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
     val shareTitle = stringResource(R.string.export_share)
     val send = {
         Intent(Intent.ACTION_SEND)
-            .setType(MP4)
+            .setType(job.mime)
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
@@ -389,7 +404,10 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
             MpEmptyState(
                 icon = MpIcons.Check,
                 title = stringResource(R.string.export_done),
-                body = stringResource(R.string.export_saved_to, ltr("Movies/MontajPro")),
+                body = stringResource(
+                    R.string.export_saved_to,
+                    ltr(if (job.mime == FileFormat.GIF.mimeType) "Pictures/MontajPro" else "Movies/MontajPro"),
+                ),
             )
         }
         Text(
@@ -413,23 +431,26 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
             text = stringResource(R.string.export_open),
             onClick = {
                 val view = Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(uri, MP4)
+                    .setDataAndType(uri, job.mime)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 noApp = !context.tryStart(view)
             },
             icon = MpIcons.Play,
             modifier = Modifier.fillMaxWidth(),
         )
-        MpPrimaryButton(
-            text = stringResource(R.string.export_share_tiktok),
-            onClick = { sendTo(ShareTarget.TIKTOK) },
-            icon = MpIcons.Share,
-            modifier = Modifier.fillMaxWidth().testTag("export-share-tiktok"),
-        )
-        OutlinedButton(
-            onClick = { sendTo(ShareTarget.YOUTUBE) },
-            modifier = Modifier.fillMaxWidth().testTag("export-share-youtube"),
-        ) { Text(stringResource(R.string.export_share_youtube)) }
+        // TikTok and YouTube take videos, not GIFs, so a GIF is only shared the ordinary way.
+        if (job.mime != FileFormat.GIF.mimeType) {
+            MpPrimaryButton(
+                text = stringResource(R.string.export_share_tiktok),
+                onClick = { sendTo(ShareTarget.TIKTOK) },
+                icon = MpIcons.Share,
+                modifier = Modifier.fillMaxWidth().testTag("export-share-tiktok"),
+            )
+            OutlinedButton(
+                onClick = { sendTo(ShareTarget.YOUTUBE) },
+                modifier = Modifier.fillMaxWidth().testTag("export-share-youtube"),
+            ) { Text(stringResource(R.string.export_share_youtube)) }
+        }
         OutlinedButton(
             onClick = { noApp = !context.tryStart(Intent.createChooser(send(), shareTitle)) },
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

@@ -1713,4 +1713,7 @@
     <string name="nav_templates">القوالب</string>
     <string name="nav_quran">القرآن</string>
     <string name="nav_settings">الإعدادات</string>
+    <string name="export_format">نوع الملف</string>
+    <string name="export_gif_hint">صورة متحركة بلا صوت، بعرض 480 بكسل على الأكثر، وأول %1$d ثانية فقط. تُحفظ في الصور.</string>
+    <string name="export_mov_hint">نفس الفيديو بصيغة QuickTime، لبرامج مثل iMovie وFinal Cut.</string>
 </resources>

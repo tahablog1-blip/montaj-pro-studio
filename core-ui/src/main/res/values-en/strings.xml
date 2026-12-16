@@ -1713,4 +1713,7 @@
     <string name="nav_templates">Templates</string>
     <string name="nav_quran">Quran</string>
     <string name="nav_settings">Settings</string>
+    <string name="export_format">File type</string>
+    <string name="export_gif_hint">A moving picture with no sound, at most 480 pixels wide, and only the first %1$d seconds. It is saved with your pictures.</string>
+    <string name="export_mov_hint">The same video as a QuickTime file, for apps such as iMovie and Final Cut.</string>
 </resources>

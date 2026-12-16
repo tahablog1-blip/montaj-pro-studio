@@ -52,6 +52,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
                 quality = named(preferences[QUALITY], export.quality),
                 audioBitrate = preferences[AUDIO_BITRATE] ?: export.audioBitrate,
                 sampleRate = preferences[SAMPLE_RATE] ?: export.sampleRate,
+                format = named(preferences[FORMAT], export.format),
             ),
             rippleEdit = preferences[RIPPLE] ?: defaults.rippleEdit,
             snapping = preferences[SNAPPING] ?: defaults.snapping,
@@ -67,6 +68,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         preferences[QUALITY] = settings.export.quality.name
         preferences[AUDIO_BITRATE] = settings.export.audioBitrate
         preferences[SAMPLE_RATE] = settings.export.sampleRate
+        preferences[FORMAT] = settings.export.format.name
         preferences[RIPPLE] = settings.rippleEdit
         preferences[SNAPPING] = settings.snapping
         preferences[THEME] = settings.theme.name
@@ -83,6 +85,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         val QUALITY = stringPreferencesKey("export_quality")
         val AUDIO_BITRATE = intPreferencesKey("export_audio_bitrate")
         val SAMPLE_RATE = intPreferencesKey("export_sample_rate")
+        val FORMAT = stringPreferencesKey("export_format")
         val RIPPLE = booleanPreferencesKey("ripple_edit")
         val SNAPPING = booleanPreferencesKey("snapping")
         val THEME = stringPreferencesKey("theme")

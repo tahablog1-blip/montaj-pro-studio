@@ -1799,6 +1799,9 @@ STRINGS = {
     "nav_templates": ("القوالب", "Templates"),
     "nav_quran": ("القرآن", "Quran"),
     "nav_settings": ("الإعدادات", "Settings"),
+    "export_format": ("نوع الملف", "File type"),
+    "export_gif_hint": ("صورة متحركة بلا صوت، بعرض 480 بكسل على الأكثر، وأول %1$d ثانية فقط. تُحفظ في الصور.", "A moving picture with no sound, at most 480 pixels wide, and only the first %1$d seconds. It is saved with your pictures."),
+    "export_mov_hint": ("نفس الفيديو بصيغة QuickTime، لبرامج مثل iMovie وFinal Cut.", "The same video as a QuickTime file, for apps such as iMovie and Final Cut."),
 }
 
 

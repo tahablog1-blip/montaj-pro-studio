@@ -19,6 +19,20 @@ enum class VideoCodecChoice(val mimeType: String, val label: String) {
 
 enum class Quality { LOW, MEDIUM, HIGH }
 
+/** The kind of file an export ends as. GIF has no sound and is kept small and short. */
+enum class FileFormat(val extension: String, val mimeType: String) {
+    MP4("mp4", "video/mp4"),
+    MOV("mov", "video/quicktime"),
+    GIF("gif", "image/gif"),
+}
+
+/** Limits that keep a GIF small enough to share. */
+object GifLimits {
+    const val LONGEST_SIDE = 480
+    const val FRAMES_PER_SECOND = 12
+    const val MOST_SECONDS = 30
+}
+
 val FRAME_RATES = listOf(24, 25, 30, 50, 60)
 val AUDIO_BITRATES = listOf(128_000, 192_000, 256_000)
 val SAMPLE_RATES = listOf(44_100, 48_000)
@@ -30,6 +44,7 @@ data class ExportSettings(
     val quality: Quality = Quality.MEDIUM,
     val audioBitrate: Int = 192_000,
     val sampleRate: Int = 48_000,
+    val format: FileFormat = FileFormat.MP4,
 )
 
 data class FrameSize(val width: Int, val height: Int)
