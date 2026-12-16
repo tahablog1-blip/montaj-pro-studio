@@ -3,6 +3,7 @@ package com.montajpro.core.render
 import com.montajpro.core.effects.ColorGrade
 import com.montajpro.core.effects.ColorUniforms
 import com.montajpro.core.model.EffectValue
+import com.montajpro.core.model.KeyMode
 import com.montajpro.core.model.Matte
 import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionKind
@@ -59,6 +60,15 @@ class StageTimeline(private val segments: List<VideoSegment>) {
 
     /** The matte of the clip on screen, or null when it removes nothing with the shader. */
     fun matte(timeUs: Long): Matte? = segments.getOrNull(indexAt(timeUs))?.matte?.takeIf { it.usesShader }
+
+    val hasPerson: Boolean = segments.any { it.matte.key == KeyMode.PERSON }
+
+    /** The matte of the clip on screen when it cuts the person out, and that clip's place. */
+    fun person(timeUs: Long): Pair<Int, Matte>? {
+        val index = indexAt(timeUs)
+        val matte = segments.getOrNull(index)?.matte ?: return null
+        return if (matte.key == KeyMode.PERSON) index to matte else null
+    }
 
     val hasColor: Boolean = segments.any { !it.color.isNeutral }
     val hasMotion: Boolean = segments.any {

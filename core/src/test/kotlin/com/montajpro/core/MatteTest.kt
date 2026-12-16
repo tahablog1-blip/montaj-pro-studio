@@ -74,3 +74,35 @@ class MatteTest {
         assertTrue(e.setMatte(withText, text.id, Matte(mask = MaskShape.ELLIPSE)) is com.montajpro.core.engine.EditResult.Rejected)
     }
 }
+
+class PersonMaskTest {
+    private val n = com.montajpro.core.effects.PersonMask.SIZE
+
+    @Test fun inputTurnsThePictureTheModelsWay() {
+        // 2 × 2 picture, bottom row red, top row white.
+        val px = byteArrayOf(
+            -1, 0, 0, -1, -1, 0, 0, -1,
+            -1, -1, -1, -1, -1, -1, -1, -1,
+        )
+        val out = FloatArray(3 * n * n)
+        com.montajpro.core.effects.PersonMask.input(px, 2, 2, out)
+        val green = n * n
+        // Top-left of the model is the white top row; bottom-left is red.
+        assertEquals((1f - 0.456f) / 0.224f, out[green + 0], 1e-4f)
+        assertEquals((0f - 0.456f) / 0.224f, out[green + (n - 1) * n], 1e-4f)
+    }
+
+    @Test fun maskIsStretchedAndFlipped() {
+        val answer = FloatArray(n * n) { if (it < n) 0.9f else 0.1f } // top row is the person
+        val out = ByteArray(n * n)
+        com.montajpro.core.effects.PersonMask.texture(answer, out)
+        assertEquals(255, out[(n - 1) * n].toInt() and 0xFF)
+        assertEquals(0, out[0].toInt() and 0xFF)
+    }
+
+    @Test fun flatAnswerKeepsNothing() {
+        val out = ByteArray(n * n) { 7 }
+        com.montajpro.core.effects.PersonMask.texture(FloatArray(n * n) { 0.5f }, out)
+        assertTrue(out.all { it.toInt() == 0 })
+    }
+}

@@ -16,6 +16,7 @@ dependencies {
     api(libs.media3.effect)
     api(libs.media3.transformer)
     implementation(libs.coroutines.android)
+    implementation(libs.onnxruntime.android)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 }

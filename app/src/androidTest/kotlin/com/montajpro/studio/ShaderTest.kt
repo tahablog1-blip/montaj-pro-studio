@@ -17,6 +17,9 @@ import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ColorAdjustment
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.ColorSpec
+import com.montajpro.core.model.KeyMode
+import com.montajpro.core.model.MaskShape
+import com.montajpro.core.model.Matte
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.VisualEffect
 import com.montajpro.core.motion.Pose
@@ -110,6 +113,17 @@ class ShaderTest {
             val uniforms = ShaderUniforms.transition(TransitionMoment(kind, 0.55f, 1), WIDTH, HEIGHT, 0.6f)
             expectChange(kind.name, 0.1, listOf(ThumbnailPass(Shaders.transition(kind), uniforms)))
         }
+
+        // A circle in the middle keeps the picture there and blacks out the corners.
+        val circle = Matte(mask = MaskShape.ELLIPSE, maskWidth = 50, maskHeight = 30, feather = 0)
+        fun matte(m: Matte) = listOf(ThumbnailPass(Shaders.matte, ShaderUniforms.matte(m, WIDTH, HEIGHT)))
+        expectChange("MASK", 0.3, matte(circle))
+        val masked = checkNotNull(render(matte(circle)))
+        if (brightness(masked.getPixel(2, 2)) > 6) failures += "The mask left a corner showing"
+        if (changed(picture, checkNotNull(render(matte(circle.copy(invert = true))))) < 0.05) {
+            failures += "An inverted mask changed nothing"
+        }
+        expectChange("KEY", 0.01, matte(Matte(key = KeyMode.COLOR, keyColorArgb = 0xFFB5527A, tolerance = 60)))
 
         // A quarter of the height downwards: the top must be empty and the bottom must not.
         val moved = checkNotNull(

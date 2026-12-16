@@ -476,6 +476,21 @@ void main() {
 }
 """
 
+    /** Keeps the person that [uMask] marks (1 where they are, rows from the bottom like the frame). */
+    val person: String = HEADER + DISK_BLUR + """
+uniform sampler2D uMask;
+uniform float uFillBlur;
+uniform vec3 uFill;
+
+void main() {
+  vec2 uv = vTexSamplingCoord;
+  vec3 c = texture2D(uTexSampler, uv).rgb;
+  float keep = smoothstep(0.3, 0.7, texture2D(uMask, uv).r);
+  vec3 fill = uFillBlur > 0.5 ? disk(uv, 0.08) : uFill;
+  gl_FragColor = vec4(mix(fill, c, keep), 1.0);
+}
+"""
+
     val color: String = HEADER + """
 uniform float uExposure;
 uniform float uBrightness;

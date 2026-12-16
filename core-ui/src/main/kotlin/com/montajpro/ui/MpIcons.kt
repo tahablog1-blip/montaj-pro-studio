@@ -51,6 +51,7 @@ object MpIcons {
     val Ripple by icon("M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0")
     val ZoomIn by icon("M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4M11 8v6M8 11h6")
     val ZoomOut by icon("M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4M8 11h6")
+    val Mask by icon("M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0")
     val Fullscreen by icon("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5")
     val ExitFullscreen by icon("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5")
     val Aspect by icon("M3 6h18v12H3zM7 12v-3h3M17 12v3h-3")

@@ -101,6 +101,16 @@ object ShaderUniforms {
         )
     }
 
+    /** What shows behind the person cut out of a clip. */
+    fun person(m: Matte, width: Int, height: Int): Map<String, FloatArray> {
+        val fill = m.fillColorArgb
+        return mapOf(
+            "uResolution" to size(width, height),
+            "uFillBlur" to one(if (m.fill == MatteFill.BLUR) 1f else 0f),
+            "uFill" to floatArrayOf(channel(fill, 16), channel(fill, 8), channel(fill, 0)),
+        )
+    }
+
     /** [Pose] counts downwards and in degrees; textures count upwards and the shader in radians. */
     fun motion(pose: Pose, width: Int, height: Int): Map<String, FloatArray> = mapOf(
         "uResolution" to size(width, height),

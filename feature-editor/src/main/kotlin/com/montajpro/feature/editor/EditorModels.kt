@@ -18,7 +18,7 @@ sealed interface PickTarget {
     data class Replace(val clipId: String, val audioOnly: Boolean) : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT }
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(

@@ -578,6 +578,12 @@ class EditorViewModel @Inject constructor(
         commit(editor.setSpeed(current, id, percent, keepPitch), "speed-$id")
     }
 
+    fun setMatte(matte: com.montajpro.core.model.Matte) {
+        val current = project ?: return
+        val id = state.value.selectedClipId ?: return
+        commit(editor.setMatte(current, id, matte), "matte-$id")
+    }
+
     fun setFades(fadeInUs: Long, fadeOutUs: Long) {
         val current = project ?: return
         val id = state.value.selectedClipId ?: return

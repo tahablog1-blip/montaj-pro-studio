@@ -667,6 +667,13 @@ private fun Controls(
                 onClose = viewModel::closePanel,
             )
 
+            state.panel == EditorPanel.MATTE && selection != null -> MattePanel(
+                matte = selection.second.matte,
+                onChange = viewModel::setMatte,
+                onGestureEnd = viewModel::onGestureEnd,
+                onClose = viewModel::closePanel,
+            )
+
             state.panel == EditorPanel.PROJECT -> ProjectPanel(project, viewModel)
 
             state.panel == EditorPanel.RECORD -> RecordPanel(viewModel::addRecording, viewModel::closePanel)

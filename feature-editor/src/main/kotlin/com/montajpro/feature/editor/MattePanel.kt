@@ -1,0 +1,218 @@
+package com.montajpro.feature.editor
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.montajpro.core.model.KeyMode
+import com.montajpro.core.model.MaskShape
+import com.montajpro.core.model.Matte
+import com.montajpro.core.model.MatteFill
+import com.montajpro.ui.MpChoiceRow
+import com.montajpro.ui.MpColors
+import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconButton
+import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpLabeledSlider
+import com.montajpro.ui.R
+
+/** The ways a background is removed: by its colour, or the person found by the model. */
+private enum class KeyChoice(val label: Int) {
+    NONE(R.string.matte_key_none),
+    GREEN(R.string.matte_key_green),
+    BLUE(R.string.matte_key_blue),
+    PERSON(R.string.matte_key_person),
+}
+
+private enum class FillChoice(val label: Int) {
+    BLACK(R.string.matte_fill_black),
+    WHITE(R.string.matte_fill_white),
+    GREEN(R.string.matte_fill_green),
+    BLUR(R.string.matte_fill_blur),
+}
+
+private fun Matte.keyChoice(): KeyChoice = when (key) {
+    KeyMode.NONE -> KeyChoice.NONE
+    KeyMode.PERSON -> KeyChoice.PERSON
+    KeyMode.COLOR -> if (keyColorArgb == Matte.BLUE) KeyChoice.BLUE else KeyChoice.GREEN
+}
+
+private fun Matte.fillChoice(): FillChoice = when {
+    fill == MatteFill.BLUR -> FillChoice.BLUR
+    fillColorArgb == WHITE -> FillChoice.WHITE
+    fillColorArgb == Matte.GREEN -> FillChoice.GREEN
+    else -> FillChoice.BLACK
+}
+
+private const val WHITE = 0xFFFFFFFF
+
+/** Green or blue screen, cutting out the person, and a shape that keeps part of the picture. */
+@Composable
+fun MattePanel(
+    matte: Matte,
+    onChange: (Matte) -> Unit,
+    onGestureEnd: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    fun pick(m: Matte) {
+        onChange(m)
+        onGestureEnd()
+    }
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceL).testTag("matte-panel"),
+        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.matte_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            MpIconButton(MpIcons.Close, stringResource(R.string.common_close), onClose, Modifier.testTag("panel-close"))
+        }
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(bottom = MpDimens.SpaceL),
+            verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+        ) {
+            Text(stringResource(R.string.matte_key), style = MaterialTheme.typography.labelLarge)
+            MpChoiceRow(
+                options = KeyChoice.entries,
+                selected = matte.keyChoice(),
+                label = { stringResource(it.label) },
+                onSelect = {
+                    pick(
+                        when (it) {
+                            KeyChoice.NONE -> matte.copy(key = KeyMode.NONE)
+                            KeyChoice.GREEN -> matte.copy(key = KeyMode.COLOR, keyColorArgb = Matte.GREEN)
+                            KeyChoice.BLUE -> matte.copy(key = KeyMode.COLOR, keyColorArgb = Matte.BLUE)
+                            KeyChoice.PERSON -> matte.copy(key = KeyMode.PERSON)
+                        },
+                    )
+                },
+                tag = { "matte-key-${it.name.lowercase()}" },
+            )
+            if (matte.key == KeyMode.COLOR) {
+                MpLabeledSlider(
+                    label = stringResource(R.string.matte_tolerance),
+                    value = matte.tolerance,
+                    range = 0..100,
+                    onChange = { onChange(matte.copy(tolerance = it)) },
+                    onChangeFinished = onGestureEnd,
+                    resetTo = Matte().tolerance,
+                )
+                MpLabeledSlider(
+                    label = stringResource(R.string.matte_softness),
+                    value = matte.softness,
+                    range = 0..100,
+                    onChange = { onChange(matte.copy(softness = it)) },
+                    onChangeFinished = onGestureEnd,
+                    resetTo = Matte().softness,
+                )
+                MpLabeledSlider(
+                    label = stringResource(R.string.matte_spill),
+                    value = matte.spill,
+                    range = 0..100,
+                    onChange = { onChange(matte.copy(spill = it)) },
+                    onChangeFinished = onGestureEnd,
+                    resetTo = Matte().spill,
+                )
+            }
+            if (matte.key == KeyMode.PERSON) {
+                Text(
+                    stringResource(R.string.matte_person_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MpColors.Muted,
+                )
+            }
+
+            Text(stringResource(R.string.matte_mask), style = MaterialTheme.typography.labelLarge)
+            MpChoiceRow(
+                options = MaskShape.entries,
+                selected = matte.mask,
+                label = {
+                    stringResource(
+                        when (it) {
+                            MaskShape.NONE -> R.string.matte_mask_none
+                            MaskShape.RECTANGLE -> R.string.matte_mask_rect
+                            MaskShape.ELLIPSE -> R.string.matte_mask_ellipse
+                            MaskShape.LINE -> R.string.matte_mask_line
+                        },
+                    )
+                },
+                onSelect = { pick(matte.copy(mask = it)) },
+                tag = { "matte-mask-${it.name.lowercase()}" },
+            )
+            if (matte.mask != MaskShape.NONE) {
+                MaskSlider(R.string.matte_x, matte.maskX, -50..150, 50, { onChange(matte.copy(maskX = it)) }, onGestureEnd)
+                MaskSlider(R.string.matte_y, matte.maskY, -50..150, 50, { onChange(matte.copy(maskY = it)) }, onGestureEnd)
+                if (matte.mask != MaskShape.LINE) {
+                    MaskSlider(R.string.matte_w, matte.maskWidth, 1..200, 60, { onChange(matte.copy(maskWidth = it)) }, onGestureEnd)
+                    MaskSlider(R.string.matte_h, matte.maskHeight, 1..200, 60, { onChange(matte.copy(maskHeight = it)) }, onGestureEnd)
+                }
+                MaskSlider(R.string.matte_angle, matte.maskAngle, 0..359, 0, { onChange(matte.copy(maskAngle = it)) }, onGestureEnd, "°")
+                MaskSlider(R.string.matte_feather, matte.feather, 0..100, 10, { onChange(matte.copy(feather = it)) }, onGestureEnd)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.matte_invert), modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = matte.invert,
+                        onCheckedChange = { pick(matte.copy(invert = it)) },
+                        modifier = Modifier.testTag("matte-invert"),
+                    )
+                }
+            }
+
+            if (matte.isActive) {
+                Text(stringResource(R.string.matte_fill), style = MaterialTheme.typography.labelLarge)
+                MpChoiceRow(
+                    options = FillChoice.entries,
+                    selected = matte.fillChoice(),
+                    label = { stringResource(it.label) },
+                    onSelect = {
+                        pick(
+                            when (it) {
+                                FillChoice.BLACK -> matte.copy(fill = MatteFill.COLOR, fillColorArgb = 0xFF000000)
+                                FillChoice.WHITE -> matte.copy(fill = MatteFill.COLOR, fillColorArgb = WHITE)
+                                FillChoice.GREEN -> matte.copy(fill = MatteFill.COLOR, fillColorArgb = Matte.GREEN)
+                                FillChoice.BLUR -> matte.copy(fill = MatteFill.BLUR)
+                            },
+                        )
+                    },
+                    tag = { "matte-fill-${it.name.lowercase()}" },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MaskSlider(
+    label: Int,
+    value: Int,
+    range: IntRange,
+    reset: Int,
+    onChange: (Int) -> Unit,
+    onGestureEnd: () -> Unit,
+    unit: String = "%",
+) {
+    MpLabeledSlider(
+        label = stringResource(label),
+        value = value,
+        range = range,
+        onChange = onChange,
+        onChangeFinished = onGestureEnd,
+        valueText = "$value$unit",
+        resetTo = reset,
+    )
+}

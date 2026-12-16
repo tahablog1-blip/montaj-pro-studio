@@ -43,6 +43,7 @@ internal fun lookEffects(video: List<VideoSegment>): List<Effect> {
         }
     return buildList {
         // First, so the key reads the clip's own colours.
+        if (stage.hasPerson) add(PersonEffect(stage))
         if (stage.hasMatte) {
             add(
                 single(Shaders.matte) { timeUs, width, height ->

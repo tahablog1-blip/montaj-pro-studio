@@ -126,6 +126,9 @@ private fun clipTools(
                 Tool("speed", MpIcons.Speed, R.string.tool_speed, free && clip.media?.kind == MediaKind.VIDEO) {
                     vm.openPanel(EditorPanel.SPEED)
                 },
+                Tool("matte", MpIcons.Mask, R.string.tool_matte, free, clip.matte.isActive) {
+                    vm.openPanel(EditorPanel.MATTE)
+                },
                 Tool("rotate", MpIcons.Rotate, R.string.tool_rotate, free) { vm.rotate() },
                 Tool("mirror", MpIcons.Mirror, R.string.tool_mirror, free) { vm.mirror() },
                 Tool("fill", MpIcons.Fullscreen, R.string.tool_fill, free, clip.fillFrame) { vm.toggleFill() },
