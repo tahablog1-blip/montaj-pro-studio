@@ -56,7 +56,7 @@ object Keyframes {
  * shows the next one, so the answer stays just inside.
  */
 fun Clip.sourceTime(filmUs: Long): Long =
-    sourceInUs + (filmUs - startUs).coerceIn(0, (durationUs - US_PER_MS).coerceAtLeast(0))
+    sourceAt((filmUs - startUs).coerceIn(0, (durationUs - US_PER_MS).coerceAtLeast(0)))
 
 /** The value of an effect's setting at a moment of the source. */
 fun ClipEffect.valueAt(value: EffectValue, sourceUs: Long): Float {

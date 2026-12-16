@@ -558,6 +558,12 @@ class EditorViewModel @Inject constructor(
         commit(editor.setVolume(current, id, percent), "volume-$id")
     }
 
+    fun setSpeed(percent: Int, keepPitch: Boolean) {
+        val current = project ?: return
+        val id = state.value.selectedClipId ?: return
+        commit(editor.setSpeed(current, id, percent, keepPitch), "speed-$id")
+    }
+
     fun setFades(fadeInUs: Long, fadeOutUs: Long) {
         val current = project ?: return
         val id = state.value.selectedClipId ?: return
@@ -885,7 +891,7 @@ class EditorViewModel @Inject constructor(
             ?: current.mainTrack.clips.lastOrNull()
             ?: return null
         val media = clip.media ?: return null
-        val atUs = clip.sourceInUs + (position - clip.startUs).coerceIn(0, (clip.durationUs - 1).coerceAtLeast(0))
+        val atUs = clip.sourceAt((position - clip.startUs).coerceIn(0, (clip.durationUs - 1).coerceAtLeast(0)))
         return thumbnails.load(media.uri, media.kind == MediaKind.IMAGE, atUs, STUDIO_FRAME_PX)
     }
 

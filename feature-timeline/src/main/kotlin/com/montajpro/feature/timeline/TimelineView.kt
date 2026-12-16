@@ -398,7 +398,7 @@ private fun ClipBlock(
                         val atUs = if (isImage) {
                             0L
                         } else {
-                            val raw = clip.sourceInUs + ((slot + 0.5f) * thumbPx / pxPerUs).toLong()
+                            val raw = clip.sourceAt(((slot + 0.5f) * thumbPx / pxPerUs).toLong())
                             raw.coerceAtMost(clip.sourceOutUs) / 500_000L * 500_000L
                         }
                         MpThumbnail(

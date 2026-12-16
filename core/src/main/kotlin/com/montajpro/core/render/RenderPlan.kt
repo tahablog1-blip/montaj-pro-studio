@@ -5,6 +5,7 @@ import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
+import com.montajpro.core.model.ClipSpeed
 import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.Keyframe
 import com.montajpro.core.model.MediaKind
@@ -55,8 +56,14 @@ data class VideoSegment(
     val transform: Map<TransformValue, Int> = emptyMap(),
     val transformKeys: Map<TransformValue, List<Keyframe>> = emptyMap(),
     val fillFrame: Boolean = false,
+    val speedPercent: Int = ClipSpeed.NORMAL,
+    val keepPitch: Boolean = true,
 ) {
-    val durationUs: Long get() = outUs - inUs
+    /** The length the segment takes in the film, after its speed. */
+    val durationUs: Long get() = ClipSpeed.onTimeline(outUs - inUs, speedPercent)
+
+    /** The source time shown [localUs] after the segment begins in the film. */
+    fun sourceAt(localUs: Long): Long = inUs + ClipSpeed.inSource(localUs, speedPercent)
 }
 
 data class AudioSegment(
@@ -128,6 +135,8 @@ object RenderPlanner {
                 transform = clip.transform,
                 transformKeys = clip.transformKeys,
                 fillFrame = clip.fillFrame,
+                speedPercent = if (media.kind == MediaKind.IMAGE) ClipSpeed.NORMAL else clip.speedPercent,
+                keepPitch = clip.keepPitch,
             )
         }
 

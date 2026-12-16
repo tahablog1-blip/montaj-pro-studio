@@ -42,8 +42,8 @@ private fun TransformValue.text(value: Int): String =
 internal fun TransformControls(clip: Clip, playhead: () -> Long, actions: LookActions) {
     // The moment of the source under the playhead, where keyframes live.
     val sourceUs = clip.sourceTime(playhead())
-    val offsetUs = sourceUs - clip.sourceInUs
-    val keyTimes = clip.transformKeys.values.flatten().map { it.timeUs - clip.sourceInUs }.distinct()
+    val offsetUs = clip.offsetOf(sourceUs)
+    val keyTimes = clip.transformKeys.values.flatten().map { clip.offsetOf(it.timeUs) }.distinct()
     Column(Modifier.fillMaxWidth()) {
         MpClipScrubber(clip.durationUs, offsetUs, keyTimes, actions::seekInClip)
         if (keyTimes.isEmpty()) {

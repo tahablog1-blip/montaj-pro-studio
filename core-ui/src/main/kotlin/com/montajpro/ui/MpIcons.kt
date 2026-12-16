@@ -114,6 +114,8 @@ object MpIcons {
     /** The distance between two players. */
     val LinkMeasure by icon("M4 12h16M4 8v8M20 8v8M8 12l-2-2M8 12l-2 2M16 12l2-2M16 12l2 2")
     val Bigger by icon("M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6")
+    /** How fast a clip plays. */
+    val Speed by icon("M4 17a8 8 0 1 1 16 0M12 17l4-6M7 13.5l-1-.6M17 13.5l1-.6M12 9V8")
     val Smaller by icon("M10 5v5H5M14 19v-5h5M10 10L4 4M14 14l6 6")
 
     private fun icon(path: String, mirror: Boolean = false, filled: Boolean = false): Lazy<ImageVector> = lazy {

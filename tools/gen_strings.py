@@ -1598,6 +1598,11 @@ STRINGS = {
     "tactics_auto_ball": ("حامل الكرة والتمرير", "Ball and passes"),
     "tactics_auto_drawn": ("رُسم التحليل: %1$d عناصر تتحرك مع اللاعبين. كل عنصر قابل للتعديل أو الحذف.", "Analysis drawn: %1$d elements moving with the players. Each one can be changed or removed."),
     "tactics_auto_none": ("تتبعت اللاعبين، لكنهم لم يبقوا في الصورة معاً وقتاً كافياً لرسم التحليل. جرّب لقطة أوسع أو أطول.", "The players were followed but not on screen together long enough to draw the analysis. Try a wider or longer shot."),
+    "tool_speed": ("السرعة", "Speed"),
+    "speed_title": ("سرعة المقطع", "Clip speed"),
+    "speed_exact": ("السرعة بالضبط", "Exact speed"),
+    "speed_keep_pitch": ("الحفاظ على طبقة الصوت", "Keep voice pitch"),
+    "speed_hint": ("تغيير السرعة يغيّر طول المقطع على الخط الزمني، وتتحرك المقاطع بعده معه.", "Changing the speed changes the clip's length on the timeline, and the clips after it move with it."),
 }
 
 

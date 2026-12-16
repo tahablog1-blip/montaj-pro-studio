@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.MAIN_TRACK_ID
+import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
 import com.montajpro.feature.effects.LookTab
@@ -118,6 +119,9 @@ private fun clipTools(
                 },
                 Tool("volume", MpIcons.Volume, R.string.tool_volume, free && clip.media?.hasAudio == true) {
                     vm.openPanel(EditorPanel.VOLUME)
+                },
+                Tool("speed", MpIcons.Speed, R.string.tool_speed, free && clip.media?.kind == MediaKind.VIDEO) {
+                    vm.openPanel(EditorPanel.SPEED)
                 },
                 Tool("rotate", MpIcons.Rotate, R.string.tool_rotate, free) { vm.rotate() },
                 Tool("mirror", MpIcons.Mirror, R.string.tool_mirror, free) { vm.mirror() },

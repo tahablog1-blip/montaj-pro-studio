@@ -122,11 +122,28 @@ data class Clip(
     val verse: VerseRef? = null,
     /** A tactical element of a [TrackType.TACTIC] track. */
     val tactic: TacticSpec? = null,
+    /**
+     * Percent of normal speed. Only a video on the video track plays at another speed; its place on
+     * the timeline is then its source length divided by the speed.
+     */
+    val speedPercent: Int = 100,
+    /** Whether the voice keeps its pitch when the speed changes. */
+    val keepPitch: Boolean = true,
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 
-    val durationUs: Long get() = sourceOutUs - sourceInUs
+    /** The length of the source the clip plays. */
+    val sourceSpanUs: Long get() = sourceOutUs - sourceInUs
+
+    /** The length on the timeline. */
+    val durationUs: Long get() = ClipSpeed.onTimeline(sourceSpanUs, speedPercent)
     val endUs: Long get() = startUs + durationUs
+
+    /** The source time shown [localUs] after the clip begins on the timeline. */
+    fun sourceAt(localUs: Long): Long = sourceInUs + ClipSpeed.inSource(localUs, speedPercent)
+
+    /** How long after the clip begins on the timeline the source moment [sourceUs] shows. */
+    fun offsetOf(sourceUs: Long): Long = ClipSpeed.onTimeline(sourceUs - sourceInUs, speedPercent)
 
     /** Images and text have no source length, so they can be stretched freely. */
     val isStill: Boolean get() = media == null || media.kind == MediaKind.IMAGE
@@ -175,4 +192,24 @@ data class Project(
         }
         return null
     }
+}
+
+/** Clip speed: the timeline and the source run at different rates when it is not 100%. */
+object ClipSpeed {
+    const val MIN_PERCENT = 10
+    const val MAX_PERCENT = 1000
+    const val NORMAL = 100
+
+    /** The ready-made speeds offered in the editor. */
+    val PRESETS = listOf(10, 25, 50, 75, 100, 125, 150, 200, 300, 400, 600, 1000)
+
+    fun clamp(percent: Int): Int = percent.coerceIn(MIN_PERCENT, MAX_PERCENT)
+
+    /** Timeline length of [sourceUs] of source; rounded down, as the player does. */
+    fun onTimeline(sourceUs: Long, percent: Int): Long =
+        if (percent == NORMAL) sourceUs else sourceUs * NORMAL / clamp(percent)
+
+    /** Source length played during [timelineUs] of the timeline. */
+    fun inSource(timelineUs: Long, percent: Int): Long =
+        if (percent == NORMAL) timelineUs else timelineUs * clamp(percent) / NORMAL
 }

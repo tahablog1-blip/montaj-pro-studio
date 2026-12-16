@@ -130,8 +130,8 @@ private fun Controls(clip: Clip, effect: ClipEffect, playhead: () -> Long, actio
     val type = effect.type
     // The moment of the source under the playhead, where keyframes live.
     val sourceUs = clip.sourceTime(playhead())
-    val offsetUs = sourceUs - clip.sourceInUs
-    val keyTimes = effect.keys.values.flatten().map { it.timeUs - clip.sourceInUs }.distinct()
+    val offsetUs = clip.offsetOf(sourceUs)
+    val keyTimes = effect.keys.values.flatten().map { clip.offsetOf(it.timeUs) }.distinct()
     MpClipScrubber(clip.durationUs, offsetUs, keyTimes, actions::seekInClip)
     if (keyTimes.isEmpty()) Note(stringResource(R.string.key_hint))
 
@@ -204,8 +204,8 @@ private fun Controls(clip: Clip, effect: ClipEffect, playhead: () -> Long, actio
 @Composable
 private fun Window(clip: Clip, effect: ClipEffect, actions: LookActions) {
     val duration = clip.durationUs
-    val from = (effect.fromUs - clip.sourceInUs).coerceIn(0, duration)
-    val to = if (effect.toUs == Long.MAX_VALUE) duration else (effect.toUs - clip.sourceInUs).coerceIn(0, duration)
+    val from = clip.offsetOf(effect.fromUs).coerceIn(0, duration)
+    val to = if (effect.toUs == Long.MAX_VALUE) duration else clip.offsetOf(effect.toUs).coerceIn(0, duration)
     val range = 0..(duration / US_PER_MS).toInt()
     val shortest = MIN_WINDOW_US.coerceAtMost(duration)
     MpLabeledSlider(
@@ -215,7 +215,7 @@ private fun Window(clip: Clip, effect: ClipEffect, actions: LookActions) {
         onChange = { ms ->
             val start = (ms * US_PER_MS).coerceIn(0, (to - shortest).coerceAtLeast(0))
             actions.dragSettings(effect.type) { it, _ ->
-                it.copy(fromUs = if (start <= 0) 0 else clip.sourceInUs + start)
+                it.copy(fromUs = if (start <= 0) 0 else clip.sourceAt(start))
             }
         },
         onChangeFinished = actions::gestureEnd,
@@ -229,7 +229,7 @@ private fun Window(clip: Clip, effect: ClipEffect, actions: LookActions) {
         onChange = { ms ->
             val end = (ms * US_PER_MS).coerceIn((from + shortest).coerceAtMost(duration), duration)
             actions.dragSettings(effect.type) { it, _ ->
-                it.copy(toUs = if (end >= duration) Long.MAX_VALUE else clip.sourceInUs + end)
+                it.copy(toUs = if (end >= duration) Long.MAX_VALUE else clip.sourceAt(end))
             }
         },
         onChangeFinished = actions::gestureEnd,

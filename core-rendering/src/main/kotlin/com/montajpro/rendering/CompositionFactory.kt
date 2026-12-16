@@ -9,8 +9,10 @@ import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.SpeedParameters
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.ScaleAndRotateTransformation
@@ -22,6 +24,7 @@ import androidx.media3.transformer.Effects
 import com.montajpro.audio.ExactLengthProcessor
 import com.montajpro.audio.VolumeEnvelopeProcessor
 import com.montajpro.core.export.FrameSize
+import com.montajpro.core.model.ClipSpeed
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.render.AudioLane
 import com.montajpro.core.render.AudioSegment
@@ -141,7 +144,18 @@ class CompositionFactory(
             .setRemoveAudio(!audible)
             .setEffects(Effects(audioProcessors, videoEffects))
         if (isImage) builder.setFrameRate(stillFrameRate)
+        if (!isImage && segment.speedPercent != ClipSpeed.NORMAL) {
+            builder.setSpeed(SpeedParameters(ConstantSpeed(segment.speedPercent / 100f), segment.keepPitch))
+            // A faster clip shows more source frames each second; keep only as many as the film needs.
+            if (segment.speedPercent > ClipSpeed.NORMAL) builder.setFrameRate(MAX_SPED_UP_FRAME_RATE)
+        }
         return builder.build()
+    }
+
+    /** One speed for the whole clip. */
+    private class ConstantSpeed(private val speed: Float) : SpeedProvider {
+        override fun getSpeed(timeUs: Long): Float = speed
+        override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
     }
 
     private fun audioSequence(lane: AudioLane): EditedMediaItemSequence {
@@ -184,5 +198,6 @@ class CompositionFactory(
 
     private companion object {
         const val PREVIEW_STILL_FRAME_RATE = 30
+        const val MAX_SPED_UP_FRAME_RATE = 60
     }
 }

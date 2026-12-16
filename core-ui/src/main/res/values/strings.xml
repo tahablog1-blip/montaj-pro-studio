@@ -1512,4 +1512,9 @@
     <string name="tactics_auto_ball">حامل الكرة والتمرير</string>
     <string name="tactics_auto_drawn">رُسم التحليل: %1$d عناصر تتحرك مع اللاعبين. كل عنصر قابل للتعديل أو الحذف.</string>
     <string name="tactics_auto_none">تتبعت اللاعبين، لكنهم لم يبقوا في الصورة معاً وقتاً كافياً لرسم التحليل. جرّب لقطة أوسع أو أطول.</string>
+    <string name="tool_speed">السرعة</string>
+    <string name="speed_title">سرعة المقطع</string>
+    <string name="speed_exact">السرعة بالضبط</string>
+    <string name="speed_keep_pitch">الحفاظ على طبقة الصوت</string>
+    <string name="speed_hint">تغيير السرعة يغيّر طول المقطع على الخط الزمني، وتتحرك المقاطع بعده معه.</string>
 </resources>

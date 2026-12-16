@@ -5,6 +5,7 @@ import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
+import com.montajpro.core.model.ClipSpeed
 import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.DEFAULT_IMAGE_US
 import com.montajpro.core.model.DEFAULT_TEXT_US
@@ -350,7 +351,11 @@ class TimelineEditor(private val newId: () -> String) {
         val isMain = track.id == MAIN_TRACK_ID
 
         val maxShrink = clip.durationUs - MIN_CLIP_US
-        var maxGrow = if (clip.isStill) MAX_STILL_US - clip.durationUs else clip.sourceInUs
+        var maxGrow = if (clip.isStill) {
+            MAX_STILL_US - clip.durationUs
+        } else {
+            ClipSpeed.onTimeline(clip.sourceInUs, clip.speedPercent)
+        }
         if (!isMain) {
             val previousEnd = track.clips.filter { it.id != clipId && it.endUs <= clip.startUs }
                 .maxOfOrNull { it.endUs } ?: 0L
@@ -366,7 +371,10 @@ class TimelineEditor(private val newId: () -> String) {
                 tactic = clip.tactic?.let { TacticEditing.shiftKeys(it, -delta) },
             )
         } else {
-            clip.copy(sourceInUs = clip.sourceInUs + delta, startUs = clip.startUs + delta)
+            // The end stays where it is on the timeline, whatever the speed rounds to.
+            val newIn = (clip.sourceInUs + ClipSpeed.inSource(delta, clip.speedPercent)).coerceAtLeast(0)
+            val moved = clip.copy(sourceInUs = newIn)
+            moved.copy(startUs = clip.endUs - moved.durationUs)
         }.clampFades()
         return success(project.withClipReplaced(track, trimmed), clipId)
     }
@@ -380,7 +388,7 @@ class TimelineEditor(private val newId: () -> String) {
         var maxGrow = if (clip.isStill) {
             MAX_STILL_US - clip.durationUs
         } else {
-            clip.media!!.durationUs - clip.sourceOutUs
+            ClipSpeed.onTimeline(clip.media!!.durationUs - clip.sourceOutUs, clip.speedPercent)
         }
         if (track.id != MAIN_TRACK_ID) {
             val nextStart = track.clips.filter { it.id != clipId && it.startUs >= clip.endUs }
@@ -389,7 +397,8 @@ class TimelineEditor(private val newId: () -> String) {
         }
         val delta = deltaUs.coerceIn(-maxShrink.coerceAtLeast(0), maxGrow.coerceAtLeast(0))
         if (delta == 0L) return reject(RejectReason.NO_CHANGE)
-        val trimmed = clip.copy(sourceOutUs = clip.sourceOutUs + delta).clampFades()
+        val source = if (clip.isStill) delta else ClipSpeed.inSource(delta, clip.speedPercent)
+        val trimmed = clip.copy(sourceOutUs = clip.sourceOutUs + source).clampFades()
         return success(project.withClipReplaced(track, trimmed), clipId)
     }
 
@@ -413,7 +422,7 @@ class TimelineEditor(private val newId: () -> String) {
                 sourceInUs = 0, sourceOutUs = clip.durationUs - offset, fadeInUs = 0,
             )
         } else {
-            val cut = clip.sourceInUs + offset
+            val cut = clip.sourceAt(offset)
             left = clip.copy(sourceOutUs = cut, fadeOutUs = 0)
             right = clip.copy(id = newId(), startUs = atUs, sourceInUs = cut, fadeInUs = 0)
         }
@@ -487,14 +496,31 @@ class TimelineEditor(private val newId: () -> String) {
         if (!accepted) return reject(RejectReason.WRONG_KIND)
         val still = media.kind == MediaKind.IMAGE
         if (!still && media.durationUs < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
-        val length = if (still) clip.durationUs else minOf(clip.durationUs, media.durationUs)
+        // A picture has no speed; a video keeps the clip's speed and as much of its length as it can.
+        val speed = if (still) ClipSpeed.NORMAL else clip.speedPercent
+        val length = if (still) clip.durationUs else minOf(clip.sourceSpanUs, media.durationUs)
         val replaced = clip.shiftPinned(-clip.sourceInUs)
-            .copy(media = media, sourceInUs = 0, sourceOutUs = length)
+            .copy(media = media, sourceInUs = 0, sourceOutUs = length, speedPercent = speed)
             .clampFades()
         return success(project.withClipReplaced(track, replaced), clipId)
     }
 
     // endregion
+
+    /**
+     * Plays a video of the video track faster or slower. The clip keeps the same part of its source,
+     * so its place on the timeline grows or shrinks, and the clips after it move.
+     */
+    fun setSpeed(project: Project, clipId: String, percent: Int, keepPitch: Boolean): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (track.id != MAIN_TRACK_ID || clip.isStill) return reject(RejectReason.WRONG_KIND)
+        val speed = ClipSpeed.clamp(percent)
+        if (speed == clip.speedPercent && keepPitch == clip.keepPitch) return reject(RejectReason.NO_CHANGE)
+        if (ClipSpeed.onTimeline(clip.sourceSpanUs, speed) < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        val changed = clip.copy(speedPercent = speed, keepPitch = keepPitch).clampFades()
+        return success(project.withClipReplaced(track, changed), clipId)
+    }
 
     // region looks and movement
 

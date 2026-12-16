@@ -89,7 +89,7 @@ class StageTimeline(private val segments: List<VideoSegment>) {
     fun effect(slot: Int, timeUs: Long): EffectState? {
         val segment = segments[indexAt(timeUs)]
         val applied = segment.effects.getOrNull(slot) ?: return null
-        val sourceUs = segment.inUs + (timeUs - segment.startUs).coerceAtLeast(0)
+        val sourceUs = segment.sourceAt((timeUs - segment.startUs).coerceAtLeast(0))
         if (sourceUs < applied.fromUs || sourceUs >= applied.toUs) return null
         val opacity = applied.valueAt(EffectValue.OPACITY, sourceUs) / 100f
         if (opacity <= 0f) return null
@@ -114,7 +114,7 @@ class StageTimeline(private val segments: List<VideoSegment>) {
         val localUs = timeUs - segment.startUs
         val moving = MotionMath.pose(segment.motion, localUs, segment.durationUs, MotionTarget.PICTURE)
         if (segment.transform.isEmpty() && segment.transformKeys.isEmpty()) return moving
-        val sourceUs = segment.inUs + localUs.coerceIn(0, segment.durationUs)
+        val sourceUs = segment.sourceAt(localUs.coerceIn(0, segment.durationUs))
         fun value(which: TransformValue): Float {
             val keyed = segment.transformKeys[which]
             return if (keyed.isNullOrEmpty()) {

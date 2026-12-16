@@ -72,6 +72,7 @@ import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.TrackType
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.feature.audio.AudioPanel
+import com.montajpro.feature.audio.SpeedPanel
 import com.montajpro.feature.effects.LookPanel
 import com.montajpro.feature.football.FootballStudio
 import com.montajpro.feature.football.GraphicEdits
@@ -658,6 +659,13 @@ private fun Controls(
                 onClose = viewModel::closePanel,
             )
 
+            state.panel == EditorPanel.SPEED && selection != null -> SpeedPanel(
+                clip = selection.second,
+                onSpeed = viewModel::setSpeed,
+                onGestureEnd = viewModel::onGestureEnd,
+                onClose = viewModel::closePanel,
+            )
+
             state.panel == EditorPanel.PROJECT -> ProjectPanel(project, viewModel)
 
             state.panel == EditorPanel.GRAPHIC && selection?.second?.graphic != null -> {
@@ -708,7 +716,7 @@ private fun Look(state: EditorUiState, clip: Clip, project: Project, viewModel: 
     val media = clip.media ?: return
     val isImage = media.kind == MediaKind.IMAGE
     // A moment inside the clip, past any black first frame.
-    val atUs = clip.sourceInUs + minOf(clip.durationUs / 2, 1_000_000L)
+    val atUs = clip.sourceAt(minOf(clip.durationUs / 2, 1_000_000L))
     val frame by produceState<Bitmap?>(null, media.uri, atUs) {
         value = viewModel.thumbnails.load(media.uri, isImage, atUs, EFFECT_THUMB_PX)
     }

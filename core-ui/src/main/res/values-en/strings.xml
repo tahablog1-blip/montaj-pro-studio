@@ -1512,4 +1512,9 @@
     <string name="tactics_auto_ball">Ball and passes</string>
     <string name="tactics_auto_drawn">Analysis drawn: %1$d elements moving with the players. Each one can be changed or removed.</string>
     <string name="tactics_auto_none">The players were followed but not on screen together long enough to draw the analysis. Try a wider or longer shot.</string>
+    <string name="tool_speed">Speed</string>
+    <string name="speed_title">Clip speed</string>
+    <string name="speed_exact">Exact speed</string>
+    <string name="speed_keep_pitch">Keep voice pitch</string>
+    <string name="speed_hint">Changing the speed changes the clip\'s length on the timeline, and the clips after it move with it.</string>
 </resources>

@@ -3,6 +3,7 @@ package com.montajpro.core.codec
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
+import com.montajpro.core.model.ClipSpeed
 import com.montajpro.core.model.ColorAdjustment
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.ColorSpec
@@ -44,9 +45,10 @@ class ProjectFormatException(message: String, cause: Throwable? = null) : Except
  * 5: clips that cover the frame.
  * 6: captions that show Quran text.
  * 7: tactical drawing.
+ * 8: speed, colour curves and LUTs, masks, keyed backgrounds, followed objects and motion curves.
  */
 object ProjectCodec {
-    const val SCHEMA_VERSION = 7
+    const val SCHEMA_VERSION = 8
 
     fun encode(project: Project): String = Json.write(
         mapOf(
@@ -150,6 +152,8 @@ object ProjectCodec {
         put("rotation", clip.rotationDegrees)
         put("mirrored", clip.mirrored)
         if (clip.fillFrame) put("fill", true)
+        if (clip.speedPercent != ClipSpeed.NORMAL) put("speed", clip.speedPercent)
+        if (!clip.keepPitch) put("keepPitch", false)
         clip.media?.let {
             put(
                 "media",
@@ -243,6 +247,8 @@ object ProjectCodec {
         rotationDegrees = ((map.int("rotation", 0) % 360 + 360) % 360) / 90 * 90,
         mirrored = map["mirrored"] == true,
         fillFrame = map["fill"] == true,
+        speedPercent = ClipSpeed.clamp(map.int("speed", ClipSpeed.NORMAL)),
+        keepPitch = map["keepPitch"] != false,
         media = map["media"]?.asMap()?.let {
             MediaRef(
                 uri = it.string("uri"),
