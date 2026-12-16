@@ -141,6 +141,14 @@ private fun Setup(viewModel: TacticStudioViewModel, coach: CoachUi) {
             color = MpColors.Warning,
             modifier = Modifier.testTag("coach-problem"),
         )
+        if (coach.problemDetail.isNotBlank()) {
+            Text(
+                stringResource(R.string.coach_problem_said, coach.problemDetail),
+                style = MaterialTheme.typography.bodySmall,
+                color = MpColors.Muted,
+                modifier = Modifier.testTag("coach-problem-detail"),
+            )
+        }
     }
     MpPrimaryButton(
         stringResource(R.string.coach_run),

@@ -26,7 +26,8 @@ enum class CoachProblem {
     NO_VIDEO,
 }
 
-class CoachException(val problem: CoachProblem, message: String) : Exception(message)
+/** [detail] is what the service itself said, when it said something, to show the user as it came. */
+class CoachException(val problem: CoachProblem, message: String, val detail: String = "") : Exception(message)
 
 data class HttpAnswer(val code: Int, val body: String)
 
@@ -46,8 +47,14 @@ object CoachClient {
     const val CLAUDE_BETA = "server-side-fallback-2026-07-01"
     const val CLAUDE_MAX_TOKENS = 16000
 
-    /** Tried in order: a model that is not there (404) moves on to the next. */
-    val GEMINI_MODELS = listOf("gemini-3.8-flash", "gemini-flash-latest")
+    /**
+     * Tried in order. A model that is gone, overloaded, failing or out of its own free quota moves
+     * on to the next; each has its own free quota and its own load.
+     */
+    val GEMINI_MODELS = listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-flash-latest")
+
+    /** Waits before trying the same model again after a busy or failing answer, in milliseconds. */
+    val RETRY_WAITS_MS = listOf(3_000L, 8_000L)
 
     fun geminiUrl(model: String) = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
 
@@ -81,7 +88,7 @@ object CoachClient {
         return CoachCall(CLAUDE_URL, headers, Json.write(body))
     }
 
-    fun gemini(key: String, model: String, scene: CoachScene, pictures: List<ByteArray>): CoachCall {
+    fun gemini(key: String, model: String, scene: CoachScene, pictures: List<ByteArray>, schema: Boolean = true): CoachCall {
         val parts = ArrayList<Any?>()
         pictures.forEachIndexed { i, jpeg ->
             parts += mapOf("text" to "صورة ${i + 1}")
@@ -91,10 +98,12 @@ object CoachClient {
         val body = linkedMapOf<String, Any?>(
             "systemInstruction" to mapOf("parts" to listOf(mapOf("text" to CoachPrompt.system))),
             "contents" to listOf(mapOf("role" to "user", "parts" to parts)),
-            "generationConfig" to mapOf(
-                "responseMimeType" to "application/json",
-                "responseSchema" to CoachPrompt.geminiSchema(),
-            ),
+            // Without the schema the shape is still asked for in the prompt; kept for a model that fails on it.
+            "generationConfig" to if (schema) {
+                mapOf("responseMimeType" to "application/json", "responseSchema" to CoachPrompt.geminiSchema())
+            } else {
+                mapOf("responseMimeType" to "application/json")
+            },
         )
         val headers = linkedMapOf("x-goog-api-key" to key, "content-type" to "application/json")
         return CoachCall(geminiUrl(model), headers, Json.write(body))
@@ -134,39 +143,39 @@ object CoachClient {
     /** What went wrong, from the status and the error the service sent, or null when it went well. */
     fun failure(provider: CoachProvider, answer: HttpAnswer): CoachException? {
         if (answer.code in 200..299) return null
-        val message = runCatching {
-            val root = Json.parse(answer.body) as? Map<*, *>
-            val error = root?.get("error") as? Map<*, *>
-            listOfNotNull(error?.get("message") as? String, error?.get("status") as? String, error?.get("type") as? String).joinToString(" ")
-        }.getOrDefault("")
-        val lower = message.lowercase()
+        val error = runCatching { ((Json.parse(answer.body) as? Map<*, *>)?.get("error") as? Map<*, *>) }.getOrNull()
+        val said = (error?.get("message") as? String).orEmpty().trim()
+        val kind = listOfNotNull(error?.get("status") as? String, error?.get("type") as? String).joinToString(" ")
+        val lower = "$said $kind".lowercase()
         val problem = when {
             answer.code == 401 || answer.code == 403 -> CoachProblem.KEY_REJECTED
             lower.contains("api key") || lower.contains("api_key") -> CoachProblem.KEY_REJECTED
             lower.contains("credit balance") || lower.contains("billing") -> CoachProblem.NO_CREDIT
-            answer.code == 429 && provider == CoachProvider.GEMINI && (lower.contains("quota") || lower.contains("resource_exhausted")) -> CoachProblem.NO_CREDIT
+            // Google's free tier says "quota" both for a minute's limit and for a day's.
+            answer.code == 429 && provider == CoachProvider.GEMINI && (lower.contains("perday") || lower.contains("per day")) -> CoachProblem.NO_CREDIT
             answer.code == 429 -> CoachProblem.TOO_MANY
             answer.code == 529 || answer.code >= 500 -> CoachProblem.BUSY
             else -> CoachProblem.UNREADABLE
         }
-        return CoachException(problem, "HTTP ${answer.code}: ${message.take(200)}")
+        val detail = "${answer.code}${if (kind.isNotBlank()) " $kind" else ""}${if (said.isNotBlank()) ": $said" else ""}"
+        return CoachException(problem, "HTTP ${answer.code}: ${said.take(200)}", detail.take(300))
     }
 
     /**
      * Asks [provider] for a reading of [scene] and its [pictures] (JPEG), through [http]. Throws
      * [CoachException] for every failure, so the caller has one thing to catch.
      */
-    fun ask(provider: CoachProvider, key: String, scene: CoachScene, pictures: List<ByteArray>, http: HttpPost): CoachReading {
+    fun ask(
+        provider: CoachProvider,
+        key: String,
+        scene: CoachScene,
+        pictures: List<ByteArray>,
+        http: HttpPost,
+        sleep: (Long) -> Unit = Thread::sleep,
+    ): CoachReading {
         val text = when (provider) {
-            CoachProvider.CLAUDE -> readClaude(send(http, claude(key, scene, pictures)))
-            CoachProvider.GEMINI -> {
-                var answer: HttpAnswer? = null
-                for (model in GEMINI_MODELS) {
-                    answer = send(http, gemini(key, model, scene, pictures))
-                    if (answer.code != 404) break
-                }
-                readGemini(answer!!)
-            }
+            CoachProvider.CLAUDE -> readClaude(withRetries(sleep) { send(http, claude(key, scene, pictures)) })
+            CoachProvider.GEMINI -> askGemini(key, scene, pictures, http, sleep)
         }
         val reading = try {
             CoachReading.parse(text, scene.lengthSeconds)
@@ -175,6 +184,45 @@ object CoachClient {
         }
         if (reading.isEmpty) throw CoachException(CoachProblem.UNREADABLE, "empty reading")
         return reading
+    }
+
+    /** A busy or failing answer (5xx) is asked again after a wait, up to [RETRY_WAITS_MS]. */
+    private fun withRetries(sleep: (Long) -> Unit, call: () -> HttpAnswer): HttpAnswer {
+        var answer = call()
+        for (wait in RETRY_WAITS_MS) {
+            if (answer.code < 500) break
+            sleep(wait)
+            answer = call()
+        }
+        return answer
+    }
+
+    /**
+     * Each model in turn. A busy or failing model is asked again after a wait, once more without the
+     * answer schema, and then the next model is tried; so is one that is gone or out of its quota. A
+     * rejected key or anything else the next model would answer the same way stops at once. When
+     * every model fails, the last failure is the one reported.
+     */
+    private fun askGemini(key: String, scene: CoachScene, pictures: List<ByteArray>, http: HttpPost, sleep: (Long) -> Unit): String {
+        var last: CoachException? = null
+        for (model in GEMINI_MODELS) {
+            var answer = withRetries(sleep) { send(http, gemini(key, model, scene, pictures)) }
+            if (answer.code >= 500) answer = send(http, gemini(key, model, scene, pictures, schema = false))
+            val problem = failure(CoachProvider.GEMINI, answer)
+            if (problem == null) {
+                try {
+                    return readGemini(answer)
+                } catch (e: CoachException) {
+                    if (e.problem != CoachProblem.UNREADABLE) throw e
+                    last = e
+                    continue
+                }
+            }
+            last = problem
+            val next = answer.code == 404 || answer.code >= 500 || answer.code == 429
+            if (!next) throw problem
+        }
+        throw last ?: CoachException(CoachProblem.BUSY, "no model")
     }
 
     private fun send(http: HttpPost, call: CoachCall): HttpAnswer = try {

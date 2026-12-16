@@ -120,10 +120,50 @@ class CoachTest {
             asked += url
             if (asked.size == 1) HttpAnswer(404, """{"error":{"message":"not found"}}""") else HttpAnswer(200, answer)
         }
-        val r = CoachClient.ask(CoachProvider.GEMINI, "g", scene, pictures, http)
+        val r = CoachClient.ask(CoachProvider.GEMINI, "g", scene, pictures, http, sleep = {})
         assertEquals(2, asked.size)
-        assertTrue(asked[1].contains("gemini-flash-latest"))
+        assertTrue(asked[1].contains(CoachClient.GEMINI_MODELS[1]))
         assertEquals("هجمة منظمة.", r.summary)
+    }
+
+    @Test
+    fun aBusyGeminiIsAskedAgainThenWithoutTheSchemaThenAnotherModel() {
+        val asked = ArrayList<Pair<String, Boolean>>()
+        val waits = ArrayList<Long>()
+        val answer = Json.write(mapOf("candidates" to listOf(mapOf("finishReason" to "STOP", "content" to mapOf("parts" to listOf(mapOf("text" to reading)))))))
+        val busy = """{"error":{"code":503,"message":"The model is overloaded. Please try again later.","status":"UNAVAILABLE"}}"""
+        val http = HttpPost { url, _, body ->
+            asked += url to body.contains("responseSchema")
+            if (url.contains(CoachClient.GEMINI_MODELS[0])) HttpAnswer(503, busy) else HttpAnswer(200, answer)
+        }
+        val r = CoachClient.ask(CoachProvider.GEMINI, "g", scene, pictures, http, sleep = { waits += it })
+        assertEquals("هجمة منظمة.", r.summary)
+        assertEquals(CoachClient.RETRY_WAITS_MS, waits)
+        // Three tries with the schema, one without, then the next model.
+        assertEquals(listOf(true, true, true, false, true), asked.map { it.second })
+        assertTrue(asked.last().first.contains(CoachClient.GEMINI_MODELS[1]))
+    }
+
+    @Test
+    fun whenEveryModelIsBusyTheServicesOwnWordsAreKept() {
+        val busy = """{"error":{"code":503,"message":"The model is overloaded. Please try again later.","status":"UNAVAILABLE"}}"""
+        val http = HttpPost { _, _, _ -> HttpAnswer(503, busy) }
+        val e = try {
+            CoachClient.ask(CoachProvider.GEMINI, "g", scene, pictures, http, sleep = {}); null
+        } catch (e: CoachException) { e }
+        assertEquals(CoachProblem.BUSY, e!!.problem)
+        assertEquals("503 UNAVAILABLE: The model is overloaded. Please try again later.", e.detail)
+    }
+
+    @Test
+    fun aRejectedKeyStopsAtOnce() {
+        var calls = 0
+        val http = HttpPost { _, _, _ ->
+            calls++
+            HttpAnswer(400, """{"error":{"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}""")
+        }
+        assertProblem(CoachProblem.KEY_REJECTED) { CoachClient.ask(CoachProvider.GEMINI, "g", scene, pictures, http, sleep = {}) }
+        assertEquals(1, calls)
     }
 
     @Test
@@ -134,12 +174,14 @@ class CoachTest {
         assertEquals(CoachProblem.NO_CREDIT, CoachClient.failure(CoachProvider.CLAUDE,
             HttpAnswer(400, """{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low"}}"""))!!.problem)
         assertEquals(CoachProblem.NO_CREDIT, CoachClient.failure(CoachProvider.GEMINI,
-            HttpAnswer(429, """{"error":{"message":"You exceeded your current quota","status":"RESOURCE_EXHAUSTED"}}"""))!!.problem)
+            HttpAnswer(429, """{"error":{"message":"You exceeded your current quota. Quota exceeded for metric: generate_content_free_tier_requests, limit: 20, id: GenerateRequestsPerDayPerProjectPerModel-FreeTier","status":"RESOURCE_EXHAUSTED"}}"""))!!.problem)
+        assertEquals(CoachProblem.TOO_MANY, CoachClient.failure(CoachProvider.GEMINI,
+            HttpAnswer(429, """{"error":{"message":"You exceeded your current quota. id: GenerateRequestsPerMinutePerProjectPerModel-FreeTier","status":"RESOURCE_EXHAUSTED"}}"""))!!.problem)
         assertEquals(CoachProblem.TOO_MANY, CoachClient.failure(CoachProvider.CLAUDE, HttpAnswer(429, "{}"))!!.problem)
         assertEquals(CoachProblem.BUSY, CoachClient.failure(CoachProvider.CLAUDE, HttpAnswer(529, "{}"))!!.problem)
         assertEquals(null, CoachClient.failure(CoachProvider.CLAUDE, HttpAnswer(200, "{}")))
         val broken = HttpPost { _, _, _ -> throw IOException("offline") }
-        assertProblem(CoachProblem.NETWORK) { CoachClient.ask(CoachProvider.GEMINI, "g", scene, pictures, broken) }
+        assertProblem(CoachProblem.NETWORK) { CoachClient.ask(CoachProvider.GEMINI, "g", scene, pictures, broken, sleep = {}) }
         val junk = HttpPost { _, _, _ -> HttpAnswer(200, """{"content":[{"type":"text","text":"not json"}]}""") }
         assertProblem(CoachProblem.UNREADABLE) { CoachClient.ask(CoachProvider.CLAUDE, "k", scene, pictures, junk) }
     }

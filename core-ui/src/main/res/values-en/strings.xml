@@ -1487,7 +1487,8 @@
     <string name="coach_problem_key">The service turned the key down. Check it, or remove it and enter a new one.</string>
     <string name="coach_problem_credit">Your account with the service has no credit or free use left for now.</string>
     <string name="coach_problem_too_many">Too many requests in a short time. Try again in a minute.</string>
-    <string name="coach_problem_busy">The service is busy right now. Try again shortly.</string>
+    <string name="coach_problem_busy">The service is busy right now. The app tried again and tried other models without success. Try again in a few minutes.</string>
+    <string name="coach_problem_said">The service said: %1$s</string>
     <string name="coach_problem_refused">The service declined to analyse this part. Try another part.</string>
     <string name="coach_problem_network">No internet connection, or it dropped during the analysis.</string>
     <string name="coach_problem_unreadable">An answer came that could not be read. Try again.</string>

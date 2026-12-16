@@ -1487,7 +1487,8 @@
     <string name="coach_problem_key">رفضت الخدمة المفتاح. تأكد منه، أو احذفه وأدخل مفتاحاً جديداً.</string>
     <string name="coach_problem_credit">انتهى الرصيد أو الاستخدام المجاني لهذا اليوم في حسابك لدى الخدمة.</string>
     <string name="coach_problem_too_many">طلبات كثيرة في وقت قصير. حاول بعد دقيقة.</string>
-    <string name="coach_problem_busy">الخدمة مشغولة الآن. حاول بعد قليل.</string>
+    <string name="coach_problem_busy">الخدمة مشغولة الآن. أعاد التطبيق المحاولة وجرّب نماذج أخرى دون نجاح. حاول بعد دقائق.</string>
+    <string name="coach_problem_said">رد الخدمة: %1$s</string>
     <string name="coach_problem_refused">امتنعت الخدمة عن تحليل هذا الجزء. جرّب جزءاً آخر.</string>
     <string name="coach_problem_network">لا يوجد اتصال بالإنترنت، أو انقطع أثناء التحليل.</string>
     <string name="coach_problem_unreadable">وصل رد لا يمكن قراءته. حاول مرة أخرى.</string>

@@ -239,6 +239,8 @@ data class CoachUi(
     val progress: Float = 0f,
     val reading: CoachReading? = null,
     val problem: CoachProblem? = null,
+    /** What the service itself said about [problem], shown as it came. */
+    val problemDetail: String = "",
     /** Where on the film the part read starts. */
     val startUs: Long = 0,
 ) {
@@ -829,7 +831,7 @@ class TacticStudioViewModel @Inject constructor(
         coachKeys.lastProvider = provider
         mutableState.update { state ->
             val coach = state.coach ?: return@update state
-            if (coach.working) state else state.copy(coach = coach.copy(provider = provider, hasKey = coachKeys.has(provider), problem = null))
+            if (coach.working) state else state.copy(coach = coach.copy(provider = provider, hasKey = coachKeys.has(provider), problem = null, problemDetail = ""))
         }
     }
 
@@ -844,7 +846,7 @@ class TacticStudioViewModel @Inject constructor(
         val clean = key.trim()
         if (clean.length < MIN_KEY) return
         runCatching { coachKeys.save(coach.provider, clean) }.onFailure { Log.e(TAG, "Could not keep the key", it) }
-        mutableState.update { state -> state.copy(coach = state.coach?.copy(hasKey = coachKeys.has(coach.provider), problem = null)) }
+        mutableState.update { state -> state.copy(coach = state.coach?.copy(hasKey = coachKeys.has(coach.provider), problem = null, problemDetail = "")) }
     }
 
     fun removeCoachKey() {
@@ -866,7 +868,7 @@ class TacticStudioViewModel @Inject constructor(
         }
         val startUs = preview.positionUs.value
         mutableState.update {
-            it.copy(coach = coach.copy(step = CoachStep.READING_VIDEO, progress = 0f, problem = null, reading = null, startUs = startUs))
+            it.copy(coach = coach.copy(step = CoachStep.READING_VIDEO, progress = 0f, problem = null, problemDetail = "", reading = null, startUs = startUs))
         }
         coachJob?.cancel()
         coachJob = viewModelScope.launch {
@@ -879,7 +881,7 @@ class TacticStudioViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: CoachException) {
-                Log.w(TAG, "No reading: ${e.problem} ${e.message}")
+                Log.w(TAG, "No reading: ${e.problem} ${e.detail}")
                 Result.failure(e)
             } catch (e: Exception) {
                 Log.e(TAG, "No reading", e)
@@ -895,6 +897,7 @@ class TacticStudioViewModel @Inject constructor(
                         step = null,
                         reading = result.getOrNull() ?: now.reading,
                         problem = (result.exceptionOrNull() as? CoachException)?.problem,
+                        problemDetail = (result.exceptionOrNull() as? CoachException)?.detail.orEmpty(),
                     ),
                 )
             }
@@ -904,7 +907,7 @@ class TacticStudioViewModel @Inject constructor(
     /** Back to the settings, to read another part. */
     fun coachAgain() = mutableState.update { state ->
         val coach = state.coach ?: return@update state
-        if (coach.working) state else state.copy(coach = coach.copy(reading = null, problem = null))
+        if (coach.working) state else state.copy(coach = coach.copy(reading = null, problem = null, problemDetail = ""))
     }
 
     /** Stops a reading under way; nothing is kept. */
