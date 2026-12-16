@@ -48,6 +48,8 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.montajpro.core.export.AUDIO_BITRATES
+import com.montajpro.core.export.DirectShare
+import com.montajpro.core.export.ShareTarget
 import com.montajpro.core.export.FRAME_RATES
 import com.montajpro.core.export.PLATFORM_PRESETS
 import com.montajpro.core.export.Quality
@@ -352,8 +354,25 @@ private fun Progress(job: ExportJob.Running, onCancel: () -> Unit) {
 private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) {
     val context = LocalContext.current
     var noApp by remember { mutableStateOf(false) }
+    var missing by remember { mutableStateOf<ShareTarget?>(null) }
     val uri = Uri.parse(job.uri)
     val shareTitle = stringResource(R.string.export_share)
+    val send = {
+        Intent(Intent.ACTION_SEND)
+            .setType(MP4)
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    // Opens the app's own posting screen with the video in it; the user posts it there.
+    val sendTo = { target: ShareTarget ->
+        val app = DirectShare.installed(target) { context.isInstalled(it) }
+        if (app == null || !context.tryStart(send().setPackage(app))) {
+            missing = target
+            noApp = !context.tryStart(Intent.createChooser(send(), shareTitle))
+        } else {
+            missing = null
+        }
+    }
 
     Column(
         Modifier
@@ -384,6 +403,12 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
         if (noApp) {
             MpBanner(stringResource(R.string.export_no_player), { noApp = false }, isError = true)
         }
+        missing?.let {
+            MpBanner(
+                stringResource(if (it == ShareTarget.TIKTOK) R.string.export_no_tiktok else R.string.export_no_youtube),
+                { missing = null },
+            )
+        }
         MpPrimaryButton(
             text = stringResource(R.string.export_open),
             onClick = {
@@ -395,14 +420,18 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
             icon = MpIcons.Play,
             modifier = Modifier.fillMaxWidth(),
         )
+        MpPrimaryButton(
+            text = stringResource(R.string.export_share_tiktok),
+            onClick = { sendTo(ShareTarget.TIKTOK) },
+            icon = MpIcons.Share,
+            modifier = Modifier.fillMaxWidth().testTag("export-share-tiktok"),
+        )
         OutlinedButton(
-            onClick = {
-                val send = Intent(Intent.ACTION_SEND)
-                    .setType(MP4)
-                    .putExtra(Intent.EXTRA_STREAM, uri)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                noApp = !context.tryStart(Intent.createChooser(send, shareTitle))
-            },
+            onClick = { sendTo(ShareTarget.YOUTUBE) },
+            modifier = Modifier.fillMaxWidth().testTag("export-share-youtube"),
+        ) { Text(stringResource(R.string.export_share_youtube)) }
+        OutlinedButton(
+            onClick = { noApp = !context.tryStart(Intent.createChooser(send(), shareTitle)) },
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         ) { Text(shareTitle) }
         OutlinedButton(onClick = onAgain, modifier = Modifier.fillMaxWidth()) {
@@ -413,6 +442,14 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
 
 private fun Context.has(permission: String): Boolean =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+/** Needs the app's package listed under <queries> in the manifest on Android 11 and newer. */
+private fun Context.isInstalled(app: String): Boolean = try {
+    packageManager.getPackageInfo(app, 0)
+    true
+} catch (_: PackageManager.NameNotFoundException) {
+    false
+}
 
 private fun Context.tryStart(intent: Intent): Boolean = try {
     startActivity(intent)

@@ -335,6 +335,8 @@ class FootballStudioTest {
             app.exists("export-done") || app.exists("export-error")
         }
         assertTrue("The export reported an error (see screenshot)", app.exists("export-done"))
+        assertTrue("No TikTok button after the export", app.exists("export-share-tiktok"))
+        assertTrue("No YouTube button after the export", app.exists("export-share-youtube"))
     }
 
     private fun verifyOutput() {

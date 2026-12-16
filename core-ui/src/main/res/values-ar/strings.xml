@@ -185,6 +185,10 @@
     <string name="export_saved_to">حُفظ في المعرض داخل %1$s</string>
     <string name="export_open">تشغيل الفيديو</string>
     <string name="export_share">مشاركة</string>
+    <string name="export_share_tiktok">نشر على تيك توك</string>
+    <string name="export_share_youtube">نشر على يوتيوب</string>
+    <string name="export_no_tiktok">تيك توك غير مثبت على هاتفك، فاخترت لك المشاركة العامة.</string>
+    <string name="export_no_youtube">يوتيوب غير مثبت على هاتفك، فاخترت لك المشاركة العامة.</string>
     <string name="export_again">تصدير جديد</string>
     <string name="export_no_player">لا يوجد تطبيق على جهازك لفتح هذا الملف.</string>
     <string name="export_failed">فشل التصدير: %1$s</string>

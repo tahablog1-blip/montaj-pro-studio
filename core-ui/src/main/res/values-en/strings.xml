@@ -185,6 +185,10 @@
     <string name="export_saved_to">Saved to your gallery in %1$s</string>
     <string name="export_open">Play video</string>
     <string name="export_share">Share</string>
+    <string name="export_share_tiktok">Post on TikTok</string>
+    <string name="export_share_youtube">Post on YouTube</string>
+    <string name="export_no_tiktok">TikTok is not installed on your phone, so general sharing opened instead.</string>
+    <string name="export_no_youtube">YouTube is not installed on your phone, so general sharing opened instead.</string>
     <string name="export_again">Export again</string>
     <string name="export_no_player">No app on your device can open this file.</string>
     <string name="export_failed">Export failed: %1$s</string>
