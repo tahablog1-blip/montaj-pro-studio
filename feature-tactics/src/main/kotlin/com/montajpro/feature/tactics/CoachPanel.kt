@@ -96,7 +96,13 @@ private fun Setup(viewModel: TacticStudioViewModel, coach: CoachUi) {
         }
     } else {
         Text(
-            stringResource(if (coach.provider == CoachProvider.GEMINI) R.string.coach_key_where_gemini else R.string.coach_key_where_claude),
+            stringResource(
+                when (coach.provider) {
+                    CoachProvider.GEMINI -> R.string.coach_key_where_gemini
+                    CoachProvider.CLAUDE -> R.string.coach_key_where_claude
+                    CoachProvider.GROQ -> R.string.coach_key_where_groq
+                },
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MpColors.Muted,
         )
@@ -129,7 +135,13 @@ private fun Setup(viewModel: TacticStudioViewModel, coach: CoachUi) {
         tag = { "coach-length-$it" },
     )
     Text(
-        stringResource(if (coach.provider == CoachProvider.GEMINI) R.string.coach_sent_gemini else R.string.coach_sent_claude),
+        stringResource(
+            when (coach.provider) {
+                CoachProvider.GEMINI -> R.string.coach_sent_gemini
+                CoachProvider.CLAUDE -> R.string.coach_sent_claude
+                CoachProvider.GROQ -> R.string.coach_sent_groq
+            },
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MpColors.Muted,
         modifier = Modifier.testTag("coach-notice"),
@@ -279,6 +291,7 @@ internal val CoachProvider.labelRes: Int
     get() = when (this) {
         CoachProvider.GEMINI -> R.string.coach_gemini
         CoachProvider.CLAUDE -> R.string.coach_claude
+        CoachProvider.GROQ -> R.string.coach_groq
     }
 
 internal val CoachProblem.labelRes: Int

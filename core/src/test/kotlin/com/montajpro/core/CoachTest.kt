@@ -208,4 +208,61 @@ class CoachTest {
             assertEquals(problem, e.problem)
         }
     }
+
+    @Test
+    fun groqGetsTheTextOnlyPromptAndAStrictSchemaWithoutPictures() {
+        val call = CoachClient.groq("gsk-test", CoachClient.GROQ_MODELS[0], scene)
+        assertEquals("https://api.groq.com/openai/v1/chat/completions", call.url)
+        assertEquals("Bearer gsk-test", call.headers["authorization"])
+        val body = Json.parse(call.body) as Map<*, *>
+        assertEquals("openai/gpt-oss-120b", body["model"])
+        val format = (body["response_format"] as Map<*, *>)["json_schema"] as Map<*, *>
+        assertEquals(true, format["strict"])
+        assertTrue(!call.body.contains("image"))
+        val system = ((body["messages"] as List<*>)[0] as Map<*, *>)["content"] as String
+        assertTrue(system.contains("لن تصلك صور"))
+        assertTrue(system.contains("المواقع وحدها"))
+        assertTrue(!system.contains("ما تراه في الصور"))
+        assertTrue(!system.contains("إذا كانت الصور"))
+    }
+
+    @Test
+    fun groqReadsTheChatAnswer() {
+        val answer = Json.write(mapOf("choices" to listOf(mapOf("finish_reason" to "stop", "message" to mapOf("role" to "assistant", "content" to reading)))))
+        val r = CoachClient.ask(CoachProvider.GROQ, "g", scene, pictures, HttpPost { _, _, _ -> HttpAnswer(200, answer) }, sleep = {})
+        assertEquals("هجمة منظمة.", r.summary)
+        val cut = Json.write(mapOf("choices" to listOf(mapOf("finish_reason" to "length", "message" to mapOf("content" to "{")))))
+        assertProblem(CoachProblem.UNREADABLE) { CoachClient.readGroq(HttpAnswer(200, cut)) }
+    }
+
+    @Test
+    fun aBusyOrLimitedGroqWaitsThenTriesTheSmallerModel() {
+        val urls = ArrayList<String>()
+        val waits = ArrayList<Long>()
+        val answer = Json.write(mapOf("choices" to listOf(mapOf("finish_reason" to "stop", "message" to mapOf("content" to reading)))))
+        val limited = """{"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` on tokens per minute (TPM): Limit 8000","type":"tokens","code":"rate_limit_exceeded"}}"""
+        val http = HttpPost { _, _, body ->
+            urls += body
+            if (body.contains("gpt-oss-120b")) HttpAnswer(429, limited) else HttpAnswer(200, answer)
+        }
+        val r = CoachClient.ask(CoachProvider.GROQ, "g", scene, pictures, http, sleep = { waits += it })
+        assertEquals("هجمة منظمة.", r.summary)
+        assertEquals(CoachClient.RETRY_WAITS_MS, waits)
+        assertEquals(4, urls.size)
+        assertTrue(urls.last().contains("gpt-oss-20b"))
+    }
+
+    @Test
+    fun aDaysLimitOrABadKeyAtGroqStopsAtOnce() {
+        var calls = 0
+        val daily = """{"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` on tokens per day (TPD): Limit 200000","type":"tokens","code":"rate_limit_exceeded"}}"""
+        assertProblem(CoachProblem.NO_CREDIT) {
+            CoachClient.ask(CoachProvider.GROQ, "g", scene, pictures, HttpPost { _, _, _ -> calls++; HttpAnswer(429, daily) }, sleep = {})
+        }
+        assertEquals(1, calls)
+        val bad = """{"error":{"message":"Invalid API Key","type":"invalid_request_error","code":"invalid_api_key"}}"""
+        assertProblem(CoachProblem.KEY_REJECTED) {
+            CoachClient.ask(CoachProvider.GROQ, "g", scene, pictures, HttpPost { _, _, _ -> HttpAnswer(401, bad) }, sleep = {})
+        }
+    }
 }

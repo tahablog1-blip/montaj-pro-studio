@@ -168,6 +168,8 @@ class PlayerTrackingTest {
         compose.onNodeWithTag("coach-card").performScrollTo().performClick()
         app.awaitTag("coach-notice")
         app.awaitTag("coach-key")
+        compose.onNodeWithTag("coach-provider-GROQ").performScrollTo().performClick()
+        compose.onNodeWithTag("coach-notice").assertExists()
         compose.onNodeWithTag("coach-provider-CLAUDE").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("coach-run").performScrollTo().assertIsNotEnabled()

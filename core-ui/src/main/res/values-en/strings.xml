@@ -1464,6 +1464,8 @@
     <string name="coach_service">Service</string>
     <string name="coach_gemini">Gemini (free, with limits)</string>
     <string name="coach_claude">Claude (paid)</string>
+    <string name="coach_groq">Groq (free, with limits)</string>
+    <string name="coach_key_where_groq">Create a free key at GroqCloud, console.groq.com, then paste it here. It is kept on this phone only.</string>
     <string name="coach_key_where_gemini">Create a free key at Google AI Studio, aistudio.google.com, then paste it here. It is kept on this phone only.</string>
     <string name="coach_key_where_claude">Create a key in the Claude Console at platform.claude.com and add credit, then paste it here. It is kept on this phone only.</string>
     <string name="coach_key_label">Service key (API key)</string>
@@ -1473,6 +1475,7 @@
     <string name="coach_length">Length after the playhead</string>
     <string name="coach_seconds">%1$d s</string>
     <string name="coach_sent_gemini">Analysing sends 8 pictures from this part and the player positions to Google with your key, never the whole video. On the free tier Google may use what is sent to improve its services.</string>
+    <string name="coach_sent_groq">Analysing sends only the player and ball positions to Groq with your key, without pictures or the video, because this model does not read pictures. So the reading is less precise than Gemini or Claude. Free use has a per-minute and a per-day limit.</string>
     <string name="coach_sent_claude">Analysing sends 8 pictures from this part and the player positions to Anthropic with your key, never the whole video. Each analysis is charged to your credit, usually under US$0.15.</string>
     <string name="coach_run">Analyse this part</string>
     <string name="coach_reading_video">Reading the clip and finding the players… %1$d%%</string>

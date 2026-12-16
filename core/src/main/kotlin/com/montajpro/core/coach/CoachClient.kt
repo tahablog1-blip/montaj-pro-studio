@@ -4,7 +4,12 @@ import com.montajpro.core.codec.Json
 import java.util.Base64
 
 /** Whose AI writes the reading. The user brings a key of their own for it. */
-enum class CoachProvider { GEMINI, CLAUDE }
+enum class CoachProvider {
+    GEMINI,
+    CLAUDE,
+    /** Reads text only: it gets the positions found on the phone, without the pictures. */
+    GROQ,
+}
 
 /** Why a reading could not be had, in terms the user can act on. */
 enum class CoachProblem {
@@ -55,6 +60,12 @@ object CoachClient {
 
     /** Waits before trying the same model again after a busy or failing answer, in milliseconds. */
     val RETRY_WAITS_MS = listOf(3_000L, 8_000L)
+
+    const val GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+    /** Tried in order, like [GEMINI_MODELS]; the smaller model is the fallback when the first is busy. */
+    val GROQ_MODELS = listOf("openai/gpt-oss-120b", "openai/gpt-oss-20b")
+    const val GROQ_MAX_TOKENS = 16000
 
     fun geminiUrl(model: String) = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
 
@@ -109,6 +120,40 @@ object CoachClient {
         return CoachCall(geminiUrl(model), headers, Json.write(body))
     }
 
+    /** Groq's OpenAI-style chat request. Pictures are not sent: these models read text only. */
+    fun groq(key: String, model: String, scene: CoachScene): CoachCall {
+        val body = linkedMapOf<String, Any?>(
+            "model" to model,
+            "max_completion_tokens" to GROQ_MAX_TOKENS,
+            "messages" to listOf(
+                mapOf("role" to "system", "content" to CoachPrompt.systemTextOnly),
+                mapOf("role" to "user", "content" to CoachPrompt.user(scene)),
+            ),
+            // Strict mode decodes to the schema, which already lists every field and closes every object.
+            "response_format" to mapOf(
+                "type" to "json_schema",
+                "json_schema" to mapOf("name" to "reading", "strict" to true, "schema" to CoachPrompt.claudeSchema()),
+            ),
+        )
+        val headers = linkedMapOf("authorization" to "Bearer $key", "content-type" to "application/json")
+        return CoachCall(GROQ_URL, headers, Json.write(body))
+    }
+
+    /** The text of Groq's answer, or a [CoachException]. */
+    fun readGroq(answer: HttpAnswer): String {
+        failure(CoachProvider.GROQ, answer)?.let { throw it }
+        val root = parseOrThrow(answer.body)
+        val choice = (root["choices"] as? List<*>)?.firstOrNull() as? Map<*, *>
+            ?: throw CoachException(CoachProblem.UNREADABLE, "no choice")
+        when (choice["finish_reason"]) {
+            "content_filter" -> throw CoachException(CoachProblem.REFUSED, "blocked")
+            "length" -> throw CoachException(CoachProblem.UNREADABLE, "cut off")
+        }
+        val text = ((choice["message"] as? Map<*, *>)?.get("content") as? String).orEmpty()
+        if (text.isBlank()) throw CoachException(CoachProblem.UNREADABLE, "no text")
+        return text
+    }
+
     /** The text of Claude's answer, or a [CoachException]. */
     fun readClaude(answer: HttpAnswer): String {
         failure(CoachProvider.CLAUDE, answer)?.let { throw it }
@@ -152,7 +197,7 @@ object CoachClient {
             lower.contains("api key") || lower.contains("api_key") -> CoachProblem.KEY_REJECTED
             lower.contains("credit balance") || lower.contains("billing") -> CoachProblem.NO_CREDIT
             // Google's free tier says "quota" both for a minute's limit and for a day's.
-            answer.code == 429 && provider == CoachProvider.GEMINI && (lower.contains("perday") || lower.contains("per day")) -> CoachProblem.NO_CREDIT
+            answer.code == 429 && provider != CoachProvider.CLAUDE && (lower.contains("perday") || lower.contains("per day")) -> CoachProblem.NO_CREDIT
             answer.code == 429 -> CoachProblem.TOO_MANY
             answer.code == 529 || answer.code >= 500 -> CoachProblem.BUSY
             else -> CoachProblem.UNREADABLE
@@ -176,6 +221,7 @@ object CoachClient {
         val text = when (provider) {
             CoachProvider.CLAUDE -> readClaude(withRetries(sleep) { send(http, claude(key, scene, pictures)) })
             CoachProvider.GEMINI -> askGemini(key, scene, pictures, http, sleep)
+            CoachProvider.GROQ -> askGroq(key, scene, http, sleep)
         }
         val reading = try {
             CoachReading.parse(text, scene.lengthSeconds)
@@ -224,6 +270,30 @@ object CoachClient {
         }
         throw last ?: CoachException(CoachProblem.BUSY, "no model")
     }
+
+    /**
+     * Each Groq model in turn. A busy answer (5xx, or 498 when Groq has no room) or a minute's rate
+     * limit is asked again after a wait, then the next model is tried; a day's limit, a rejected key
+     * or anything else stops at once.
+     */
+    private fun askGroq(key: String, scene: CoachScene, http: HttpPost, sleep: (Long) -> Unit): String {
+        var last: CoachException? = null
+        for (model in GROQ_MODELS) {
+            var answer = send(http, groq(key, model, scene))
+            for (wait in RETRY_WAITS_MS) {
+                if (!groqRetries(answer)) break
+                sleep(wait)
+                answer = send(http, groq(key, model, scene))
+            }
+            val problem = failure(CoachProvider.GROQ, answer) ?: return readGroq(answer)
+            last = problem
+            if (!groqRetries(answer) && answer.code != 404) throw problem
+        }
+        throw last ?: CoachException(CoachProblem.BUSY, "no model")
+    }
+
+    private fun groqRetries(answer: HttpAnswer): Boolean =
+        answer.code >= 498 || (answer.code == 429 && failure(CoachProvider.GROQ, answer)?.problem == CoachProblem.TOO_MANY)
 
     private fun send(http: HttpPost, call: CoachCall): HttpAnswer = try {
         http.post(call.url, call.headers, call.body)

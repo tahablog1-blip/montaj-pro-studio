@@ -61,7 +61,8 @@ class CoachEngine @Inject constructor(
                 if (frames.size >= PICTURES) return@read false
                 val small = ArrayPicture.copyOf(picture, widest(picture.width, picture.height))
                 frames += CoachScan.frame(detector, small, (us - target.fromUs) / 1e6)
-                pictures += jpeg(small)
+                // Groq reads text only, so its pictures would never be sent.
+                if (provider != CoachProvider.GROQ) pictures += jpeg(small)
                 onStep(CoachStep.READING_VIDEO, frames.size / PICTURES.toFloat())
                 frames.size < PICTURES
             }

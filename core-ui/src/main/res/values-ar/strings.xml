@@ -1464,6 +1464,8 @@
     <string name="coach_service">الخدمة</string>
     <string name="coach_gemini">Gemini (مجاني بحدود)</string>
     <string name="coach_claude">Claude (مدفوع)</string>
+    <string name="coach_groq">Groq (مجاني بحدود)</string>
+    <string name="coach_key_where_groq">أنشئ مفتاحاً مجانياً من موقع GroqCloud على console.groq.com، ثم الصقه هنا. يُحفظ المفتاح على هذا الهاتف فقط.</string>
     <string name="coach_key_where_gemini">أنشئ مفتاحاً مجانياً من موقع Google AI Studio على aistudio.google.com، ثم الصقه هنا. يُحفظ المفتاح على هذا الهاتف فقط.</string>
     <string name="coach_key_where_claude">أنشئ مفتاحاً من موقع Claude Console على platform.claude.com واشحن رصيداً، ثم الصقه هنا. يُحفظ المفتاح على هذا الهاتف فقط.</string>
     <string name="coach_key_label">مفتاح الخدمة (API key)</string>
@@ -1473,6 +1475,7 @@
     <string name="coach_length">طول الجزء بعد المؤشر</string>
     <string name="coach_seconds">%1$d ث</string>
     <string name="coach_sent_gemini">عند التحليل يُرسل التطبيق 8 صور من هذا الجزء ومواقع اللاعبين إلى Google بمفتاحك، ولا يُرسل الفيديو كاملاً. في الاستخدام المجاني قد تستعمل Google ما يُرسل لتحسين خدماتها.</string>
+    <string name="coach_sent_groq">عند التحليل يُرسل التطبيق مواقع اللاعبين والكرة فقط إلى Groq بمفتاحك، دون صور ودون الفيديو، لأن هذا النموذج لا يقرأ الصور. لذلك يكون الشرح أقل دقة من Gemini وClaude. للاستخدام المجاني حد في الدقيقة وحد في اليوم.</string>
     <string name="coach_sent_claude">عند التحليل يُرسل التطبيق 8 صور من هذا الجزء ومواقع اللاعبين إلى Anthropic بمفتاحك، ولا يُرسل الفيديو كاملاً. يُخصم كل تحليل من رصيدك، وهو غالباً أقل من 0.15 دولار.</string>
     <string name="coach_run">حلّل هذا الجزء</string>
     <string name="coach_reading_video">أقرأ اللقطة وأكتشف اللاعبين… %1$d%%</string>
