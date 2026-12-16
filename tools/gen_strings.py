@@ -1790,6 +1790,15 @@ STRINGS = {
     "curve_handle_first": ("المقبض الأول", "First handle"),
     "curve_handle_second": ("المقبض الثاني", "Second handle"),
     "curve_preview": ("معاينة الحركة", "Motion preview"),
+    "settings_theme": ("المظهر", "Appearance"),
+    "theme_dark": ("داكن", "Dark"),
+    "theme_light": ("فاتح", "Light"),
+    "theme_system": ("حسب الهاتف", "Match phone"),
+    "settings_theme_hint": ("شاشات التحرير والتصدير والتحليل تبقى داكنة دائماً، لتظهر ألوان الفيديو كما هي.", "Editing, export and analysis screens always stay dark, so the video's colours look true."),
+    "nav_projects": ("المشاريع", "Projects"),
+    "nav_templates": ("القوالب", "Templates"),
+    "nav_quran": ("القرآن", "Quran"),
+    "nav_settings": ("الإعدادات", "Settings"),
 }
 
 

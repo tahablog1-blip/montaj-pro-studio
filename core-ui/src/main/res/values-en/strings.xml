@@ -1704,4 +1704,13 @@
     <string name="curve_handle_first">First handle</string>
     <string name="curve_handle_second">Second handle</string>
     <string name="curve_preview">Motion preview</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">Match phone</string>
+    <string name="settings_theme_hint">Editing, export and analysis screens always stay dark, so the video\'s colours look true.</string>
+    <string name="nav_projects">Projects</string>
+    <string name="nav_templates">Templates</string>
+    <string name="nav_quran">Quran</string>
+    <string name="nav_settings">Settings</string>
 </resources>

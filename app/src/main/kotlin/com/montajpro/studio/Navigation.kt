@@ -4,29 +4,46 @@ import android.text.format.DateUtils
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.montajpro.core.domain.AppTheme
 import com.montajpro.core.model.MediaKind
 import com.montajpro.feature.editor.EditorScreen
 import com.montajpro.feature.editor.PROJECT_ID_ARG
@@ -53,6 +70,7 @@ import com.montajpro.feature.templates.TemplateDetailViewModel
 import com.montajpro.feature.templates.TemplateStep
 import com.montajpro.feature.templates.TemplatesScreen
 import com.montajpro.ui.MP_MOTION_MS
+import com.montajpro.ui.MontajTheme
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpEmptyState
 import com.montajpro.ui.MpIcons
@@ -95,122 +113,205 @@ private fun NavController.back(from: NavBackStackEntry) {
 
 private fun NavController.open(route: String) = navigate(route) { launchSingleTop = true }
 
+/** Screens for working on footage stay dark whatever the chosen look. */
+private val DarkRoutes = setOf(Routes.EDITOR, Routes.EXPORT, Routes.TACTICS)
+
+/** The four places the bottom bar moves between. */
+private enum class Tab(val route: String, val label: Int, val tag: String) {
+    PROJECTS(Routes.HOME, R.string.nav_projects, "nav-home"),
+    TEMPLATES(Routes.TEMPLATES, R.string.nav_templates, "nav-templates"),
+    QURAN(Routes.QURAN, R.string.nav_quran, "nav-quran"),
+    SETTINGS(Routes.SETTINGS, R.string.nav_settings, "nav-settings"),
+}
+
+private fun Tab.icon(): ImageVector = when (this) {
+    Tab.PROJECTS -> MpIcons.Projects
+    Tab.TEMPLATES -> MpIcons.Templates
+    Tab.QURAN -> MpIcons.Bookmark
+    Tab.SETTINGS -> MpIcons.Settings
+}
+
+private fun NavController.openTab(tab: Tab) {
+    if (tab == Tab.PROJECTS) {
+        popBackStack(Routes.HOME, inclusive = false)
+        return
+    }
+    navigate(tab.route) {
+        popUpTo(Routes.HOME) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/**
+ * [theme] is the user's choice of look. [onLight] tells the activity whether the screen
+ * now showing is light, so it can set the colour of the status bar icons.
+ */
 @Composable
-fun MontajNavHost() {
+fun MontajNavHost(theme: AppTheme = AppTheme.DARK, onLight: (Boolean) -> Unit = {}) {
     val nav = rememberNavController()
-    Surface(Modifier.fillMaxSize(), color = MpColors.Background) {
-        NavHost(
-            navController = nav,
-            startDestination = Routes.HOME,
-            enterTransition = { fadeIn(tween(MP_MOTION_MS)) },
-            exitTransition = { fadeOut(tween(MP_MOTION_MS)) },
-        ) {
-            composable(Routes.HOME) {
-                HomeScreen(
-                    onNewProject = { nav.open(Routes.NEW) },
-                    onTemplates = { nav.open(Routes.TEMPLATES) },
-                    onQuran = { nav.open(Routes.QURAN) },
-                    onTactics = { nav.open(Routes.ANALYSIS) },
-                    onOpenProject = { nav.open(Routes.editor(it)) },
-                    onSettings = { nav.open(Routes.SETTINGS) },
-                )
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    val wantsLight = when (theme) {
+        AppTheme.DARK -> false
+        AppTheme.LIGHT -> true
+        AppTheme.SYSTEM -> !isSystemInDarkTheme()
+    }
+    val light = wantsLight && route !in DarkRoutes
+    val tab = Tab.entries.firstOrNull { it.route == route }
+    LaunchedEffect(light) { onLight(light) }
+
+    MontajTheme(light = light) {
+        Surface(Modifier.fillMaxSize(), color = MpColors.Background) {
+            Column(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .then(if (tab != null) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
+                ) {
+                    Screens(nav)
+                }
+                if (tab != null) BottomBar(selected = tab, onSelect = nav::openTab)
             }
-            composable(Routes.NEW) { entry ->
-                NewProject(
-                    onCreated = { id ->
-                        nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
-                    },
-                    onClose = { nav.back(entry) },
-                )
-            }
-            composable(
-                Routes.EDITOR,
-                arguments = listOf(navArgument(PROJECT_ID_ARG) { type = NavType.StringType }),
-            ) { entry ->
-                EditorScreen(
-                    onBack = { nav.back(entry) },
-                    onExport = { nav.open(Routes.export(it)) },
-                    onTactics = { id, atUs, element -> nav.open(Routes.tactics(id, atUs, element)) },
-                )
-            }
-            composable(Routes.ANALYSIS) { entry ->
-                NewAnalysis(
-                    onCreated = { id -> nav.navigate(Routes.tactics(id)) { popUpTo(Routes.HOME) } },
-                    onClose = { nav.back(entry) },
-                )
-            }
-            composable(
-                Routes.TACTICS,
-                arguments = listOf(
-                    navArgument(TACTICS_PROJECT_ARG) { type = NavType.StringType },
-                    navArgument(TACTICS_AT_ARG) {
-                        type = NavType.LongType
-                        defaultValue = 0L
-                    },
-                    navArgument(TACTICS_ELEMENT_ARG) {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    },
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
+    NavigationBar(containerColor = MpColors.Surface, tonalElevation = 0.dp) {
+        Tab.entries.forEach { tab ->
+            NavigationBarItem(
+                selected = tab == selected,
+                onClick = { if (tab != selected) onSelect(tab) },
+                icon = { Icon(tab.icon(), contentDescription = null) },
+                label = { Text(stringResource(tab.label), maxLines = 1) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Color.White,
+                    selectedTextColor = MpColors.OnSurface,
+                    indicatorColor = MpColors.Violet,
+                    unselectedIconColor = MpColors.Muted,
+                    unselectedTextColor = MpColors.Muted,
                 ),
-            ) { entry ->
-                val id = entry.arguments?.getString(TACTICS_PROJECT_ARG).orEmpty()
-                TacticStudioScreen(
-                    onBack = {
-                        // Opened straight from the home screen, leaving goes on to the editor.
-                        if (nav.previousBackStackEntry?.destination?.route == Routes.EDITOR) {
-                            nav.back(entry)
-                        } else if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                            nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
-                        }
-                    },
-                    onExport = { nav.open(Routes.export(it)) },
-                )
-            }
-            composable(
-                Routes.EXPORT,
-                arguments = listOf(navArgument(ExportViewModel.PROJECT_ARG) { type = NavType.StringType }),
-            ) { entry ->
-                ExportScreen(onBack = { nav.back(entry) })
-            }
-            composable(Routes.TEMPLATES) { entry ->
-                TemplatesScreen(
-                    onOpen = { nav.open(Routes.template(it)) },
-                    onBack = { nav.back(entry) },
-                )
-            }
-            composable(
-                Routes.TEMPLATE,
-                arguments = listOf(navArgument(TEMPLATE_ID_ARG) { type = NavType.StringType }),
-            ) { entry ->
-                UseTemplate(
-                    onCreated = { id ->
+                modifier = Modifier.testTag(tab.tag),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Screens(nav: NavHostController) {
+    NavHost(
+        navController = nav,
+        startDestination = Routes.HOME,
+        enterTransition = { fadeIn(tween(MP_MOTION_MS)) },
+        exitTransition = { fadeOut(tween(MP_MOTION_MS)) },
+    ) {
+        composable(Routes.HOME) {
+            HomeScreen(
+                onNewProject = { nav.open(Routes.NEW) },
+                onTemplates = { nav.open(Routes.TEMPLATES) },
+                onQuran = { nav.open(Routes.QURAN) },
+                onTactics = { nav.open(Routes.ANALYSIS) },
+                onOpenProject = { nav.open(Routes.editor(it)) },
+                onSettings = { nav.open(Routes.SETTINGS) },
+            )
+        }
+        composable(Routes.NEW) { entry ->
+            NewProject(
+                onCreated = { id ->
+                    nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
+                },
+                onClose = { nav.back(entry) },
+            )
+        }
+        composable(
+            Routes.EDITOR,
+            arguments = listOf(navArgument(PROJECT_ID_ARG) { type = NavType.StringType }),
+        ) { entry ->
+            EditorScreen(
+                onBack = { nav.back(entry) },
+                onExport = { nav.open(Routes.export(it)) },
+                onTactics = { id, atUs, element -> nav.open(Routes.tactics(id, atUs, element)) },
+            )
+        }
+        composable(Routes.ANALYSIS) { entry ->
+            NewAnalysis(
+                onCreated = { id -> nav.navigate(Routes.tactics(id)) { popUpTo(Routes.HOME) } },
+                onClose = { nav.back(entry) },
+            )
+        }
+        composable(
+            Routes.TACTICS,
+            arguments = listOf(
+                navArgument(TACTICS_PROJECT_ARG) { type = NavType.StringType },
+                navArgument(TACTICS_AT_ARG) {
+                    type = NavType.LongType
+                    defaultValue = 0L
+                },
+                navArgument(TACTICS_ELEMENT_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { entry ->
+            val id = entry.arguments?.getString(TACTICS_PROJECT_ARG).orEmpty()
+            TacticStudioScreen(
+                onBack = {
+                    // Opened straight from the home screen, leaving goes on to the editor.
+                    if (nav.previousBackStackEntry?.destination?.route == Routes.EDITOR) {
+                        nav.back(entry)
+                    } else if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
-                    },
-                    onBack = { nav.back(entry) },
-                )
-            }
-            composable(Routes.QURAN) { entry ->
-                MakeQuranVideo(
-                    onCreated = { id ->
-                        nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
-                    },
-                    onBack = { nav.back(entry) },
-                    onRecitations = { nav.open(Routes.recitations(it)) },
-                )
-            }
-            composable(
-                Routes.RECITATIONS,
-                arguments = listOf(navArgument(RECITER_ARG) { type = NavType.StringType }),
-            ) { entry ->
-                RecitationsScreen(
-                    reciterId = entry.arguments?.getString(RECITER_ARG).orEmpty(),
-                    onBack = { nav.back(entry) },
-                )
-            }
-            composable(Routes.SETTINGS) { entry ->
-                SettingsScreen(onBack = { nav.back(entry) })
-            }
+                    }
+                },
+                onExport = { nav.open(Routes.export(it)) },
+            )
+        }
+        composable(
+            Routes.EXPORT,
+            arguments = listOf(navArgument(ExportViewModel.PROJECT_ARG) { type = NavType.StringType }),
+        ) { entry ->
+            ExportScreen(onBack = { nav.back(entry) })
+        }
+        composable(Routes.TEMPLATES) { entry ->
+            TemplatesScreen(
+                onOpen = { nav.open(Routes.template(it)) },
+                onBack = { nav.back(entry) },
+            )
+        }
+        composable(
+            Routes.TEMPLATE,
+            arguments = listOf(navArgument(TEMPLATE_ID_ARG) { type = NavType.StringType }),
+        ) { entry ->
+            UseTemplate(
+                onCreated = { id ->
+                    nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
+                },
+                onBack = { nav.back(entry) },
+            )
+        }
+        composable(Routes.QURAN) { entry ->
+            MakeQuranVideo(
+                onCreated = { id ->
+                    nav.navigate(Routes.editor(id)) { popUpTo(Routes.HOME) }
+                },
+                onBack = { nav.back(entry) },
+                onRecitations = { nav.open(Routes.recitations(it)) },
+            )
+        }
+        composable(
+            Routes.RECITATIONS,
+            arguments = listOf(navArgument(RECITER_ARG) { type = NavType.StringType }),
+        ) { entry ->
+            RecitationsScreen(
+                reciterId = entry.arguments?.getString(RECITER_ARG).orEmpty(),
+                onBack = { nav.back(entry) },
+            )
+        }
+        composable(Routes.SETTINGS) { entry ->
+            SettingsScreen(onBack = { nav.back(entry) })
         }
     }
 }

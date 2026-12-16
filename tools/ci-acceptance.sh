@@ -53,6 +53,7 @@ run PlayerTrackingTest
 run FreeLibraryTest
 # Fetches real recitations, so this one needs the connection too.
 run QuranFlowTest
+run NavigationTest
 
 adb exec-out run-as "$package" tar -c -C files screenshots > "$out/screenshots.tar" &&
   tar -xf "$out/screenshots.tar" -C "$out"

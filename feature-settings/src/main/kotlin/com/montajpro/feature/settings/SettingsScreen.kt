@@ -41,6 +41,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.montajpro.core.domain.AppSettings
+import com.montajpro.core.domain.AppTheme
 import com.montajpro.core.domain.PreviewQuality
 import com.montajpro.core.export.FRAME_RATES
 import com.montajpro.core.export.Quality
@@ -143,6 +144,25 @@ private fun MainPage(viewModel: SettingsViewModel, open: (Page) -> Unit) {
                 )
             },
         )
+    }
+
+    Card(R.string.settings_theme) {
+        MpChoiceRow(
+            options = AppTheme.entries,
+            selected = current.theme,
+            label = {
+                stringResource(
+                    when (it) {
+                        AppTheme.DARK -> R.string.theme_dark
+                        AppTheme.LIGHT -> R.string.theme_light
+                        AppTheme.SYSTEM -> R.string.theme_system
+                    },
+                )
+            },
+            onSelect = { value -> viewModel.update { it.copy(theme = value) } },
+            tag = { "settings-theme-${it.name.lowercase()}" },
+        )
+        Note(stringResource(R.string.settings_theme_hint))
     }
 
     Card(R.string.settings_preview_quality) {

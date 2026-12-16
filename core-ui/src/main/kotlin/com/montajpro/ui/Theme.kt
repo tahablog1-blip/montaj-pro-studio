@@ -5,7 +5,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -14,33 +18,47 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** MONTAJ PRO STUDIO design tokens: charcoal surfaces, violet to electric-blue identity. */
+/**
+ * MONTAJ PRO STUDIO design tokens: charcoal surfaces, violet to electric-blue identity.
+ * The browsing screens can switch to a light palette; editing screens stay dark.
+ * Each colour is read from snapshot state, so screens redraw when the palette changes.
+ */
 object MpColors {
-    val Background = Color(0xFF0F0F12)
-    val Surface = Color(0xFF17171C)
-    val SurfaceHigh = Color(0xFF202029)
-    val Outline = Color(0xFF30303C)
-    val OnSurface = Color(0xFFF4F3F8)
-    val Muted = Color(0xFFA5A3B5)
+    private var light by mutableStateOf(false)
+
+    val isLight: Boolean get() = light
+
+    internal fun use(value: Boolean) {
+        if (light != value) light = value
+    }
+
+    private fun pick(dark: Long, bright: Long) = Color(if (light) bright else dark)
+
+    val Background get() = pick(0xFF0F0F12, 0xFFF6F5FA)
+    val Surface get() = pick(0xFF17171C, 0xFFFFFFFF)
+    val SurfaceHigh get() = pick(0xFF202029, 0xFFECEAF3)
+    val Outline get() = pick(0xFF30303C, 0xFFD4D1E0)
+    val OnSurface get() = pick(0xFFF4F3F8, 0xFF17151F)
+    val Muted get() = pick(0xFFA5A3B5, 0xFF5E5B6E)
 
     /** Filled controls; white text on it is 5.7:1. */
     val Violet = Color(0xFF7C3AED)
 
-    /** Accents drawn directly on the dark background. */
-    val VioletLight = Color(0xFFA78BFA)
-    val Blue = Color(0xFF3AA8FF)
-    val Danger = Color(0xFFFF6B7A)
-    val Warning = Color(0xFFFBBF24)
-    val Success = Color(0xFF3DD9A0)
+    /** Accents drawn directly on the background. */
+    val VioletLight get() = pick(0xFFA78BFA, 0xFF6D28D9)
+    val Blue get() = pick(0xFF3AA8FF, 0xFF1D6FD6)
+    val Danger get() = pick(0xFFFF6B7A, 0xFFC8303F)
+    val Warning get() = pick(0xFFFBBF24, 0xFFB06F00)
+    val Success get() = pick(0xFF3DD9A0, 0xFF0F8A60)
 
     // Timeline lanes. Each hue carries meaning: it identifies the track type.
-    val TrackVideo = Color(0xFF3B2A6B)
-    val TrackText = Color(0xFF6E2A66)
-    val TrackMusic = Color(0xFF16466E)
-    val TrackSfx = Color(0xFF12544F)
-    val TrackVoice = Color(0xFF4A4318)
-    val TrackGraphic = Color(0xFF5C3A12)
-    val TrackTactic = Color(0xFF1F5A2C)
+    val TrackVideo get() = pick(0xFF3B2A6B, 0xFFDCD3F7)
+    val TrackText get() = pick(0xFF6E2A66, 0xFFF2D3EC)
+    val TrackMusic get() = pick(0xFF16466E, 0xFFD0E3F5)
+    val TrackSfx get() = pick(0xFF12544F, 0xFFCFEDE9)
+    val TrackVoice get() = pick(0xFF4A4318, 0xFFF0E9C6)
+    val TrackGraphic get() = pick(0xFF5C3A12, 0xFFF5DFC6)
+    val TrackTactic get() = pick(0xFF1F5A2C, 0xFFD2ECD7)
 
     val Identity: Brush get() = Brush.horizontalGradient(listOf(Violet, Color(0xFF2F6FED)))
 }
@@ -86,30 +104,57 @@ private val mpTypography = Typography().run {
     )
 }
 
-private val mpScheme = darkColorScheme(
-    primary = MpColors.Violet,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF2E1F5C),
-    onPrimaryContainer = Color(0xFFE9DDFF),
-    secondary = MpColors.Blue,
-    onSecondary = Color(0xFF04121F),
-    secondaryContainer = Color(0xFF2E1F5C),
-    onSecondaryContainer = Color(0xFFE9DDFF),
-    background = MpColors.Background,
-    onBackground = MpColors.OnSurface,
-    surface = MpColors.Background,
-    onSurface = MpColors.OnSurface,
-    surfaceVariant = MpColors.SurfaceHigh,
-    onSurfaceVariant = MpColors.Muted,
-    surfaceContainerLowest = MpColors.Background,
-    surfaceContainerLow = MpColors.Surface,
-    surfaceContainer = MpColors.Surface,
-    surfaceContainerHigh = MpColors.SurfaceHigh,
-    surfaceContainerHighest = MpColors.SurfaceHigh,
-    outline = MpColors.Outline,
-    outlineVariant = MpColors.Outline,
-    error = MpColors.Danger,
-)
+private fun mpScheme(light: Boolean) = if (light) {
+    lightColorScheme(
+        primary = MpColors.Violet,
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFE9DDFF),
+        onPrimaryContainer = Color(0xFF2E1F5C),
+        secondary = MpColors.Blue,
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFE9DDFF),
+        onSecondaryContainer = Color(0xFF2E1F5C),
+        background = MpColors.Background,
+        onBackground = MpColors.OnSurface,
+        surface = MpColors.Background,
+        onSurface = MpColors.OnSurface,
+        surfaceVariant = MpColors.SurfaceHigh,
+        onSurfaceVariant = MpColors.Muted,
+        surfaceContainerLowest = MpColors.Surface,
+        surfaceContainerLow = MpColors.Surface,
+        surfaceContainer = MpColors.Surface,
+        surfaceContainerHigh = MpColors.SurfaceHigh,
+        surfaceContainerHighest = MpColors.SurfaceHigh,
+        outline = MpColors.Outline,
+        outlineVariant = MpColors.Outline,
+        error = MpColors.Danger,
+    )
+} else {
+    darkColorScheme(
+        primary = MpColors.Violet,
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFF2E1F5C),
+        onPrimaryContainer = Color(0xFFE9DDFF),
+        secondary = MpColors.Blue,
+        onSecondary = Color(0xFF04121F),
+        secondaryContainer = Color(0xFF2E1F5C),
+        onSecondaryContainer = Color(0xFFE9DDFF),
+        background = MpColors.Background,
+        onBackground = MpColors.OnSurface,
+        surface = MpColors.Background,
+        onSurface = MpColors.OnSurface,
+        surfaceVariant = MpColors.SurfaceHigh,
+        onSurfaceVariant = MpColors.Muted,
+        surfaceContainerLowest = MpColors.Background,
+        surfaceContainerLow = MpColors.Surface,
+        surfaceContainer = MpColors.Surface,
+        surfaceContainerHigh = MpColors.SurfaceHigh,
+        surfaceContainerHighest = MpColors.SurfaceHigh,
+        outline = MpColors.Outline,
+        outlineVariant = MpColors.Outline,
+        error = MpColors.Danger,
+    )
+}
 
 private val mpShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
@@ -119,8 +164,12 @@ private val mpShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp),
 )
 
-/** Dark is the only theme: footage is judged against neutral dark surfaces. */
+/**
+ * Dark is the default: footage is judged against neutral dark surfaces, so editing screens
+ * always pass light = false. The browsing screens follow the user's choice.
+ */
 @Composable
-fun MontajTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = mpScheme, typography = mpTypography, shapes = mpShapes, content = content)
+fun MontajTheme(light: Boolean = false, content: @Composable () -> Unit) {
+    MpColors.use(light)
+    MaterialTheme(colorScheme = mpScheme(light), typography = mpTypography, shapes = mpShapes, content = content)
 }

@@ -1704,4 +1704,13 @@
     <string name="curve_handle_first">المقبض الأول</string>
     <string name="curve_handle_second">المقبض الثاني</string>
     <string name="curve_preview">معاينة الحركة</string>
+    <string name="settings_theme">المظهر</string>
+    <string name="theme_dark">داكن</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_system">حسب الهاتف</string>
+    <string name="settings_theme_hint">شاشات التحرير والتصدير والتحليل تبقى داكنة دائماً، لتظهر ألوان الفيديو كما هي.</string>
+    <string name="nav_projects">المشاريع</string>
+    <string name="nav_templates">القوالب</string>
+    <string name="nav_quran">القرآن</string>
+    <string name="nav_settings">الإعدادات</string>
 </resources>

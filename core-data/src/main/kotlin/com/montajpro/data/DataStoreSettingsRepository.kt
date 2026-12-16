@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.montajpro.core.domain.AppSettings
+import com.montajpro.core.domain.AppTheme
 import com.montajpro.core.domain.PreviewQuality
 import com.montajpro.core.domain.SettingsRepository
 import com.montajpro.core.export.ExportSettings
@@ -54,6 +55,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             ),
             rippleEdit = preferences[RIPPLE] ?: defaults.rippleEdit,
             snapping = preferences[SNAPPING] ?: defaults.snapping,
+            theme = named(preferences[THEME], defaults.theme),
         )
     }
 
@@ -67,6 +69,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         preferences[SAMPLE_RATE] = settings.export.sampleRate
         preferences[RIPPLE] = settings.rippleEdit
         preferences[SNAPPING] = settings.snapping
+        preferences[THEME] = settings.theme.name
     }
 
     private inline fun <reified T : Enum<T>> named(name: String?, fallback: T): T =
@@ -82,5 +85,6 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         val SAMPLE_RATE = intPreferencesKey("export_sample_rate")
         val RIPPLE = booleanPreferencesKey("ripple_edit")
         val SNAPPING = booleanPreferencesKey("snapping")
+        val THEME = stringPreferencesKey("theme")
     }
 }

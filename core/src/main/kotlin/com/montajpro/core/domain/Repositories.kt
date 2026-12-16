@@ -43,11 +43,15 @@ interface ProjectRepository {
 
 enum class PreviewQuality(val shortSide: Int) { PERFORMANCE(360), BALANCED(540), HIGH(720) }
 
+/** How the browsing screens look. Editing screens stay dark whatever is chosen here. */
+enum class AppTheme { DARK, LIGHT, SYSTEM }
+
 data class AppSettings(
     val previewQuality: PreviewQuality = PreviewQuality.BALANCED,
     val export: ExportSettings = ExportSettings(),
     val rippleEdit: Boolean = false,
     val snapping: Boolean = true,
+    val theme: AppTheme = AppTheme.DARK,
 )
 
 /** Stacks of effects the user saved by name, newest last. */
