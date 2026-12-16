@@ -8,6 +8,7 @@ import androidx.media3.effect.BitmapOverlay
 import com.montajpro.core.graphics.GraphicEngine
 import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.graphics.Scene
+import com.montajpro.core.model.Pins
 import com.montajpro.core.render.GraphicCue
 
 /**
@@ -39,8 +40,13 @@ internal class GraphicTrackOverlay(
         val scenes = cues
             .filter { presentationTimeUs >= it.startUs && presentationTimeUs < it.endUs }
             .map {
+                val (dx, dy) = Pins.at(it.pin, presentationTimeUs - it.startUs)
+                val spec = if (it.pin.isEmpty()) it.spec else it.spec.copy(
+                    offsetX = it.spec.offsetX + dx.toInt(),
+                    offsetY = it.spec.offsetY + dy.toInt(),
+                )
                 GraphicEngine.scene(
-                    it.spec, match, frameWidth, frameHeight,
+                    spec, match, frameWidth, frameHeight,
                     presentationTimeUs - it.startUs, it.endUs - it.startUs,
                 )
             }

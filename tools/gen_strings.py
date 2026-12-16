@@ -1744,6 +1744,20 @@ STRINGS = {
     "fb_st_underline": ("خط تحت الكلام", "Squiggle underline"),
     "fb_st_glow_orb": ("كرة ضوء", "Glow orb"),
     "fb_cat_sticker": ("ملصقات", "Stickers"),
+    "tool_follow": ("تتبّع", "Follow"),
+    "pin_title": ("تتبّع جسم في الفيديو", "Follow something in the video"),
+    "pin_intro": ("ضع النص أو الملصق فوق الشيء الذي تريده، وقف عند اللحظة التي يظهر فيها، ثم اضغط «ابدأ التتبع». سيتحرك معه حتى ينتهي أو يختفي الشيء.", "Place the text or sticker over the thing you want, stop where it shows, then tap Start following. It moves with it until it ends or the thing disappears."),
+    "pin_size": ("حجم الشيء المتتبَّع", "Size of the thing"),
+    "pin_size_small": ("صغير", "Small"),
+    "pin_size_medium": ("متوسط", "Medium"),
+    "pin_size_large": ("كبير", "Large"),
+    "pin_run": ("ابدأ التتبع", "Start following"),
+    "pin_stop": ("إيقاف", "Stop"),
+    "pin_remove": ("إزالة التتبع", "Remove following"),
+    "pin_done": ("تبعه لمدة %1$s ثانية.", "Followed it for %1$s seconds."),
+    "pin_no_video": ("لا يوجد فيديو متحرك تحت هذا العنصر عند المؤشر.", "There is no moving video under this item at the playhead."),
+    "pin_lost": ("لم أجد الشيء في الإطارات التالية. جرّب حجماً آخر أو لحظة أوضح.", "It could not be found in the next frames. Try another size or a clearer moment."),
+    "pin_failed": ("تعذّرت قراءة الفيديو للتتبع.", "The video could not be read for following."),
 }
 
 

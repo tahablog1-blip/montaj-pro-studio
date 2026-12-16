@@ -683,6 +683,11 @@ private fun Controls(
                 BeatPanel(beat, viewModel.beat, viewModel::closePanel)
             }
 
+            state.panel == EditorPanel.PIN && selection != null -> {
+                val pin by viewModel.pin.state.collectAsStateWithLifecycle()
+                PinPanel(pin, selection.second.pin.isNotEmpty(), viewModel.pin, viewModel::closePanel)
+            }
+
             state.panel == EditorPanel.CAPTIONS -> {
                 val captions by viewModel.captions.state.collectAsStateWithLifecycle()
                 CaptionsPanel(captions, viewModel.captions, viewModel::closePanel)

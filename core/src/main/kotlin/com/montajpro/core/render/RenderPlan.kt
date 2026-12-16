@@ -12,6 +12,7 @@ import com.montajpro.core.model.Matte
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
 import com.montajpro.core.model.MotionSpec
+import com.montajpro.core.model.PinPoint
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.TrackType
@@ -88,6 +89,8 @@ data class TextCue(
     val startUs: Long,
     val endUs: Long,
     val motion: MotionSpec = MotionSpec(),
+    /** How the text moves to follow something in the video. */
+    val pin: List<PinPoint> = emptyList(),
 )
 
 /** One match graphic, with the times it is on screen. */
@@ -96,6 +99,8 @@ data class GraphicCue(
     val spec: GraphicSpec,
     val startUs: Long,
     val endUs: Long,
+    /** How the graphic moves to follow something in the video. */
+    val pin: List<PinPoint> = emptyList(),
 )
 
 /** One tactical element, with the times it is on screen. */
@@ -157,7 +162,7 @@ object RenderPlanner {
             .filter { it.startUs < duration && it.text != null }
             .map {
                 val end = minOf(it.endUs, duration)
-                TextCue(it.id, it.text!!, it.textStyle ?: TextStyleSpec(), it.startUs, end, it.motion)
+                TextCue(it.id, it.text!!, it.textStyle ?: TextStyleSpec(), it.startUs, end, it.motion, it.pin)
             }
 
         // Cut to the film's end, so that a graphic running past it still plays its way out.
@@ -165,7 +170,7 @@ object RenderPlanner {
             .filter { it.type == TrackType.GRAPHIC && !it.muted }
             .flatMap { it.clips }
             .filter { it.startUs < duration && it.graphic != null }
-            .map { GraphicCue(it.id, it.graphic!!, it.startUs, minOf(it.endUs, duration)) }
+            .map { GraphicCue(it.id, it.graphic!!, it.startUs, minOf(it.endUs, duration), it.pin) }
 
         val tactics = project.tracks
             .filter { it.type == TrackType.TACTIC && !it.muted }

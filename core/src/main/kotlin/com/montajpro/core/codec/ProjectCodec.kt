@@ -6,7 +6,6 @@ import com.montajpro.core.grade.CurvePoint
 import com.montajpro.core.grade.LutRef
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
-import com.montajpro.core.model.Matte
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ClipSpeed
 import com.montajpro.core.model.ColorAdjustment
@@ -24,9 +23,12 @@ import com.montajpro.core.model.MAX_TRANSITION_US
 import com.montajpro.core.model.MAX_VOLUME_PERCENT
 import com.montajpro.core.model.MIN_MOTION_US
 import com.montajpro.core.model.MIN_TRANSITION_US
+import com.montajpro.core.model.Matte
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
 import com.montajpro.core.model.MotionSpec
+import com.montajpro.core.model.PinPoint
+import com.montajpro.core.model.Pins
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextAlignSpec
 import com.montajpro.core.model.TextStyleSpec
@@ -160,6 +162,7 @@ object ProjectCodec {
         if (clip.speedPercent != ClipSpeed.NORMAL) put("speed", clip.speedPercent)
         if (!clip.keepPitch) put("keepPitch", false)
         if (clip.matte != Matte()) put("matte", matte(clip.matte))
+        if (clip.pin.isNotEmpty()) put("pin", clip.pin.map { listOf(it.localUs, it.dx, it.dy) })
         clip.media?.let {
             put(
                 "media",
@@ -256,6 +259,7 @@ object ProjectCodec {
         speedPercent = ClipSpeed.clamp(map.int("speed", ClipSpeed.NORMAL)),
         keepPitch = map["keepPitch"] != false,
         matte = map["matte"]?.asMap()?.let(::readMatte) ?: Matte(),
+        pin = readPin(map["pin"]),
         media = map["media"]?.asMap()?.let {
             MediaRef(
                 uri = it.string("uri"),
@@ -428,6 +432,14 @@ object ProjectCodec {
 
     private fun Map<String, Any?>.long(key: String, fallback: Long? = null): Long =
         this[key] as? Long ?: fallback ?: throw ProjectFormatException("Missing number field '$key'")
+
+    private fun readPin(value: Any?): List<PinPoint> =
+        Pins.clean(
+            (value as? List<*>).orEmpty().mapNotNull { row ->
+                val n = (row as? List<*>)?.mapNotNull { it as? Number } ?: return@mapNotNull null
+                if (n.size < 3) null else PinPoint(n[0].toLong(), n[1].toInt(), n[2].toInt())
+            },
+        )
 
     private fun matte(m: Matte) = mapOf(
         "key" to m.key.name, "keyColor" to m.keyColorArgb, "tolerance" to m.tolerance, "softness" to m.softness,

@@ -1658,4 +1658,18 @@
     <string name="fb_st_underline">Squiggle underline</string>
     <string name="fb_st_glow_orb">Glow orb</string>
     <string name="fb_cat_sticker">Stickers</string>
+    <string name="tool_follow">Follow</string>
+    <string name="pin_title">Follow something in the video</string>
+    <string name="pin_intro">Place the text or sticker over the thing you want, stop where it shows, then tap Start following. It moves with it until it ends or the thing disappears.</string>
+    <string name="pin_size">Size of the thing</string>
+    <string name="pin_size_small">Small</string>
+    <string name="pin_size_medium">Medium</string>
+    <string name="pin_size_large">Large</string>
+    <string name="pin_run">Start following</string>
+    <string name="pin_stop">Stop</string>
+    <string name="pin_remove">Remove following</string>
+    <string name="pin_done">Followed it for %1$s seconds.</string>
+    <string name="pin_no_video">There is no moving video under this item at the playhead.</string>
+    <string name="pin_lost">It could not be found in the next frames. Try another size or a clearer moment.</string>
+    <string name="pin_failed">The video could not be read for following.</string>
 </resources>

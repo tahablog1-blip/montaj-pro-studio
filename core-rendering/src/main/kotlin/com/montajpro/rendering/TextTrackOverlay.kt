@@ -5,6 +5,7 @@ package com.montajpro.rendering
 import android.graphics.Bitmap
 import androidx.media3.common.util.Size
 import androidx.media3.effect.BitmapOverlay
+import com.montajpro.core.model.Pins
 import com.montajpro.core.motion.MotionMath
 import com.montajpro.core.motion.MotionTarget
 import com.montajpro.core.render.TextCue
@@ -43,7 +44,8 @@ internal class TextTrackOverlay(
                     it.endUs - it.startUs,
                     MotionTarget.CAPTION,
                 )
-                DrawnText(it.text, it.style, pose)
+                val (dx, dy) = Pins.at(it.pin, presentationTimeUs - it.startUs)
+                DrawnText(it.text, it.style, pose.copy(dx = pose.dx + dx / 1000f, dy = pose.dy + dy / 1000f))
             }
         if (active.isEmpty()) return empty
         val current = frame

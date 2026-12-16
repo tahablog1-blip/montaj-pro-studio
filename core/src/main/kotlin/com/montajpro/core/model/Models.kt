@@ -131,6 +131,8 @@ data class Clip(
     val keepPitch: Boolean = true,
     /** A colour key, a cut-out person or a shape mask on a main-track clip. */
     val matte: Matte = Matte(),
+    /** For a text or graphic: how it moves to follow something in the video. */
+    val pin: List<PinPoint> = emptyList(),
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 

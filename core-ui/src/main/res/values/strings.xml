@@ -1658,4 +1658,18 @@
     <string name="fb_st_underline">خط تحت الكلام</string>
     <string name="fb_st_glow_orb">كرة ضوء</string>
     <string name="fb_cat_sticker">ملصقات</string>
+    <string name="tool_follow">تتبّع</string>
+    <string name="pin_title">تتبّع جسم في الفيديو</string>
+    <string name="pin_intro">ضع النص أو الملصق فوق الشيء الذي تريده، وقف عند اللحظة التي يظهر فيها، ثم اضغط «ابدأ التتبع». سيتحرك معه حتى ينتهي أو يختفي الشيء.</string>
+    <string name="pin_size">حجم الشيء المتتبَّع</string>
+    <string name="pin_size_small">صغير</string>
+    <string name="pin_size_medium">متوسط</string>
+    <string name="pin_size_large">كبير</string>
+    <string name="pin_run">ابدأ التتبع</string>
+    <string name="pin_stop">إيقاف</string>
+    <string name="pin_remove">إزالة التتبع</string>
+    <string name="pin_done">تبعه لمدة %1$s ثانية.</string>
+    <string name="pin_no_video">لا يوجد فيديو متحرك تحت هذا العنصر عند المؤشر.</string>
+    <string name="pin_lost">لم أجد الشيء في الإطارات التالية. جرّب حجماً آخر أو لحظة أوضح.</string>
+    <string name="pin_failed">تعذّرت قراءة الفيديو للتتبع.</string>
 </resources>

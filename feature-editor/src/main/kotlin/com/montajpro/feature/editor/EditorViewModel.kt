@@ -116,6 +116,7 @@ class EditorViewModel @Inject constructor(
     val textRenderer: TextRenderer,
     compositions: CompositionFactory,
     coachKeys: com.montajpro.ai.CoachKeys,
+    objectTracking: com.montajpro.ai.ObjectTrackingEngine,
     @ApplicationContext private val context: Context,
 ) : ViewModel(), TimelineActions, StudioActions {
 
@@ -143,6 +144,15 @@ class EditorViewModel @Inject constructor(
         addCues = subtitles::addCues,
     )
     val beat = BeatController(viewModelScope, context, editor, project = { project }, apply = ::applyProject)
+    val pin = PinController(
+        viewModelScope,
+        objectTracking,
+        editor,
+        project = { project },
+        selected = { state.value.selectedClipId },
+        playhead = { preview.positionUs.value },
+        apply = ::applyProject,
+    )
     private val requestedWaveforms = mutableSetOf<String>()
 
     private var history: History<Project>? = null
@@ -687,6 +697,7 @@ class EditorViewModel @Inject constructor(
         preview.pause()
         if (panel == EditorPanel.CAPTIONS) captions.refresh()
         if (panel == EditorPanel.BEAT) beat.refresh()
+        if (panel == EditorPanel.PIN) pin.refresh()
         mutableState.update { it.copy(panel = panel) }
     }
 

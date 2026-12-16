@@ -137,6 +137,7 @@ private fun clipTools(
 
         track.type == TrackType.GRAPHIC -> listOf(
             Tool("edit-graphic", MpIcons.Adjust, R.string.tool_graphic_edit, free) { vm.editSelectedGraphic() },
+            Tool("follow", MpIcons.Locate, R.string.tool_follow, free, clip.pin.isNotEmpty()) { vm.openPanel(EditorPanel.PIN) },
             Tool("match", MpIcons.Settings, R.string.tool_graphic_match) { vm.showStudio(StudioPage.MATCH) },
             Tool("football", MpIcons.Ball, R.string.tool_football) { vm.showStudio(StudioPage.BROWSE) },
             Tool("trim-start", MpIcons.TrimStart, R.string.tool_trim_start, free) { vm.trimStartToPlayhead() },
@@ -152,6 +153,7 @@ private fun clipTools(
         track.type == TrackType.TEXT -> listOf(
             Tool("edit-text", MpIcons.Text, R.string.tool_edit, free) { vm.editSelectedText() },
             Tool("motion", MpIcons.Motion, R.string.tool_motion, free) { vm.editSelectedText(TextTab.MOTION) },
+            Tool("follow", MpIcons.Locate, R.string.tool_follow, free, clip.pin.isNotEmpty()) { vm.openPanel(EditorPanel.PIN) },
         ) + common
 
         else -> listOf(Tool("volume", MpIcons.Volume, R.string.tool_volume, free) { vm.openPanel(EditorPanel.VOLUME) }) +

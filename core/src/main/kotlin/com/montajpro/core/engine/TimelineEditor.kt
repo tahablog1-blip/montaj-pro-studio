@@ -24,6 +24,8 @@ import com.montajpro.core.model.Matte
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
 import com.montajpro.core.model.MotionSpec
+import com.montajpro.core.model.PinPoint
+import com.montajpro.core.model.Pins
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.Track
@@ -594,6 +596,13 @@ class TimelineEditor(private val newId: () -> String) {
     /** Green screen, background removal and a shape mask on a clip of the video track. */
     fun setMatte(project: Project, clipId: String, matte: Matte): EditResult =
         editPicture(project, clipId) { it.copy(matte = matte.clamped()) }
+
+    /** The path a text or graphic follows to stay on something in the video; empty to stop following. */
+    fun setPin(project: Project, clipId: String, pin: List<PinPoint>): EditResult {
+        val (_, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (!clip.isText && !clip.isGraphic) return reject(RejectReason.WRONG_KIND)
+        return edit(project, clipId) { it.copy(pin = Pins.clean(pin)) }
+    }
 
     /** Movement of a clip on the video track or of a caption. */
     fun setMotion(project: Project, clipId: String, motion: MotionSpec): EditResult {
