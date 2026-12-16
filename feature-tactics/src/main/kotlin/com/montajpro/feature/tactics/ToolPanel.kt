@@ -87,6 +87,7 @@ internal fun ToolPanel(
     onFollow: () -> Unit,
     onFollowTeam: () -> Unit,
     onAuto: () -> Unit,
+    onCoach: () -> Unit,
     onTemplate: (TacticTemplate, String) -> Unit,
     onList: () -> Unit,
 ) {
@@ -122,6 +123,7 @@ internal fun ToolPanel(
                     FollowCard(R.string.tactics_follow_team_card, MpIcons.Team, "tactics-follow-team-card", onFollowTeam)
                 }
                 if (group == TacticGroup.PLAYERS || group == null) {
+                    FollowCard(R.string.coach_card, MpIcons.Sparkle, "coach-card", onCoach)
                     FollowCard(R.string.tactics_auto_card, MpIcons.Templates, "tactics-auto-card", onAuto)
                 }
                 if (group == null) {

@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
@@ -84,6 +85,7 @@ class PlayerTrackingTest {
     fun playerTracking() {
         step("80-open") { open() }
         step("80b-auto") { autoPanel() }
+        step("80c-coach") { coachPanel() }
         step("81-nobody") { nobody() }
         step("82-follow") { follow() }
         step("83-undo") { undoAndRedo() }
@@ -159,6 +161,20 @@ class PlayerTrackingTest {
         compose.onNodeWithTag("tactics-follow-cancel").performScrollTo().performClick()
         app.awaitTag("tactics-tools")
         assertEquals("Something was added before a touch", 0, elements().size)
+    }
+
+    /** The AI reading opens, shows what it would send, and cannot run before a key is saved. */
+    private fun coachPanel() {
+        compose.onNodeWithTag("coach-card").performScrollTo().performClick()
+        app.awaitTag("coach-notice")
+        app.awaitTag("coach-key")
+        compose.onNodeWithTag("coach-provider-CLAUDE").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("coach-run").performScrollTo().assertIsNotEnabled()
+        app.screenshot("coach-panel")
+        compose.onNodeWithTag("coach-close").performClick()
+        app.awaitTag("tactics-tools")
+        assertEquals("Something was added by the AI panel", 0, elements().size)
     }
 
     private fun nobody() {

@@ -49,6 +49,14 @@ import com.montajpro.core.tactics.RunMark
 import com.montajpro.core.tactics.TacticLinking
 import com.montajpro.core.tactics.TacticTemplate
 import com.montajpro.core.tactics.drawn
+import com.montajpro.ai.CoachEngine
+import com.montajpro.ai.CoachKeys
+import com.montajpro.ai.CoachStep
+import com.montajpro.core.coach.CoachDraw
+import com.montajpro.core.coach.CoachException
+import com.montajpro.core.coach.CoachProblem
+import com.montajpro.core.coach.CoachProvider
+import com.montajpro.core.coach.CoachReading
 import com.montajpro.core.tracking.FilmPoint
 import com.montajpro.core.tracking.FollowKind
 import com.montajpro.core.tracking.FollowOutcome
@@ -100,6 +108,8 @@ private const val FEWEST_POINTS = 4
 private const val MOST_FOLLOWED = 11
 
 /** How near a touch must be to a spotted player, in parts of the frame's short side. */
+/** Keys from both services are far longer; anything shorter is a slip of the finger. */
+private const val MIN_KEY = 20
 private const val SPOT_REACH = 0.07f
 private const val BALL_REACH = 0.05f
 private const val BALL_RING = 40
@@ -213,9 +223,42 @@ data class StudioUiState(
     val guides: Boolean = false,
     /** Joining followed players into a shape that moves with them. */
     val linking: Linking? = null,
+    /** The written reading by an online AI, while its panel is open. */
+    val coach: CoachUi? = null,
 ) {
     val selected: StudioElement? get() = elements.firstOrNull { it.clip.id == selectedId }
 }
+
+/** The panel for a written reading of the part that starts at the playhead. */
+data class CoachUi(
+    val provider: CoachProvider,
+    val hasKey: Boolean,
+    val lengthSeconds: Int = 30,
+    /** Set while the reading is under way. */
+    val step: CoachStep? = null,
+    val progress: Float = 0f,
+    val reading: CoachReading? = null,
+    val problem: CoachProblem? = null,
+    /** Where on the film the part read starts. */
+    val startUs: Long = 0,
+) {
+    val working: Boolean get() = step != null
+
+    companion object {
+        val LENGTHS = listOf(15, 30, 60)
+    }
+}
+
+/** The ready-made drawing for a moment of the reading, or null when none fits. */
+internal val CoachDraw.plan: AutoPlan?
+    get() = when (this) {
+        CoachDraw.BACK_LINE -> AutoPlan.BACK_LINE
+        CoachDraw.SHAPE -> AutoPlan.SHAPE
+        CoachDraw.UNITS -> AutoPlan.UNITS
+        CoachDraw.PRESSING -> AutoPlan.PRESS
+        CoachDraw.PASSING -> AutoPlan.BALL_OPTIONS
+        CoachDraw.NONE -> null
+    }
 
 /** What the finger that is down on the picture is doing. */
 private sealed interface Touch {
@@ -251,6 +294,8 @@ class TacticStudioViewModel @Inject constructor(
     private val editor: TimelineEditor,
     private val saver: ProjectSaver,
     private val tracking: PlayerTrackingEngine,
+    private val coachEngine: CoachEngine,
+    private val coachKeys: CoachKeys,
     val renderer: GraphicRenderer,
     compositions: CompositionFactory,
     @ApplicationContext context: Context,
@@ -273,6 +318,7 @@ class TacticStudioViewModel @Inject constructor(
     private var touch: Touch? = null
     private var followJob: Job? = null
     private var spotJob: Job? = null
+    private var coachJob: Job? = null
     private var lensJob: Job? = null
     /** Counts the looks at a frame, so that a late answer to an earlier one is not shown. */
     @Volatile private var spotRun = 0
@@ -358,7 +404,10 @@ class TacticStudioViewModel @Inject constructor(
         viewModelScope.launch { onSaved(current, write.await()) }
     }
 
-    override fun onCleared() = onStop()
+    override fun onCleared() {
+        coachJob?.cancel()
+        onStop()
+    }
 
     // endregion
 
@@ -755,6 +804,130 @@ class TacticStudioViewModel @Inject constructor(
 
     /** Starts a ready-made analysis: one touch on any player of the side to analyse does the rest. */
     fun startAuto(plan: AutoPlan = AutoPlan.FULL) = startFollowing(null, auto = plan)
+
+    // region written reading by an online AI
+
+    fun openCoach() {
+        if (working) return
+        preview.pause()
+        val provider = coachKeys.lastProvider
+        mutableState.update {
+            it.copy(
+                coach = it.coach ?: CoachUi(provider, coachKeys.has(provider)),
+                armed = null, points = emptyList(), stroke = null, listOpen = false, selectedId = null,
+            )
+        }
+    }
+
+    fun closeCoach() {
+        coachJob?.cancel()
+        coachJob = null
+        mutableState.update { it.copy(coach = null) }
+    }
+
+    fun setCoachProvider(provider: CoachProvider) {
+        coachKeys.lastProvider = provider
+        mutableState.update { state ->
+            val coach = state.coach ?: return@update state
+            if (coach.working) state else state.copy(coach = coach.copy(provider = provider, hasKey = coachKeys.has(provider), problem = null))
+        }
+    }
+
+    fun setCoachLength(seconds: Int) = mutableState.update { state ->
+        val coach = state.coach ?: return@update state
+        if (coach.working) state else state.copy(coach = coach.copy(lengthSeconds = seconds))
+    }
+
+    /** Keeps the user's own key on the phone, locked. It is never shown again. */
+    fun saveCoachKey(key: String) {
+        val coach = state.value.coach ?: return
+        val clean = key.trim()
+        if (clean.length < MIN_KEY) return
+        runCatching { coachKeys.save(coach.provider, clean) }.onFailure { Log.e(TAG, "Could not keep the key", it) }
+        mutableState.update { state -> state.copy(coach = state.coach?.copy(hasKey = coachKeys.has(coach.provider), problem = null)) }
+    }
+
+    fun removeCoachKey() {
+        val coach = state.value.coach ?: return
+        coachKeys.remove(coach.provider)
+        mutableState.update { state -> state.copy(coach = state.coach?.copy(hasKey = false)) }
+    }
+
+    /** Reads the part from the playhead and asks the chosen service to write about it. */
+    fun runCoach() {
+        val coach = state.value.coach ?: return
+        if (coach.working || !coach.hasKey) return
+        preview.pause()
+        val current = project ?: return
+        val target = followTarget(current)
+        if (target == null) {
+            mutableState.update { it.copy(coach = coach.copy(problem = CoachProblem.NO_VIDEO)) }
+            return
+        }
+        val startUs = preview.positionUs.value
+        mutableState.update {
+            it.copy(coach = coach.copy(step = CoachStep.READING_VIDEO, progress = 0f, problem = null, reading = null, startUs = startUs))
+        }
+        coachJob?.cancel()
+        coachJob = viewModelScope.launch {
+            val result: Result<CoachReading> = try {
+                Result.success(
+                    coachEngine.read(target, coach.lengthSeconds * 1_000_000L, coach.provider) { step, progress ->
+                        mutableState.update { state -> state.copy(coach = state.coach?.copy(step = step, progress = progress)) }
+                    },
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: CoachException) {
+                Log.w(TAG, "No reading: ${e.problem} ${e.message}")
+                Result.failure(e)
+            } catch (e: Exception) {
+                Log.e(TAG, "No reading", e)
+                Result.failure(CoachException(CoachProblem.NO_VIDEO, e.javaClass.simpleName))
+            } catch (e: LinkageError) {
+                Log.e(TAG, "Could not load the detector", e)
+                Result.failure(CoachException(CoachProblem.NO_VIDEO, "detector"))
+            }
+            mutableState.update { state ->
+                val now = state.coach ?: return@update state
+                state.copy(
+                    coach = now.copy(
+                        step = null,
+                        reading = result.getOrNull() ?: now.reading,
+                        problem = (result.exceptionOrNull() as? CoachException)?.problem,
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Back to the settings, to read another part. */
+    fun coachAgain() = mutableState.update { state ->
+        val coach = state.coach ?: return@update state
+        if (coach.working) state else state.copy(coach = coach.copy(reading = null, problem = null))
+    }
+
+    /** Stops a reading under way; nothing is kept. */
+    fun cancelCoach() {
+        coachJob?.cancel()
+        coachJob = null
+        mutableState.update { state -> state.copy(coach = state.coach?.copy(step = null, progress = 0f)) }
+    }
+
+    /** Shows the moment [seconds] after the start of the part read. */
+    fun coachSeek(seconds: Double) {
+        val coach = state.value.coach ?: return
+        seekTo(coach.startUs + (seconds * 1_000_000).toLong())
+    }
+
+    /** Goes to a moment and starts the ready-made drawing that fits it. The reading stays for after. */
+    fun coachDraw(seconds: Double, draw: CoachDraw) {
+        val plan = draw.plan ?: return
+        coachSeek(seconds)
+        startAuto(plan)
+    }
+
+    // endregion
 
     fun setAutoPlan(plan: AutoPlan) = mutableState.update { state ->
         val picking = state.following as? Following.Picking ?: return@update state

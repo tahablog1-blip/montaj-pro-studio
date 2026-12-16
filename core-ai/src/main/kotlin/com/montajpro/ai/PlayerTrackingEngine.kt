@@ -14,6 +14,7 @@ import com.montajpro.core.tracking.FollowTarget
 import com.montajpro.core.tracking.LensPicture
 import com.montajpro.core.tracking.Place
 import com.montajpro.core.tracking.PlayerFollowing
+import com.montajpro.core.tracking.PlayerDetector
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +72,9 @@ class PlayerTrackingEngine @Inject constructor(@ApplicationContext private val c
     suspend fun picture(target: FollowTarget): LensPicture? = withContext(Dispatchers.Default) {
         PlayerSpotting.picture(VideoFrames(context, Uri.parse(target.segment.media.uri)), target)
     }
+
+    /** Runs [block] with the player finder loaded, and closes it after. */
+    internal suspend fun <T> withDetector(block: suspend (PlayerDetector) -> T): T = detector().use { (detector, _) -> block(detector) }
 
     private class Loaded(val detector: OnnxPlayerDetector, val threads: Int) : AutoCloseable {
         operator fun component1() = detector

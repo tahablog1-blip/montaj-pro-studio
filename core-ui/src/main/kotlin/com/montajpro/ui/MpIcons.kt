@@ -93,6 +93,7 @@ object MpIcons {
     val Team by icon("M5.5 8a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13.5 8a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M3.5 19a4.5 4.5 0 0 1 9 0M11.5 19a4.5 4.5 0 0 1 9 0")
     val KeyRemove by icon("M12 4l8 8-8 8-8-8zM8.5 12h7")
     val KeysClear by icon("M12 4l8 8-8 8-8-8zM4 4l16 16")
+    val Sparkle by icon("M11 3l2 5.5 5.5 2-5.5 2L11 18l-2-5.5L3.5 10.5 9 8.5zM18.5 15v5M16 17.5h5")
     val Templates by icon("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16.5h7M16.5 13v7")
     val Pen by icon("M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3")
     val NextItem by icon("M5 5h6v6H5zM13 13h6v6h-6zM8 11v3a2 2 0 0 0 2 2h3M11 14l2 2-2 2")

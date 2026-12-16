@@ -1,4 +1,5 @@
-// On-device AI: finding players in video frames. Nothing leaves the phone.
+// AI: finding players in video frames on the phone, and, only when the user asks, a written
+// reading of a few frames by an online AI with the user's own key.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)

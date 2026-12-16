@@ -93,6 +93,7 @@ fun TacticStudioScreen(
     BackHandler {
         when {
             state.following != null -> viewModel.cancelFollowing()
+            state.coach != null -> viewModel.closeCoach()
             state.listOpen -> viewModel.openList(false)
             state.armed != null -> viewModel.disarm()
             state.selectedId != null -> viewModel.select(null)
@@ -116,7 +117,8 @@ fun TacticStudioScreen(
                 val sideWidth = (maxWidth * 0.42f).coerceAtMost(360.dp)
                 BoxWithConstraints(Modifier.imePadding()) {
                     val panelHeight = when {
-                        state.following != null || state.armed != null || (state.selected == null && !state.listOpen) -> ToolsHeight
+                        state.following != null || state.armed != null ||
+                            (state.selected == null && !state.listOpen && state.coach == null) -> ToolsHeight
                         // With the keyboard up there is little left, and the box being typed in needs it.
                         maxHeight < 560.dp -> maxHeight * 0.62f
                         else -> (maxHeight * 0.46f).coerceAtMost(420.dp)
@@ -174,8 +176,11 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
         val selected = state.selected
         val following = state.following
         val linking = state.linking
+        val coach = state.coach
         when {
             following != null -> FollowPanel(viewModel, following, state.followDirection, state.playerMark)
+
+            coach != null -> CoachPanel(viewModel, coach)
 
             linking != null -> LinkingPanel(viewModel, linking)
 
@@ -197,6 +202,7 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
                 onFollow = { viewModel.startFollowing(null) },
                 onFollowTeam = { viewModel.startFollowing(null, wholeTeam = true) },
                 onAuto = { viewModel.startAuto() },
+                onCoach = viewModel::openCoach,
                 onTemplate = viewModel::addTemplate,
                 onList = { viewModel.openList(true) },
             )
