@@ -1690,4 +1690,18 @@
     <string name="editor_template_name">Template name</string>
     <string name="editor_template_saved">Saved. Find it in Templates, under My templates.</string>
     <string name="editor_template_empty">Add at least one shot first.</string>
+    <string name="ease_sine">Gentle</string>
+    <string name="ease_expo">Rush</string>
+    <string name="ease_back_in">Pull back</string>
+    <string name="ease_back_out">Overshoot</string>
+    <string name="ease_elastic">Elastic</string>
+    <string name="ease_bounce">Bounce</string>
+    <string name="ease_curve">Custom curve</string>
+    <string name="curve_edit">Edit curve</string>
+    <string name="curve_title">Motion curve</string>
+    <string name="curve_hint">Drag the two handles to change how the value moves between the two keyframes. Time runs from the left and the value rises upwards.</string>
+    <string name="curve_start_from">Start from</string>
+    <string name="curve_handle_first">First handle</string>
+    <string name="curve_handle_second">Second handle</string>
+    <string name="curve_preview">Motion preview</string>
 </resources>

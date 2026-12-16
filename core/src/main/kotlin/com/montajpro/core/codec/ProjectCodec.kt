@@ -11,6 +11,7 @@ import com.montajpro.core.model.ClipSpeed
 import com.montajpro.core.model.ColorAdjustment
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.ColorSpec
+import com.montajpro.core.model.Curve
 import com.montajpro.core.model.DEFAULT_TRANSITION_US
 import com.montajpro.core.model.EFFECT_SPEED_RANGE
 import com.montajpro.core.model.Easing
@@ -220,7 +221,11 @@ object ProjectCodec {
     }
 
     private fun <K : Enum<K>> keyTracks(tracks: Map<K, List<Keyframe>>) = tracks.entries.associate { (value, keys) ->
-        value.name to keys.map { mapOf("t" to it.timeUs, "v" to it.value, "ease" to it.easing.name) }
+        value.name to keys.map { key ->
+            val base = mapOf("t" to key.timeUs, "v" to key.value, "ease" to key.easing.name)
+            val curve = key.curve
+            if (curve == null) base else base + ("curve" to listOf(curve.x1, curve.y1, curve.x2, curve.y2))
+        }
     }
 
     internal fun style(s: TextStyleSpec) = mapOf(
@@ -305,10 +310,17 @@ object ProjectCodec {
                     timeUs = key.long("t"),
                     value = key.int("v", range(value).first).coerceIn(range(value)),
                     easing = enumOr(key["ease"], Easing.LINEAR),
-                )
+                    curve = readCurve(key["curve"]),
+                ).let { if (it.easing == Easing.CURVE) it else it.copy(curve = null) }
             }.sortedBy { it.timeUs }.distinctBy { it.timeUs }
             if (keys.isEmpty()) null else value to keys
         }.toMap()
+    }
+
+    private fun readCurve(stored: Any?): Curve? {
+        val numbers = (stored as? List<*>)?.map { (it as? Number)?.toFloat() ?: return null } ?: return null
+        if (numbers.size != 4 || numbers.any { !it.isFinite() }) return null
+        return Curve.of(numbers[0], numbers[1], numbers[2], numbers[3])
     }
 
     internal fun readEffect(map: Map<String, Any?>): ClipEffect? {

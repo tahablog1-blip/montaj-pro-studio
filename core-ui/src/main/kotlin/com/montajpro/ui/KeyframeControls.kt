@@ -9,8 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
@@ -22,6 +27,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.montajpro.core.model.Curve
 import com.montajpro.core.model.Easing
 import com.montajpro.core.model.US_PER_MS
 import com.montajpro.core.motion.Keyframes
@@ -34,6 +40,13 @@ val Easing.labelRes: Int
         Easing.EASE_OUT -> R.string.ease_out
         Easing.EASE_IN_OUT -> R.string.ease_in_out
         Easing.HOLD -> R.string.ease_hold
+        Easing.SINE_IN_OUT -> R.string.ease_sine
+        Easing.EXPO_IN_OUT -> R.string.ease_expo
+        Easing.BACK_IN -> R.string.ease_back_in
+        Easing.BACK_OUT -> R.string.ease_back_out
+        Easing.ELASTIC_OUT -> R.string.ease_elastic
+        Easing.BOUNCE_OUT -> R.string.ease_bounce
+        Easing.CURVE -> R.string.ease_curve
     }
 
 /**
@@ -41,6 +54,8 @@ val Easing.labelRes: Int
  *
  * @param animated the value has keyframes.
  * @param easing of the keyframe at the playhead, or null when there is none there.
+ * @param curve of that keyframe when its easing is [Easing.CURVE].
+ * @param onCurve when given, the keyframe's own curve can be drawn by hand.
  */
 @Composable
 fun MpKeyedSlider(
@@ -55,6 +70,8 @@ fun MpKeyedSlider(
     onChangeFinished: () -> Unit,
     onToggleKey: () -> Unit,
     onEasing: (Easing) -> Unit,
+    curve: Curve? = null,
+    onCurve: ((Curve) -> Unit)? = null,
 ) {
     val onKey = easing != null
     val description = stringResource(R.string.key_toggle, label)
@@ -84,13 +101,24 @@ fun MpKeyedSlider(
             )
         }
         if (easing != null) {
-            MpChoiceRow(
-                options = Easing.entries,
-                selected = easing,
-                label = { stringResource(it.labelRes) },
-                onSelect = onEasing,
-                tag = { "ease-$tag-${it.name}" },
-            )
+            val shapes = if (onCurve == null) Easing.entries - Easing.CURVE else Easing.entries
+            MpEasingPicker(shapes, easing, curve, tag, onEasing)
+            if (onCurve != null && easing == Easing.CURVE) {
+                var editing by remember { mutableStateOf(false) }
+                TextButton(onClick = { editing = true }, modifier = Modifier.testTag("curve-edit-$tag")) {
+                    Text(stringResource(R.string.curve_edit))
+                }
+                if (editing) {
+                    MpCurveDialog(
+                        initial = curve ?: Curve.SMOOTH,
+                        onConfirm = {
+                            editing = false
+                            onCurve(it)
+                        },
+                        onDismiss = { editing = false },
+                    )
+                }
+            }
         }
     }
 }

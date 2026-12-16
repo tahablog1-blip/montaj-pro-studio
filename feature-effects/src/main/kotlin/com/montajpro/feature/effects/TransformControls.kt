@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.montajpro.core.model.Clip
+import com.montajpro.core.model.Easing
 import com.montajpro.core.model.TransformValue
 import com.montajpro.core.motion.Keyframes
 import com.montajpro.core.motion.change
@@ -69,6 +70,8 @@ internal fun TransformControls(clip: Clip, playhead: () -> Long, actions: LookAc
                 onChangeFinished = actions::gestureEnd,
                 onToggleKey = { actions.changeTransform { it, at -> it.toggleKey(value, at) } },
                 onEasing = { easing -> actions.changeTransform { it, at -> it.ease(value, at, easing) } },
+                curve = Keyframes.at(keys, sourceUs)?.curve,
+                onCurve = { curve -> actions.changeTransform { it, at -> it.ease(value, at, Easing.CURVE, curve) } },
             )
         }
         TextButton(

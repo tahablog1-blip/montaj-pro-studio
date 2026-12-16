@@ -66,7 +66,10 @@ import com.montajpro.ui.R
 import com.montajpro.ui.labelRes as easeLabelRes
 import com.montajpro.ui.ltr
 
-private val Eases = listOf(Easing.LINEAR, Easing.EASE_IN, Easing.EASE_OUT, Easing.EASE_IN_OUT)
+private val Eases = listOf(
+    Easing.LINEAR, Easing.EASE_IN, Easing.EASE_OUT, Easing.EASE_IN_OUT,
+    Easing.SINE_IN_OUT, Easing.BACK_OUT, Easing.ELASTIC_OUT, Easing.BOUNCE_OUT,
+)
 private const val MAX_ANIMATION_US = 3_000_000L
 
 /** Everything about the selected element: how it looks, how it moves and when it is shown. */

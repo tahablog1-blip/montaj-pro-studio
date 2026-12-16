@@ -1776,6 +1776,20 @@ STRINGS = {
     "editor_template_name": ("اسم القالب", "Template name"),
     "editor_template_saved": ("حُفظ القالب. تجده في «القوالب» ثم «قوالبي».", "Saved. Find it in Templates, under My templates."),
     "editor_template_empty": ("أضف لقطة واحدة على الأقل أولاً.", "Add at least one shot first."),
+    "ease_sine": ("ناعم", "Gentle"),
+    "ease_expo": ("سريع في الوسط", "Rush"),
+    "ease_back_in": ("رجوع ثم انطلاق", "Pull back"),
+    "ease_back_out": ("تجاوز ثم رجوع", "Overshoot"),
+    "ease_elastic": ("مطاطي", "Elastic"),
+    "ease_bounce": ("ارتداد", "Bounce"),
+    "ease_curve": ("منحنى خاص", "Custom curve"),
+    "curve_edit": ("تعديل المنحنى", "Edit curve"),
+    "curve_title": ("منحنى الحركة", "Motion curve"),
+    "curve_hint": ("اسحب النقطتين لتغيير سرعة الحركة بين الإطارين المفتاحيين. الوقت يسير من اليسار، والقيمة ترتفع لأعلى.", "Drag the two handles to change how the value moves between the two keyframes. Time runs from the left and the value rises upwards."),
+    "curve_start_from": ("ابدأ من", "Start from"),
+    "curve_handle_first": ("المقبض الأول", "First handle"),
+    "curve_handle_second": ("المقبض الثاني", "Second handle"),
+    "curve_preview": ("معاينة الحركة", "Motion preview"),
 }
 
 

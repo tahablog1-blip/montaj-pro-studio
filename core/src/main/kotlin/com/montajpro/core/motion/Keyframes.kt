@@ -2,14 +2,19 @@ package com.montajpro.core.motion
 
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
+import com.montajpro.core.model.Curve
 import com.montajpro.core.model.Easing
 import com.montajpro.core.model.EffectValue
 import com.montajpro.core.model.Keyframe
 import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.US_PER_MS
 import com.montajpro.core.tactics.TacticEditing
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** Reading and editing lists of keyframes. Every list is kept sorted by time. */
 object Keyframes {
@@ -25,15 +30,50 @@ object Keyframes {
         val from = keys[next - 1]
         val to = keys[next]
         val along = (timeUs - from.timeUs).toFloat() / (to.timeUs - from.timeUs)
-        return from.value + (to.value - from.value) * ease(from.easing, along)
+        return from.value + (to.value - from.value) * ease(from.easing, along, from.curve)
     }
 
-    fun ease(easing: Easing, x: Float): Float = when (easing) {
-        Easing.LINEAR -> x
-        Easing.EASE_IN -> x * x * x
-        Easing.EASE_OUT -> MotionMath.easeOut(x)
-        Easing.EASE_IN_OUT -> x * x * (3f - 2f * x)
-        Easing.HOLD -> 0f
+    /**
+     * How far along the way from one keyframe to the next the value is when [x] of the time has
+     * passed. 0 at the start and 1 at the end; some shapes go a little past on the way.
+     */
+    fun ease(easing: Easing, x: Float, curve: Curve? = null): Float {
+        when (easing) {
+            Easing.LINEAR -> return x
+            Easing.EASE_IN -> return x * x * x
+            Easing.EASE_OUT -> return MotionMath.easeOut(x)
+            Easing.EASE_IN_OUT -> return x * x * (3f - 2f * x)
+            Easing.HOLD -> return 0f
+            else -> Unit
+        }
+        if (x <= 0f) return 0f
+        if (x >= 1f) return 1f
+        return when (easing) {
+            Easing.LINEAR, Easing.EASE_IN, Easing.EASE_OUT, Easing.EASE_IN_OUT, Easing.HOLD -> x
+            Easing.SINE_IN_OUT -> -(cos(PI.toFloat() * x) - 1f) / 2f
+            Easing.EXPO_IN_OUT ->
+                if (x < 0.5f) 2f.pow(20f * x - 10f) / 2f else (2f - 2f.pow(-20f * x + 10f)) / 2f
+            Easing.BACK_IN -> BACK_C3 * x * x * x - BACK_C1 * x * x
+            Easing.BACK_OUT -> 1f + BACK_C3 * (x - 1f).pow(3) + BACK_C1 * (x - 1f).pow(2)
+            Easing.ELASTIC_OUT -> 2f.pow(-10f * x) * sin((x * 10f - 0.75f) * ELASTIC_C4) + 1f
+            Easing.BOUNCE_OUT -> bounceOut(x)
+            Easing.CURVE -> (curve ?: Curve.SMOOTH).at(x)
+        }
+    }
+
+    private const val BACK_C1 = 1.70158f
+    private const val BACK_C3 = BACK_C1 + 1f
+    private val ELASTIC_C4 = (2.0 * PI / 3.0).toFloat()
+
+    private fun bounceOut(x: Float): Float {
+        val n = 7.5625f
+        val d = 2.75f
+        return when {
+            x < 1f / d -> n * x * x
+            x < 2f / d -> (x - 1.5f / d).let { n * it * it + 0.75f }
+            x < 2.5f / d -> (x - 2.25f / d).let { n * it * it + 0.9375f }
+            else -> (x - 2.625f / d).let { n * it * it + 0.984375f }
+        }
     }
 
     /** The keyframe at this moment, if there is one. */
@@ -61,8 +101,11 @@ fun Clip.sourceTime(filmUs: Long): Long =
 /** The value of an effect's setting at a moment of the source. */
 fun ClipEffect.valueAt(value: EffectValue, sourceUs: Long): Float {
     val keyed = keys[value]
-    return if (keyed.isNullOrEmpty()) fixed(value).toFloat() else Keyframes.valueAt(keyed, sourceUs)
+    return if (keyed.isNullOrEmpty()) fixed(value).toFloat() else Keyframes.valueAt(keyed, sourceUs).within(value.range)
 }
+
+/** A shape that goes past its keyframes may not take a value past what the setting allows. */
+private fun Float.within(range: IntRange): Float = coerceIn(range.first.toFloat(), range.last.toFloat())
 
 /**
  * What moving a slider does: a value without keyframes changes as a whole, one with keyframes gets
@@ -88,15 +131,20 @@ fun ClipEffect.toggleKey(value: EffectValue, sourceUs: Long): ClipEffect {
     else copy(keys = keys + (value to left))
 }
 
-fun ClipEffect.ease(value: EffectValue, sourceUs: Long, easing: Easing): ClipEffect {
+fun ClipEffect.ease(value: EffectValue, sourceUs: Long, easing: Easing, curve: Curve? = null): ClipEffect {
     val keyed = keys[value] ?: return this
     val here = Keyframes.at(keyed, sourceUs) ?: return this
-    return copy(keys = keys + (value to keyed.map { if (it === here) it.copy(easing = easing) else it }))
+    val eased = here.eased(easing, curve)
+    return copy(keys = keys + (value to keyed.map { if (it === here) eased else it }))
 }
+
+/** A keyframe with a new way to the next one. Only [Easing.CURVE] keeps a curve of its own. */
+fun com.montajpro.core.model.Keyframe.eased(easing: Easing, curve: Curve? = null) =
+    copy(easing = easing, curve = if (easing == Easing.CURVE) curve ?: this.curve ?: Curve.SMOOTH else null)
 
 fun Clip.valueAt(value: TransformValue, sourceUs: Long): Float {
     val keyed = transformKeys[value]
-    return if (keyed.isNullOrEmpty()) fixed(value).toFloat() else Keyframes.valueAt(keyed, sourceUs)
+    return if (keyed.isNullOrEmpty()) fixed(value).toFloat() else Keyframes.valueAt(keyed, sourceUs).within(value.range)
 }
 
 fun Clip.change(value: TransformValue, to: Int, sourceUs: Long): Clip {
@@ -120,10 +168,11 @@ fun Clip.toggleKey(value: TransformValue, sourceUs: Long): Clip {
     return copy(transformKeys = transformKeys - value).change(value, here.value, sourceUs)
 }
 
-fun Clip.ease(value: TransformValue, sourceUs: Long, easing: Easing): Clip {
+fun Clip.ease(value: TransformValue, sourceUs: Long, easing: Easing, curve: Curve? = null): Clip {
     val keyed = transformKeys[value] ?: return this
     val here = Keyframes.at(keyed, sourceUs) ?: return this
-    val eased = keyed.map { if (it === here) it.copy(easing = easing) else it }
+    val changed = here.eased(easing, curve)
+    val eased = keyed.map { if (it === here) changed else it }
     return copy(transformKeys = transformKeys + (value to eased))
 }
 

@@ -1690,4 +1690,18 @@
     <string name="editor_template_name">اسم القالب</string>
     <string name="editor_template_saved">حُفظ القالب. تجده في «القوالب» ثم «قوالبي».</string>
     <string name="editor_template_empty">أضف لقطة واحدة على الأقل أولاً.</string>
+    <string name="ease_sine">ناعم</string>
+    <string name="ease_expo">سريع في الوسط</string>
+    <string name="ease_back_in">رجوع ثم انطلاق</string>
+    <string name="ease_back_out">تجاوز ثم رجوع</string>
+    <string name="ease_elastic">مطاطي</string>
+    <string name="ease_bounce">ارتداد</string>
+    <string name="ease_curve">منحنى خاص</string>
+    <string name="curve_edit">تعديل المنحنى</string>
+    <string name="curve_title">منحنى الحركة</string>
+    <string name="curve_hint">اسحب النقطتين لتغيير سرعة الحركة بين الإطارين المفتاحيين. الوقت يسير من اليسار، والقيمة ترتفع لأعلى.</string>
+    <string name="curve_start_from">ابدأ من</string>
+    <string name="curve_handle_first">المقبض الأول</string>
+    <string name="curve_handle_second">المقبض الثاني</string>
+    <string name="curve_preview">معاينة الحركة</string>
 </resources>

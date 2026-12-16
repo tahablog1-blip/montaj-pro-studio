@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.EFFECT_SPEED_RANGE
+import com.montajpro.core.model.Easing
 import com.montajpro.core.model.EffectOption
 import com.montajpro.core.model.EffectPreset
 import com.montajpro.core.model.EffectValue
@@ -150,6 +151,8 @@ private fun Controls(clip: Clip, effect: ClipEffect, playhead: () -> Long, actio
             onChangeFinished = actions::gestureEnd,
             onToggleKey = { actions.changeSettings(type) { it, at -> it.toggleKey(value, at) } },
             onEasing = { easing -> actions.changeSettings(type) { it, at -> it.ease(value, at, easing) } },
+            curve = Keyframes.at(keys, sourceUs)?.curve,
+            onCurve = { curve -> actions.changeSettings(type) { it, at -> it.ease(value, at, Easing.CURVE, curve) } },
         )
     }
 

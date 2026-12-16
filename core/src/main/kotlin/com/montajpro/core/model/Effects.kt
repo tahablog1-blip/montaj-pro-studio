@@ -158,14 +158,73 @@ enum class VisualEffect(
     FIREWORKS(EffectCategory.WEATHER, setOf(SPEED, COLOR)),
 }
 
-/** How a value travels from one keyframe to the next. */
-enum class Easing { LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, HOLD }
+/**
+ * How a value travels from one keyframe to the next. [CURVE] follows the keyframe's own
+ * [Keyframe.curve]; the others are ready-made shapes.
+ */
+enum class Easing {
+    LINEAR, EASE_IN, EASE_OUT, EASE_IN_OUT, HOLD,
+    SINE_IN_OUT, EXPO_IN_OUT, BACK_IN, BACK_OUT, ELASTIC_OUT, BOUNCE_OUT, CURVE;
+
+    /** The shape can go past the two keyframes on its way. */
+    val overshoots: Boolean get() = this == BACK_IN || this == BACK_OUT || this == ELASTIC_OUT || this == CURVE
+}
+
+/**
+ * A cubic Bezier curve from (0, 0) to (1, 1), as in CSS `cubic-bezier()`: (x1, y1) and (x2, y2)
+ * are its two handles. Time runs along x, so the handles stay within 0..1 across; the value runs
+ * along y and may go a little past either end.
+ */
+data class Curve(val x1: Float, val y1: Float, val x2: Float, val y2: Float) {
+    init {
+        require(x1 in 0f..1f && x2 in 0f..1f) { "A handle cannot go back in time" }
+    }
+
+    /** How far the value has gone when [x] of the time has passed. */
+    fun at(x: Float): Float {
+        if (x <= 0f) return 0f
+        if (x >= 1f) return 1f
+        // x(t) only grows, so halving the interval always finds t.
+        var low = 0f
+        var high = 1f
+        var t = x
+        repeat(24) {
+            val now = bezier(t, x1, x2)
+            if (kotlin.math.abs(now - x) < 1e-5f) return bezier(t, y1, y2)
+            if (now < x) low = t else high = t
+            t = (low + high) / 2f
+        }
+        return bezier(t, y1, y2)
+    }
+
+    companion object {
+        val LINEAR = Curve(0f, 0f, 1f, 1f)
+        val SMOOTH = Curve(0.42f, 0f, 0.58f, 1f)
+        const val LOWEST = -0.5f
+        const val HIGHEST = 1.5f
+
+        /** A curve whose handles are kept where they make sense. */
+        fun of(x1: Float, y1: Float, x2: Float, y2: Float) = Curve(
+            x1.coerceIn(0f, 1f), y1.coerceIn(LOWEST, HIGHEST), x2.coerceIn(0f, 1f), y2.coerceIn(LOWEST, HIGHEST),
+        )
+
+        private fun bezier(t: Float, a: Float, b: Float): Float {
+            val u = 1f - t
+            return 3f * u * u * t * a + 3f * u * t * t * b + t * t * t
+        }
+    }
+}
 
 /**
  * A value fixed at one moment. [timeUs] is measured in the clip's source, so that trimming and
  * splitting leave it on the same picture. [easing] describes the way to the next keyframe.
  */
-data class Keyframe(val timeUs: Long, val value: Int, val easing: Easing = Easing.LINEAR)
+data class Keyframe(
+    val timeUs: Long,
+    val value: Int,
+    val easing: Easing = Easing.LINEAR,
+    val curve: Curve? = null,
+)
 
 /** What of an effect can change over time. Speed cannot: it would make the animation jump. */
 enum class EffectValue(val range: IntRange) {
