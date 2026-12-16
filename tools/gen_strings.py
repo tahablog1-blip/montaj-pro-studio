@@ -1651,6 +1651,18 @@ STRINGS = {
     "record_denied": ("يحتاج التسجيل إذن الميكروفون. يمكنك منحه من إعدادات الهاتف.", "Recording needs microphone access. You can allow it in the phone settings."),
     "record_where": ("يبقى التسجيل على هذا الهاتف داخل التطبيق، ولا يُرسل إلى أي مكان.", "The recording stays on this phone inside the app and is not sent anywhere."),
     "record_added": ("أُضيف التسجيل إلى مسار الصوت.", "The recording was added to the voice track."),
+    "tool_beat": ("على الإيقاع", "Beat sync"),
+    "beat_title": ("القص على إيقاع الموسيقى", "Cut to the beat"),
+    "beat_intro": ("يكتشف التطبيق إيقاع أول مقطع موسيقى في المشروع، ثم يجعل كل قطع في المسار الرئيسي يقع على ضربة. يعمل على الهاتف ولا يرسل شيئاً.", "The app finds the beat of the first music clip in the project, then moves every cut on the main track onto a beat. It runs on the phone and sends nothing."),
+    "beat_every": ("مدة كل مقطع", "Length of each clip"),
+    "beat_every_n": ("%1$d ضربة", "%1$d beats"),
+    "beat_run": ("اقطع على الإيقاع", "Cut to the beat"),
+    "beat_working": ("أبحث عن الإيقاع…", "Finding the beat…"),
+    "beat_done": ("نقلت %1$d قطعاً إلى الإيقاع (%2$d ضربة في الدقيقة). يمكنك التراجع بزر التراجع.", "Moved %1$d cuts onto the beat (%2$d beats a minute). Undo puts them back."),
+    "beat_nothing": ("القطع كلها على الإيقاع بالفعل.", "Every cut is already on the beat."),
+    "beat_no_music": ("أضف موسيقى أولاً من زر الموسيقى.", "Add music first with the Music button."),
+    "beat_no_clips": ("أضف مقاطع إلى المسار الرئيسي أولاً.", "Add clips to the main track first."),
+    "beat_not_found": ("لم أجد إيقاعاً واضحاً في هذه الموسيقى.", "I couldn't find a clear beat in this music."),
 }
 
 

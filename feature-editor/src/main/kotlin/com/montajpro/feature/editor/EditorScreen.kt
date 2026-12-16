@@ -671,6 +671,11 @@ private fun Controls(
 
             state.panel == EditorPanel.RECORD -> RecordPanel(viewModel::addRecording, viewModel::closePanel)
 
+            state.panel == EditorPanel.BEAT -> {
+                val beat by viewModel.beat.state.collectAsStateWithLifecycle()
+                BeatPanel(beat, viewModel.beat, viewModel::closePanel)
+            }
+
             state.panel == EditorPanel.CAPTIONS -> {
                 val captions by viewModel.captions.state.collectAsStateWithLifecycle()
                 CaptionsPanel(captions, viewModel.captions, viewModel::closePanel)

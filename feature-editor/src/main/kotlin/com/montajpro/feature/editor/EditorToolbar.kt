@@ -78,6 +78,7 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("filters", MpIcons.Filters, R.string.tool_filters) { vm.openLook(LookTab.FILTERS) },
     Tool("motion", MpIcons.Motion, R.string.tool_motion) { vm.openLook(LookTab.MOTION) },
     Tool("music", MpIcons.Music, R.string.tool_music) { vm.openPicker(PickTarget.Audio(TrackType.MUSIC)) },
+    Tool("beat-sync", MpIcons.Music, R.string.tool_beat) { vm.openPanel(EditorPanel.BEAT) },
     Tool("sfx", MpIcons.Sfx, R.string.tool_sfx) { vm.openPicker(PickTarget.Audio(TrackType.SFX)) },
     Tool("voice", MpIcons.Mic, R.string.tool_voice) { vm.openPicker(PickTarget.Audio(TrackType.VOICE)) },
     Tool("record", MpIcons.Mic, R.string.tool_record) { vm.openPanel(EditorPanel.RECORD) },

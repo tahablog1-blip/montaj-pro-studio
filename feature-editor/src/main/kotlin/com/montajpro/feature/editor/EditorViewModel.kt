@@ -142,6 +142,7 @@ class EditorViewModel @Inject constructor(
         apply = ::applyProject,
         addCues = subtitles::addCues,
     )
+    val beat = BeatController(viewModelScope, context, editor, project = { project }, apply = ::applyProject)
     private val requestedWaveforms = mutableSetOf<String>()
 
     private var history: History<Project>? = null
@@ -679,6 +680,7 @@ class EditorViewModel @Inject constructor(
     fun openPanel(panel: EditorPanel) {
         preview.pause()
         if (panel == EditorPanel.CAPTIONS) captions.refresh()
+        if (panel == EditorPanel.BEAT) beat.refresh()
         mutableState.update { it.copy(panel = panel) }
     }
 
