@@ -82,10 +82,13 @@ class SubtitleExchange(private val editor: TimelineEditor) {
     )
 
     /** Returns the updated project and how many cues were added. */
-    fun import(project: Project, srt: String): Pair<Project, Int> {
+    fun import(project: Project, srt: String): Pair<Project, Int> = addCues(project, Srt.parse(srt))
+
+    /** Adds each cue as a caption on the text track; returns the project and how many were added. */
+    fun addCues(project: Project, cues: List<SubtitleCue>): Pair<Project, Int> {
         var result = project
         var count = 0
-        for (cue in Srt.parse(srt)) {
+        for (cue in cues) {
             val added = editor.addText(
                 result,
                 cue.text,

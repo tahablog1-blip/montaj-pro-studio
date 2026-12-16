@@ -1543,4 +1543,16 @@
     <string name="curve_channel_red">أحمر</string>
     <string name="curve_channel_green">أخضر</string>
     <string name="curve_channel_blue">أزرق</string>
+    <string name="tool_auto_captions">ترجمة تلقائية</string>
+    <string name="auto_captions_title">ترجمة تلقائية للكلام</string>
+    <string name="auto_captions_intro">يكتب التطبيق الكلام المسموع في الفيديو والتسجيلات الصوتية ويضعه ترجمةً على الخط الزمني، فتعدّلها كأي نص.</string>
+    <string name="auto_captions_arabic">الكلام باللغة العربية</string>
+    <string name="auto_captions_sent_groq">عند البدء يُرسل التطبيق صوت المشروع فقط، دون الصورة، إلى Groq بمفتاحك. للاستخدام المجاني حد في الساعة وحد في اليوم.</string>
+    <string name="auto_captions_sent_gemini">عند البدء يُرسل التطبيق صوت المشروع فقط، دون الصورة، إلى Google بمفتاحك. في الاستخدام المجاني قد تستعمل Google ما يُرسل لتحسين خدماتها.</string>
+    <string name="auto_captions_run">اكتب الترجمة</string>
+    <string name="auto_captions_working">أقرأ الكلام… الجزء %1$d من %2$d</string>
+    <string name="auto_captions_added">أُضيفت %1$d ترجمة إلى الخط الزمني.</string>
+    <string name="auto_captions_none">لم يُسمع كلام يمكن كتابته.</string>
+    <string name="auto_captions_no_sound">لا يوجد في المشروع فيديو أو تسجيل فيه صوت.</string>
+    <string name="auto_captions_check">الكتابة الآلية قد تخطئ في بعض الكلمات، فراجعها قبل النشر.</string>
 </resources>

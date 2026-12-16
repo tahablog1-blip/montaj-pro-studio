@@ -1543,4 +1543,16 @@
     <string name="curve_channel_red">Red</string>
     <string name="curve_channel_green">Green</string>
     <string name="curve_channel_blue">Blue</string>
+    <string name="tool_auto_captions">Auto captions</string>
+    <string name="auto_captions_title">Automatic captions</string>
+    <string name="auto_captions_intro">The app writes down the speech in your videos and voice recordings and puts it on the timeline as captions you can edit like any text.</string>
+    <string name="auto_captions_arabic">The speech is in Arabic</string>
+    <string name="auto_captions_sent_groq">Starting sends only the project\'s sound, no picture, to Groq with your key. Free use has an hourly and a daily limit.</string>
+    <string name="auto_captions_sent_gemini">Starting sends only the project\'s sound, no picture, to Google with your key. On the free tier Google may use what is sent to improve its services.</string>
+    <string name="auto_captions_run">Write the captions</string>
+    <string name="auto_captions_working">Reading the speech… part %1$d of %2$d</string>
+    <string name="auto_captions_added">%1$d captions were added to the timeline.</string>
+    <string name="auto_captions_none">No speech could be heard to write down.</string>
+    <string name="auto_captions_no_sound">The project has no video or recording with sound.</string>
+    <string name="auto_captions_check">Automatic writing can get some words wrong, so check it before publishing.</string>
 </resources>

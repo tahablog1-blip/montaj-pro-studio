@@ -113,6 +113,7 @@ class EditorViewModel @Inject constructor(
     val effectThumbnails: ShaderThumbnailer,
     val textRenderer: TextRenderer,
     compositions: CompositionFactory,
+    coachKeys: com.montajpro.ai.CoachKeys,
     @ApplicationContext private val context: Context,
 ) : ViewModel(), TimelineActions, StudioActions {
 
@@ -130,6 +131,15 @@ class EditorViewModel @Inject constructor(
         presetRepository.presets.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val waveformExtractor = WaveformExtractor(context)
+
+    val captions = CaptionsController(
+        viewModelScope,
+        coachKeys,
+        CaptionMaker(context, coachKeys),
+        project = { project },
+        apply = ::applyProject,
+        addCues = subtitles::addCues,
+    )
     private val requestedWaveforms = mutableSetOf<String>()
 
     private var history: History<Project>? = null
@@ -653,6 +663,7 @@ class EditorViewModel @Inject constructor(
 
     fun openPanel(panel: EditorPanel) {
         preview.pause()
+        if (panel == EditorPanel.CAPTIONS) captions.refresh()
         mutableState.update { it.copy(panel = panel) }
     }
 
@@ -1064,6 +1075,12 @@ class EditorViewModel @Inject constructor(
     }
 
     /** A change to the selected clip; a [key] makes a slider movement a single undo step. */
+    /** Puts a whole new version of the project on the undo history and shows it. */
+    private fun applyProject(updated: Project) {
+        history = history?.push(updated)
+        publish()
+    }
+
     private fun note(res: Int, vararg args: Any) {
         mutableState.update { it.copy(message = EditorMessage.Note(res, args.toList())) }
     }

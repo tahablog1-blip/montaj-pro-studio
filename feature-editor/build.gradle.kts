@@ -26,6 +26,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(project(":core-media"))
     implementation(project(":core-audio"))
+    implementation(project(":core-ai"))
     implementation(project(":core-rendering"))
     implementation(project(":feature-timeline"))
     implementation(project(":feature-text"))

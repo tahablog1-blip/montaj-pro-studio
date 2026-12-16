@@ -13,6 +13,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
+    implementation(libs.activity.compose)
     implementation(project(":core"))
     implementation(project(":core-ui"))
     implementation(project(":core-rendering"))

@@ -1629,6 +1629,18 @@ STRINGS = {
     "curve_channel_red": ("أحمر", "Red"),
     "curve_channel_green": ("أخضر", "Green"),
     "curve_channel_blue": ("أزرق", "Blue"),
+    "tool_auto_captions": ("ترجمة تلقائية", "Auto captions"),
+    "auto_captions_title": ("ترجمة تلقائية للكلام", "Automatic captions"),
+    "auto_captions_intro": ("يكتب التطبيق الكلام المسموع في الفيديو والتسجيلات الصوتية ويضعه ترجمةً على الخط الزمني، فتعدّلها كأي نص.", "The app writes down the speech in your videos and voice recordings and puts it on the timeline as captions you can edit like any text."),
+    "auto_captions_arabic": ("الكلام باللغة العربية", "The speech is in Arabic"),
+    "auto_captions_sent_groq": ("عند البدء يُرسل التطبيق صوت المشروع فقط، دون الصورة، إلى Groq بمفتاحك. للاستخدام المجاني حد في الساعة وحد في اليوم.", "Starting sends only the project's sound, no picture, to Groq with your key. Free use has an hourly and a daily limit."),
+    "auto_captions_sent_gemini": ("عند البدء يُرسل التطبيق صوت المشروع فقط، دون الصورة، إلى Google بمفتاحك. في الاستخدام المجاني قد تستعمل Google ما يُرسل لتحسين خدماتها.", "Starting sends only the project's sound, no picture, to Google with your key. On the free tier Google may use what is sent to improve its services."),
+    "auto_captions_run": ("اكتب الترجمة", "Write the captions"),
+    "auto_captions_working": ("أقرأ الكلام… الجزء %1$d من %2$d", "Reading the speech… part %1$d of %2$d"),
+    "auto_captions_added": ("أُضيفت %1$d ترجمة إلى الخط الزمني.", "%1$d captions were added to the timeline."),
+    "auto_captions_none": ("لم يُسمع كلام يمكن كتابته.", "No speech could be heard to write down."),
+    "auto_captions_no_sound": ("لا يوجد في المشروع فيديو أو تسجيل فيه صوت.", "The project has no video or recording with sound."),
+    "auto_captions_check": ("الكتابة الآلية قد تخطئ في بعض الكلمات، فراجعها قبل النشر.", "Automatic writing can get some words wrong, so check it before publishing."),
 }
 
 

@@ -669,6 +669,11 @@ private fun Controls(
 
             state.panel == EditorPanel.PROJECT -> ProjectPanel(project, viewModel)
 
+            state.panel == EditorPanel.CAPTIONS -> {
+                val captions by viewModel.captions.state.collectAsStateWithLifecycle()
+                CaptionsPanel(captions, viewModel.captions, viewModel::closePanel)
+            }
+
             state.panel == EditorPanel.GRAPHIC && selection?.second?.graphic != null -> {
                 val clip = selection.second
                 GraphicPanel(

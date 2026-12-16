@@ -73,6 +73,7 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("tactics", MpIcons.Tactics, R.string.tool_tactics) { onTactics(null) },
     Tool("football", MpIcons.Ball, R.string.tool_football) { vm.showStudio(StudioPage.BROWSE) },
     Tool("text", MpIcons.Text, R.string.tool_text) { vm.newText() },
+    Tool("auto-captions", MpIcons.Text, R.string.tool_auto_captions) { vm.openPanel(EditorPanel.CAPTIONS) },
     Tool("effects", MpIcons.Effects, R.string.tool_effects) { vm.openLook(LookTab.EFFECTS) },
     Tool("filters", MpIcons.Filters, R.string.tool_filters) { vm.openLook(LookTab.FILTERS) },
     Tool("motion", MpIcons.Motion, R.string.tool_motion) { vm.openLook(LookTab.MOTION) },
