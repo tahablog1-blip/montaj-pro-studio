@@ -177,7 +177,12 @@ data class StudioElement(val clip: Clip, val track: Track) {
     val spec: TacticSpec get() = checkNotNull(clip.tactic)
 }
 
+/** The frame read for the lens while a tool waits for a touch, and the moment it shows. */
+data class StillLens(val atUs: Long, val picture: LensPicture)
+
 data class StudioUiState(
+    /** The frame read for the lens while a tool waits for a touch; null until it is read. */
+    val lens: StillLens? = null,
     val loading: Boolean = true,
     val failed: Boolean = false,
     val project: Project? = null,
@@ -268,6 +273,7 @@ class TacticStudioViewModel @Inject constructor(
     private var touch: Touch? = null
     private var followJob: Job? = null
     private var spotJob: Job? = null
+    private var lensJob: Job? = null
     /** Counts the looks at a frame, so that a late answer to an earlier one is not shown. */
     @Volatile private var spotRun = 0
     private var copiedStyle: TacticSpec? = null
@@ -615,7 +621,9 @@ class TacticStudioViewModel @Inject constructor(
             // The finger slides to put the lens on the player; he is chosen where it is lifted.
             is Touch.Pick -> touch = Touch.Pick(x, y)
 
-            is Touch.Place, is Touch.Link, null -> Unit
+            // Placed where the finger is lifted, so that the lens can be used to aim.
+            is Touch.Place -> touch = Touch.Place(x, y)
+            is Touch.Link, null -> Unit
         }
     }
 
@@ -778,6 +786,25 @@ class TacticStudioViewModel @Inject constructor(
     }
 
     fun dismissFollowNote() = mutableState.update { it.copy(followNote = null) }
+
+    /** Reads the frame shown now for the lens, unless it is read already. */
+    fun readLens() {
+        val positionUs = preview.positionUs.value
+        if (state.value.lens?.atUs == positionUs) return
+        val target = project?.let(::followTarget) ?: return
+        lensJob?.cancel()
+        lensJob = viewModelScope.launch {
+            val picture = try {
+                tracking.picture(target)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not read the frame for the lens", e)
+                null
+            } ?: return@launch
+            mutableState.update { it.copy(lens = StillLens(positionUs, picture)) }
+        }
+    }
 
     private fun followTarget(current: Project): FollowTarget? {
         val plan = RenderPlanner.plan(current) ?: return null

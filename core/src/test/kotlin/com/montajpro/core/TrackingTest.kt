@@ -339,6 +339,18 @@ class TrackingTest {
     }
 
     @Test
+    fun aToolWaitingForATouchGetsTheFrameForItsLensAlone() = runBlocking {
+        val film = runner()
+        val target = target(matchProject(editor()), 8 * STEP_US)
+        val picture = PlayerSpotting.picture(source(film), target)!!
+        val spotted = ArrayList<LensPicture>()
+        PlayerSpotting.spot(film.detector, source(film), target) { spotted.add(it) }
+        assertEquals(spotted.single().origin, picture.origin)
+        assertTrue(picture.pixels.contentEquals(spotted.single().pixels))
+        assertEquals(null, PlayerSpotting.picture(FrameSource { _, _, _, _ -> }, target))
+    }
+
+    @Test
     fun theLensGetsTheFrameBeforeThePlayersOnItAreFound() = runBlocking {
         val film = runner()
         val events = ArrayList<String>()

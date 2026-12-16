@@ -37,6 +37,16 @@ object PlayerSpotting {
         return found
     }
 
+    /** The frame at the start of [target] for the lens alone, or null when none can be read there. */
+    suspend fun picture(frames: FrameSource, target: FollowTarget): LensPicture? {
+        var found: LensPicture? = null
+        frames.read(target.fromUs, target.fromUs + PlayerFollowing.STEP_US * 3, PlayerFollowing.STEP_US) { _, picture ->
+            found = LensPicture.of(picture, target)
+            false
+        }
+        return found
+    }
+
     fun spotIn(detector: PlayerDetector, picture: Picture, target: FollowTarget): List<Spotted> {
         val map = target.place(picture.width, picture.height)
         val pose = target.pose(target.filmUs(target.fromUs))

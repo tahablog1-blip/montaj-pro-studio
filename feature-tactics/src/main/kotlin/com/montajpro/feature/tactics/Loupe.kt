@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.montajpro.core.tracking.LensPicture
+import com.montajpro.core.tracking.Spotted
 import kotlin.coroutines.resume
 import kotlin.math.max
 import kotlin.math.min
@@ -72,12 +73,11 @@ internal suspend fun stillOf(view: SurfaceView): ImageBitmap? {
  * that the finger does not hide the player it is on.
  */
 @Composable
-internal fun Loupe(at: Offset?, still: ImageBitmap?, picking: Following.Picking?, modifier: Modifier) {
-    val picture = picking?.picture
+internal fun Loupe(at: Offset?, still: ImageBitmap?, picture: LensPicture?, spotted: List<Spotted>, modifier: Modifier) {
     val image = remember(picture) {
         picture?.let { Bitmap.createBitmap(it.pixels, it.width, it.height, Bitmap.Config.ARGB_8888).asImageBitmap() }
     }
-    if (at == null || picking == null) return
+    if (at == null) return
     // The frame read from the video comes first; a copy of the screen is only for until it is read.
     val shown = if (picture != null && image != null) "tactics-loupe-picture" else "tactics-loupe-screen"
     Box(modifier.testTag("tactics-loupe")) {
@@ -97,7 +97,7 @@ internal fun Loupe(at: Offset?, still: ImageBitmap?, picking: Following.Picking?
                 } else if (still != null) {
                     piece(still, at, centre, r)
                 }
-                spots(picking, at, centre)
+                spots(spotted, at, centre)
                 cross(centre)
             }
             drawCircle(Color.White, r, centre, style = Stroke(2.dp.toPx()))
@@ -155,10 +155,10 @@ private fun DrawScope.piece(still: ImageBitmap, at: Offset, centre: Offset, r: F
 }
 
 /** The players found, marked in the lens as they are on the picture. */
-private fun DrawScope.spots(picking: Following.Picking, at: Offset, centre: Offset) {
+private fun DrawScope.spots(spotted: List<Spotted>, at: Offset, centre: Offset) {
     val line = 2.dp.toPx()
     fun inLens(x: Float, y: Float) = Offset(centre.x + (x * size.width - at.x) * ZOOM, centre.y + (y * size.height - at.y) * ZOOM)
-    for (spot in picking.spotted) {
+    for (spot in spotted) {
         val head = inLens(spot.head.x, spot.head.y)
         val feet = inLens(spot.feet.x, spot.feet.y)
         if (spot.ball) {

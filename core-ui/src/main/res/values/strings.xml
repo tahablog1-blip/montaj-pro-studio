@@ -1155,9 +1155,9 @@
     <string name="tactics_elements_empty">لم تضف عنصراً بعد. اختر أداة ثم المس الفيديو.</string>
     <string name="tactics_seek">موضع التشغيل</string>
     <string name="tactics_hint_select">اختر أداة، أو المس عنصراً على الفيديو لتعديله.</string>
-    <string name="tactics_hint_tap">المس الفيديو في المكان المطلوب.</string>
+    <string name="tactics_hint_tap">المس الفيديو في المكان المطلوب. تظهر عدسة مكبّرة فوق إصبعك: حرّكه حتى تكون العلامة في المكان ثم ارفعه.</string>
     <string name="tactics_hint_drag">اسحب على الفيديو من البداية إلى النهاية، أو المس لوضع الحجم المعتاد.</string>
-    <string name="tactics_hint_points">المس النقاط بالترتيب ثم اضغط «تم». النقاط: %1$d</string>
+    <string name="tactics_hint_points">المس النقاط بالترتيب ثم اضغط «تم»، والعدسة فوق إصبعك تساعدك على الدقة. النقاط: %1$d</string>
     <string name="tactics_done">تم</string>
     <string name="tactics_remove_last">حذف آخر نقطة</string>
     <string name="tactics_not_now">العنصر المحدد غير ظاهر في هذه اللحظة.</string>

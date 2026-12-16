@@ -1155,7 +1155,7 @@
     <string name="tactics_elements_empty">Nothing added yet. Pick a tool, then touch the video.</string>
     <string name="tactics_seek">Playback position</string>
     <string name="tactics_hint_select">Pick a tool, or touch an element on the video to edit it.</string>
-    <string name="tactics_hint_tap">Touch the video where it should go.</string>
+    <string name="tactics_hint_tap">Touch the video where it should go. A lens shows above your finger: slide it until the mark is in place, then lift it.</string>
     <string name="tactics_hint_drag">Drag on the video from start to end, or touch for the usual size.</string>
     <string name="tactics_hint_points">Touch the points in order, then press Done. Points: %1$d</string>
     <string name="tactics_done">Done</string>

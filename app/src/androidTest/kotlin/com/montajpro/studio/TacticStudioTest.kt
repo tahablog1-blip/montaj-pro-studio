@@ -156,7 +156,17 @@ class TacticStudioTest {
     private fun ring() {
         choose("PLAYERS", "PLAYER_RING")
         app.screenshot("tactics-placing-ring")
-        tap(0.5f, 0.75f)
+        // A lens above the finger helps to aim, and the ring goes where the finger is lifted.
+        compose.onNodeWithTag("tactics-touch").performTouchInput {
+            down(Offset(width * 0.5f, height * 0.7f))
+            moveTo(Offset(width * 0.5f, height * 0.75f))
+        }
+        app.awaitTag("tactics-loupe-picture", 60_000)
+        compose.waitForIdle()
+        Thread.sleep(700)
+        app.screenshot("tactics-placing-lens")
+        compose.onNodeWithTag("tactics-touch").performTouchInput { up() }
+        compose.waitForIdle()
         app.awaitTag("tactics-properties")
         app.awaitSaved(projectId, "the ring") { elements().size == 1 }
         app.await("the ring on the picture") { stageCount(0.65f, 0.85f) { it.isYellow() } > 20 }

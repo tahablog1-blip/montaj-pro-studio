@@ -67,6 +67,11 @@ class PlayerTrackingEngine @Inject constructor(@ApplicationContext private val c
         }
     }
 
+    /** The frame under a tool waiting for a touch, for the lens above the finger. */
+    suspend fun picture(target: FollowTarget): LensPicture? = withContext(Dispatchers.Default) {
+        PlayerSpotting.picture(VideoFrames(context, Uri.parse(target.segment.media.uri)), target)
+    }
+
     private class Loaded(val detector: OnnxPlayerDetector, val threads: Int) : AutoCloseable {
         operator fun component1() = detector
         operator fun component2() = threads

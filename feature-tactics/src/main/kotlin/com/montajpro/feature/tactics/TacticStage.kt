@@ -49,11 +49,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.montajpro.core.graphics.Scene
 import com.montajpro.core.tactics.HandleRole
+import com.montajpro.core.tactics.Placement
 import com.montajpro.core.tactics.TacticEditing
 import com.montajpro.core.tactics.TacticEngine
 import com.montajpro.core.tactics.TacticHandle
 import com.montajpro.core.tactics.TacticLinking
 import com.montajpro.core.tactics.TacticShot
+import com.montajpro.core.tactics.placement
 import com.montajpro.core.tactics.through
 import com.montajpro.core.tracking.LiveFollow
 import com.montajpro.feature.editor.PreviewSurface
@@ -106,9 +108,13 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
                 val picking = state.following as? Following.Picking
                 var lens by remember { mutableStateOf<Offset?>(null) }
                 var still by remember { mutableStateOf<ImageBitmap?>(null) }
-                val choosing = picking != null
+                // A tool put down by one touch aims with the lens too.
+                val placing = picking == null && state.linking == null &&
+                    state.armed?.placement.let { it == Placement.TAP || it == Placement.POINTS }
+                val choosing = picking != null || placing
                 LaunchedEffect(choosing, position, surface) {
                     still = null
+                    if (placing) viewModel.readLens()
                     val view = surface ?: return@LaunchedEffect
                     if (!choosing) return@LaunchedEffect
                     // Give the stopped picture a moment to reach the surface.
@@ -123,7 +129,8 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
                 (state.following as? Following.Picking)?.let { Spots(it, Modifier.fillMaxSize()) }
                 (state.following as? Following.Working)?.live?.let { LiveRings(it, Modifier.fillMaxSize()) }
                 if (!playing) Marks(viewModel, state, position, Modifier.fillMaxSize())
-                Loupe(lens, still, picking, Modifier.fillMaxSize())
+                val framed = picking?.picture ?: state.lens?.takeIf { placing && it.atUs == position }?.picture
+                Loupe(lens, still, framed, picking?.spotted.orEmpty(), Modifier.fillMaxSize())
 
                 val reach = with(density) { HandleReach.toPx() }
                 val slop = with(density) { TouchSlop.toPx() }
@@ -162,7 +169,7 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
                                         break
                                     }
                                     if (pickingNow) {
-                                        // The lens follows the finger, and the choice with it.
+                                        // The lens follows the finger, and the choice or the place with it.
                                         lens = change.position
                                         viewModel.touchDrag(change.position.x / w, change.position.y / h)
                                         change.consume()
