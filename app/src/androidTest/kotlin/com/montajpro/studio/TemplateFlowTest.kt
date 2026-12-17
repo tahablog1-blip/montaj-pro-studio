@@ -262,8 +262,9 @@ class TemplateFlowTest {
         assertEquals(listOf(TestMedia.A.file, TestMedia.PHOTO.file), clips.map { it.media?.name })
         assertTrue("A shot does not fill the frame", clips.all { it.fillFrame })
         assertEquals(TransitionKind.MIX_DISSOLVE, clips[1].transition?.kind)
-        val words = made.tracks.filter { it.type == TrackType.TEXT }.flatMap { it.clips }.mapNotNull { it.text }
-        assertTrue("The retyped title is not in $words", RETYPED in words)
+        // The text tracks can be saved a moment after the editor opens, so wait for them.
+        fun words(p: Project) = p.tracks.filter { it.type == TrackType.TEXT }.flatMap { it.clips }.mapNotNull { it.text }
+        app.awaitSaved(projectId, "the retyped title") { RETYPED in words(it) }
     }
 
     /** The editor's own button shows the bars and takes them away again. */
