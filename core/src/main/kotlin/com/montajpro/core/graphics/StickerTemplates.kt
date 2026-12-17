@@ -423,10 +423,14 @@ internal val STICKER_TEMPLATES: List<GraphicTemplate> = listOf(
                 val p = ramp(local, 0f, 1.1f)
                 val ox = cx + (noise(k + (time / period).toInt() * 3) - 0.5f) * S * 0.9f
                 val oy = cy + (noise(k + 50 + (time / period).toInt() * 3) - 0.5f) * S * 0.6f
-                if (p in 0.001f..0.999f) for (i in 0 until 14) {
-                    val a = i / 14f * TAU
-                    val d = easeOut(p) * S * 0.32f
-                    oval(ox + cos(a) * d, oy + sin(a) * d + p * p * S * 0.1f, S * 0.02f * (1 - p), color = colors[k % colors.size], shadow = glow(colors[k % colors.size], 8f))
+                if (p in 0.001f..0.999f) for (i in 0 until 18) {
+                    val a = i / 18f * TAU
+                    val d = easeOut(p) * S * 0.34f
+                    val fall = p * p * S * 0.1f
+                    val color = colors[k % colors.size]
+                    val size = S * 0.06f * (1f - 0.6f * p)
+                    oval(ox + cos(a) * d * 0.78f, oy + sin(a) * d * 0.78f + fall, size * 0.55f, color = Colors.alpha(color, 0.6f))
+                    oval(ox + cos(a) * d, oy + sin(a) * d + fall, size, color = color, shadow = glow(color, 10f))
                 }
             }
         }
