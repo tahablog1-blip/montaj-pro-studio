@@ -42,7 +42,7 @@ vec3 wheel(float hue) { return 0.5 + 0.5 * cos(6.2831853 * (hue + vec3(0.0, 0.33
 float pixels() { return min(uResolution.x, uResolution.y); }
 """
 
-    private fun look(body: String, helpers: String = ""): String = Shaders.shader(
+    internal fun look(body: String, helpers: String = ""): String = Shaders.shader(
         "\nvoid effectMain() {\n  vec2 uv = vTexSamplingCoord;\n  vec3 c = pick(uv);\n  float t = mod(uTime, 600.0);\n" +
             body.trim('\n') +
             "\n  gl_FragColor = vec4(clamp(result, 0.0, 1.0), 1.0);\n}\n",
@@ -1158,6 +1158,6 @@ float bayer(vec2 p) {
 """,
         )
 
-        else -> error("No shader for $effect")
+        else -> ExtraEffects.fragment(effect)
     }
 }

@@ -136,6 +136,91 @@ val VisualEffect.labelRes: Int
         VisualEffect.GALAXY -> R.string.fx_galaxy
         VisualEffect.SANDSTORM -> R.string.fx_sandstorm
         VisualEffect.FIREWORKS -> R.string.fx_fireworks
+        VisualEffect.TEAL_ORANGE -> R.string.fx_teal_orange
+        VisualEffect.SEPIA_TONE -> R.string.fx_sepia_tone
+        VisualEffect.CROSS_PROCESS -> R.string.fx_cross_process
+        VisualEffect.FADED_FILM -> R.string.fx_faded_film
+        VisualEffect.KODAK_WARM -> R.string.fx_kodak_warm
+        VisualEffect.FUJI_GREEN -> R.string.fx_fuji_green
+        VisualEffect.CYBERPUNK -> R.string.fx_cyberpunk
+        VisualEffect.MATRIX_GREEN -> R.string.fx_matrix_green
+        VisualEffect.GOLDEN_HOUR -> R.string.fx_golden_hour
+        VisualEffect.MOONLIGHT -> R.string.fx_moonlight
+        VisualEffect.NOIR -> R.string.fx_noir
+        VisualEffect.INFRARED -> R.string.fx_infrared
+        VisualEffect.SPLIT_TONE -> R.string.fx_split_tone
+        VisualEffect.HUE_CYCLE -> R.string.fx_hue_cycle
+        VisualEffect.PASTEL -> R.string.fx_pastel
+        VisualEffect.HIGH_KEY -> R.string.fx_high_key
+        VisualEffect.LOW_KEY -> R.string.fx_low_key
+        VisualEffect.VIBRANCE -> R.string.fx_vibrance
+        VisualEffect.GRADIENT_MAP -> R.string.fx_gradient_map
+        VisualEffect.SUNSET_GRADIENT -> R.string.fx_sunset_gradient
+        VisualEffect.COLOR_WASH -> R.string.fx_color_wash
+        VisualEffect.TECHNICOLOR -> R.string.fx_technicolor
+        VisualEffect.CHROME -> R.string.fx_chrome
+        VisualEffect.AUTUMN -> R.string.fx_autumn
+        VisualEffect.WINTER -> R.string.fx_winter
+        VisualEffect.SPRING -> R.string.fx_spring
+        VisualEffect.NEON_NIGHTS -> R.string.fx_neon_nights
+        VisualEffect.LOMO -> R.string.fx_lomo
+        VisualEffect.AQUA -> R.string.fx_aqua
+        VisualEffect.RED_ALERT -> R.string.fx_red_alert
+        VisualEffect.LIGHT_SWEEP -> R.string.fx_light_sweep
+        VisualEffect.PULSE_GLOW -> R.string.fx_pulse_glow
+        VisualEffect.FLASH -> R.string.fx_flash
+        VisualEffect.HALO -> R.string.fx_halo
+        VisualEffect.DREAMY -> R.string.fx_dreamy
+        VisualEffect.STAGE_LIGHTS -> R.string.fx_stage_lights
+        VisualEffect.CAUSTICS -> R.string.fx_caustics
+        VisualEffect.TWINKLE -> R.string.fx_twinkle
+        VisualEffect.ORBS -> R.string.fx_orbs
+        VisualEffect.EDGE_GLOW -> R.string.fx_edge_glow
+        VisualEffect.COLOR_LIGHT -> R.string.fx_color_light
+        VisualEffect.SHIMMER -> R.string.fx_shimmer
+        VisualEffect.DATAMOSH -> R.string.fx_datamosh
+        VisualEffect.PIXEL_SORT -> R.string.fx_pixel_sort
+        VisualEffect.BIT_CRUSH -> R.string.fx_bit_crush
+        VisualEffect.GAMEBOY -> R.string.fx_gameboy
+        VisualEffect.EIGHT_BIT -> R.string.fx_eight_bit
+        VisualEffect.SIGNAL_LOSS -> R.string.fx_signal_loss
+        VisualEffect.INTERLACE -> R.string.fx_interlace
+        VisualEffect.TV_STATIC -> R.string.fx_tv_static
+        VisualEffect.RGB_WAVE -> R.string.fx_rgb_wave
+        VisualEffect.NEGATIVE_FLASH -> R.string.fx_negative_flash
+        VisualEffect.SPECTRUM -> R.string.fx_spectrum
+        VisualEffect.BINARY -> R.string.fx_binary
+        VisualEffect.SUPER8 -> R.string.fx_super8
+        VisualEffect.SILENT_FILM -> R.string.fx_silent_film
+        VisualEffect.FILM_FLICKER -> R.string.fx_film_flicker
+        VisualEffect.OLD_TV -> R.string.fx_old_tv
+        VisualEffect.FILM_GATE -> R.string.fx_film_gate
+        VisualEffect.HALATION -> R.string.fx_halation
+        VisualEffect.OVEREXPOSED -> R.string.fx_overexposed
+        VisualEffect.DAGUERREOTYPE -> R.string.fx_daguerreotype
+        VisualEffect.COLOR_PENCIL -> R.string.fx_color_pencil
+        VisualEffect.INK -> R.string.fx_ink
+        VisualEffect.COMIC -> R.string.fx_comic
+        VisualEffect.NEON_EDGES -> R.string.fx_neon_edges
+        VisualEffect.MOSAIC_TILES -> R.string.fx_mosaic_tiles
+        VisualEffect.CROSS_STITCH -> R.string.fx_cross_stitch
+        VisualEffect.CHARCOAL -> R.string.fx_charcoal
+        VisualEffect.PAPER -> R.string.fx_paper
+        VisualEffect.PAINT_DABS -> R.string.fx_paint_dabs
+        VisualEffect.CELLS -> R.string.fx_cells
+        VisualEffect.LINO_CUT -> R.string.fx_lino_cut
+        VisualEffect.WAVE -> R.string.fx_wave
+        VisualEffect.PINCH -> R.string.fx_pinch
+        VisualEffect.BULGE -> R.string.fx_bulge
+        VisualEffect.SLOW_ZOOM -> R.string.fx_slow_zoom
+        VisualEffect.DRIFT -> R.string.fx_drift
+        VisualEffect.VORTEX -> R.string.fx_vortex
+        VisualEffect.TRIPLE -> R.string.fx_triple
+        VisualEffect.POLAR -> R.string.fx_polar
+        VisualEffect.STARFIELD -> R.string.fx_starfield
+        VisualEffect.PETALS -> R.string.fx_petals
+        VisualEffect.EMBERS -> R.string.fx_embers
+        VisualEffect.CLOUD_SHADOWS -> R.string.fx_cloud_shadows
     }
 
 @get:StringRes
@@ -148,6 +233,7 @@ val EffectCategory.labelRes: Int
         EffectCategory.MOVEMENT -> R.string.fx_cat_movement
         EffectCategory.ART -> R.string.fx_cat_art
         EffectCategory.WEATHER -> R.string.fx_cat_weather
+        EffectCategory.COLOR -> R.string.fx_cat_color
     }
 
 @get:StringRes
