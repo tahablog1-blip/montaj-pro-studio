@@ -67,6 +67,10 @@ Cairo (خط الواجهة)، وTajawal وAmiri وReem Kufi وLalezar (للنص 
 - [Openverse](https://openverse.org): أعمال برخص Creative Commons أو ملكية عامة. التطبيق لا يعرض ما يمنع التعديل (ND)، ويخفي افتراضياً ما يمنع الاستخدام التجاري (NC). بيانات Openverse تُجمع آلياً؛ تحقق من الترخيص في صفحة المصدر.
 - [NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/): تُذكر NASA مصدراً، ولا يُستعمل شعارها ولا يُوحى برعايتها، وبعض الأعمال يملكها غيرها، والأشخاص الظاهرون قد يلزم إذنهم للإعلانات.
 
+## نموذج قص الشخص
+
+`core-rendering/src/main/assets/models/u2netp.onnx` (4,574,861 بايت، sha256 `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8`): نموذج U²-Net الصغير (u2netp) بصيغة ONNX من إصدارات مشروع [rembg](https://github.com/danielgatis/rembg/releases)، والنموذج الأصلي من [U-2-Net](https://github.com/xuebinqin/U-2-Net)، برخصة Apache 2.0. منسوخ دون تعديل.
+
 ## ملاحظة عن الترميزات
 
 H.264 وH.265 وAAC تُستخدم عبر مرمّزات الجهاز التي يوفرها النظام؛ التطبيق لا يوزع أي مرمّز.
