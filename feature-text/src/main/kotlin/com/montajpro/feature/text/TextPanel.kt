@@ -57,10 +57,12 @@ import com.montajpro.core.quran.QuranText
 import com.montajpro.ui.CaptionFont
 import com.montajpro.ui.CaptionFonts
 import com.montajpro.ui.CaptionTypefaces
+import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColorChoice
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpLabeledSlider
@@ -201,17 +203,16 @@ fun TextPanel(
                             AlignChoice(style, choose)
                             Note(stringResource(R.string.text_drag_hint))
                             if (!isNew && captionCount > 1) {
-                                TextButton(onClick = onApplyToAll, modifier = Modifier.testTag("text-apply-all")) {
-                                    Text(stringResource(R.string.text_apply_all))
-                                }
+                                MpIconAction(
+                                    MpIcons.ApplyAll,
+                                    stringResource(R.string.text_apply_all),
+                                    onApplyToAll,
+                                    Modifier.testTag("text-apply-all"),
+                                )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
-                                TextButton(onClick = onImportSubtitles) {
-                                    Text(stringResource(R.string.text_import_srt))
-                                }
-                                TextButton(onClick = onExportSubtitles) {
-                                    Text(stringResource(R.string.text_export_srt))
-                                }
+                                MpActionButton(MpIcons.Import, stringResource(R.string.text_import_srt), onImportSubtitles)
+                                MpActionButton(MpIcons.Export, stringResource(R.string.text_export_srt), onExportSubtitles)
                             }
                         }
 

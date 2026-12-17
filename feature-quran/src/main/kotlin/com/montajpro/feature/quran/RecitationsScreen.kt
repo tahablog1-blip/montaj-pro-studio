@@ -37,10 +37,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.montajpro.core.quran.RECITERS
 import com.montajpro.core.quran.SURAHS
 import com.montajpro.core.quran.TOTAL_AYAT
+import com.montajpro.ui.MpActionButton
+import com.montajpro.ui.MpActionStyle
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpConfirmDialog
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.R
@@ -149,13 +152,13 @@ private fun Whole(state: RecitationsState, viewModel: RecitationsViewModel, ask:
 
             else -> {
                 val room = state.free >= needed + SPARE_BYTES
-                OutlinedButton(
-                    onClick = { ask(ASK_ALL) },
+                MpActionButton(
+                    MpIcons.Download,
+                    stringResource(R.string.quran_whole),
+                    { ask(ASK_ALL) },
+                    Modifier.testTag("recitations-all"),
                     enabled = room,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = MpDimens.Touch).testTag("recitations-all"),
-                ) {
-                    Text(stringResource(R.string.quran_whole))
-                }
+                )
                 Text(
                     if (room) {
                         stringResource(
@@ -173,9 +176,13 @@ private fun Whole(state: RecitationsState, viewModel: RecitationsViewModel, ask:
             }
         }
         if (state.have.isNotEmpty()) {
-            TextButton(onClick = { ask(ASK_DELETE_ALL) }, modifier = Modifier.testTag("recitations-delete-all")) {
-                Text(stringResource(R.string.quran_delete_all), color = MpColors.Danger)
-            }
+            MpIconAction(
+                MpIcons.Trash,
+                stringResource(R.string.quran_delete_all),
+                { ask(ASK_DELETE_ALL) },
+                Modifier.testTag("recitations-delete-all"),
+                style = MpActionStyle.DANGER,
+            )
         }
     }
 }
@@ -251,7 +258,7 @@ private fun Running(job: RecitationJob, tag: String, stop: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        TextButton(onClick = stop, modifier = Modifier.testTag("$tag-stop")) { Text(stringResource(R.string.quran_stop)) }
+        MpIconAction(MpIcons.Stop, stringResource(R.string.quran_stop), stop, Modifier.testTag("$tag-stop"))
     }
 }
 

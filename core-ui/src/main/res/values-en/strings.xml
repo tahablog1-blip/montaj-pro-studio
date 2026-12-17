@@ -86,7 +86,7 @@
     <string name="editor_corrupt_body">You can restore the latest working backup.</string>
     <string name="editor_restore_backup">Restore backup</string>
     <string name="editor_missing_media">Files no longer available: %1$s</string>
-    <string name="editor_preview_error">Preview failed (%1$s). Undo the last change or replace the file.</string>
+    <string name="editor_preview_error">The preview stopped. Undo the last change or replace the file.</string>
     <string name="editor_save_failed">Saving failed. Check that there is enough free space.</string>
     <string name="editor_aspect">Aspect ratio</string>
     <string name="editor_aspect_hint">Nothing is cropped; black bars appear when ratios differ.</string>
@@ -191,7 +191,11 @@
     <string name="export_no_youtube">YouTube is not installed on your phone, so general sharing opened instead.</string>
     <string name="export_again">Export again</string>
     <string name="export_no_player">No app on your device can open this file.</string>
-    <string name="export_failed">Export failed: %1$s</string>
+    <string name="export_failed_space">The export stopped because the phone is full. Free some space and try again.</string>
+    <string name="export_failed_permission">The export stopped because the app can no longer open one of the files. Pick the file again and retry.</string>
+    <string name="export_failed_missing">The export stopped because a file in the project was moved or deleted. Replace it and try again.</string>
+    <string name="export_failed_unsupported">Your phone can\'t export with these settings. Try a lower resolution or another format.</string>
+    <string name="export_failed_other">The export stopped. Try again, and if it happens again try a lower resolution.</string>
     <string name="export_cancelled">Export cancelled.</string>
     <string name="export_permission_denied">Without storage permission the video cannot be saved on this Android version.</string>
     <string name="export_channel">Video export</string>
@@ -1066,7 +1070,7 @@
     <string name="export_credits_title">Credits you must give</string>
     <string name="export_credits_body">This project uses files that require credit. Put this text in the description when you publish.</string>
     <string name="home_templates">Start from a template</string>
-    <string name="home_templates_hint">Pick a template, then add your photos and clips.</string>
+    <string name="home_sections">Sections</string>
     <string name="templates_title">Templates</string>
     <string name="templates_cat_all">All</string>
     <string name="templates_cat_social">Reels and TikTok</string>
@@ -1090,7 +1094,6 @@
     <string name="template_failed">The template could not be prepared. Try again.</string>
     <string name="template_project_name">%1$s · %2$s</string>
     <string name="home_quran">Quran videos</string>
-    <string name="home_quran_hint">Recitation with its ayat, Quranic fonts and ready backgrounds.</string>
     <string name="quran_title">The Holy Quran</string>
     <string name="quran_recitations">Downloads</string>
     <string name="quran_preview">Preview of the video</string>
@@ -1151,7 +1154,6 @@
     <string name="text_scripture_note">Quran text cannot be edited. You can change its Quranic font, size, colour and place.</string>
     <string name="tactics_title">Tactical analysis</string>
     <string name="tactics_home">Tactical analysis studio</string>
-    <string name="tactics_home_hint">Player following, rings, arrows and zones on match footage.</string>
     <string name="tactics_pick_video">Choose the match video</string>
     <string name="tactics_project_name">Analysis %1$s</string>
     <string name="tactics_elements">Elements: %1$d</string>
@@ -1468,7 +1470,7 @@
     <string name="coach_key_where_groq">Create a free key at GroqCloud, console.groq.com, then paste it here. It is kept on this phone only.</string>
     <string name="coach_key_where_gemini">Create a free key at Google AI Studio, aistudio.google.com, then paste it here. It is kept on this phone only.</string>
     <string name="coach_key_where_claude">Create a key in the Claude Console at platform.claude.com and add credit, then paste it here. It is kept on this phone only.</string>
-    <string name="coach_key_label">Service key (API key)</string>
+    <string name="coach_key_label">Service key</string>
     <string name="coach_key_save">Save key</string>
     <string name="coach_key_saved">Your key is saved, locked, on this phone only.</string>
     <string name="coach_key_remove">Remove key</string>
@@ -1495,7 +1497,6 @@
     <string name="coach_problem_credit">Your account with the service has no credit or free use left for now.</string>
     <string name="coach_problem_too_many">Too many requests in a short time. Try again in a minute.</string>
     <string name="coach_problem_busy">The service is busy right now. The app tried again and tried other models without success. Try again in a few minutes.</string>
-    <string name="coach_problem_said">The service said: %1$s</string>
     <string name="coach_problem_refused">The service declined to analyse this part. Try another part.</string>
     <string name="coach_problem_network">No internet connection, or it dropped during the analysis.</string>
     <string name="coach_problem_unreadable">An answer came that could not be read. Try again.</string>

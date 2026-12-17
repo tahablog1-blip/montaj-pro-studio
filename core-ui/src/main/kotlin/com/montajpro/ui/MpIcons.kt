@@ -120,6 +120,31 @@ object MpIcons {
     val Speed by icon("M4 17a8 8 0 1 1 16 0M12 17l4-6M7 13.5l-1-.6M17 13.5l1-.6M12 9V8")
     val Smaller by icon("M10 5v5H5M14 19v-5h5M10 10L4 4M14 14l6 6")
 
+    /** Back to how it was: a circle that turns back on itself. */
+    val Reset by icon("M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8")
+    val Key by icon("M8 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11.5 11H21M18 11v3M15 11v2")
+    val KeyOff by icon("M8 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11.5 11H21M18 11v3M4 4l16 16")
+    val Download by icon("M12 4v11M7 10l5 5 5-5M5 20h14")
+    val Copy by icon("M9 9h10v11H9zM5 15V4h10")
+    val OpenLink by icon("M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5")
+    val Info by icon("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01")
+    val Book by icon("M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2zM4 5v17M20 5v17")
+    val Dropper by icon("M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5M12 6.5l5.5 5.5M5 19h.01")
+    val ApplyAll by icon("M4 8h11v11H4zM8 4h12v12M7 13.5l2 2 4-4")
+    val Restore by icon("M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2")
+    val YouTube by icon("M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9v6l5-3z")
+    val Clean by icon("M14 3l7 7M17.5 6.5L10 14M10 14l-6 6 1-5 5-1zM4 15l5 5")
+    val PersonAdd by icon("M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M18 8v6M15 11h6")
+    val Goal by icon("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6")
+    val Miss by icon("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9l6 6M15 9l-6 6")
+    val Gallery by icon("M7 3h14v14H7zM3 7v14h14M7 13l4-4 3 3 2-2 5 5")
+    val Retry by icon("M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4")
+    val MoreResults by icon("M6 9l6 6 6-6M6 4l6 6 6-6")
+    val Lines by icon("M4 6h16M4 10h16M4 14h10M4 18h7")
+    val Permission by icon("M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5")
+    val Curve by icon("M4 20C8 20 9 4 20 4M4 4v16h16")
+    val Edit by icon("M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3")
+
     private fun icon(path: String, mirror: Boolean = false, filled: Boolean = false): Lazy<ImageVector> = lazy {
         ImageVector.Builder(
             name = "mp",

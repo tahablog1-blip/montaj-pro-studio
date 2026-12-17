@@ -116,7 +116,7 @@ fun ProjectPreview(
         val failure = error
         if (failure != null) {
             Text(
-                stringResource(R.string.editor_preview_error, failure),
+                stringResource(R.string.editor_preview_error),
                 style = MaterialTheme.typography.bodySmall,
                 color = MpColors.Danger,
                 modifier = Modifier.background(MpColors.Surface).padding(8.dp),

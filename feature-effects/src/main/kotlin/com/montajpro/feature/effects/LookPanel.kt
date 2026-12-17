@@ -80,6 +80,7 @@ import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpDurationSlider
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpLabeledSlider
@@ -327,9 +328,12 @@ private fun Effects(
                     onSettings()
                 }
                 ApplyAll { actions.applyToAll(LookTab.EFFECTS) }
-                TextButton(onClick = actions::clearEffects, modifier = Modifier.testTag("look-clear")) {
-                    Text(stringResource(R.string.look_clear))
-                }
+                MpIconAction(
+                    MpIcons.Trash,
+                    stringResource(R.string.look_clear),
+                    actions::clearEffects,
+                    Modifier.testTag("look-clear"),
+                )
             }
         }
     }
@@ -414,11 +418,13 @@ private fun Colors(clip: Clip, actions: LookActions, modifier: Modifier) {
         }
         Row {
             ApplyAll { actions.applyToAll(LookTab.COLOR) }
-            TextButton(
-                onClick = actions::resetColor,
+            MpIconAction(
+                MpIcons.Reset,
+                stringResource(R.string.look_reset_colors),
+                actions::resetColor,
+                Modifier.testTag("look-reset-colors"),
                 enabled = color.adjustments.isNotEmpty(),
-                modifier = Modifier.testTag("look-reset-colors"),
-            ) { Text(stringResource(R.string.look_reset_colors)) }
+            )
         }
         CurvesSection(color, actions)
     }
@@ -621,14 +627,20 @@ private fun Hint(text: String) {
 
 @Composable
 private fun SettingsButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.testTag("effect-settings")) {
-        Text(stringResource(R.string.look_effect_settings))
-    }
+    MpIconAction(
+        MpIcons.Settings,
+        stringResource(R.string.look_effect_settings),
+        onClick,
+        Modifier.testTag("effect-settings"),
+    )
 }
 
 @Composable
 private fun ApplyAll(onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.testTag("look-apply-all")) {
-        Text(stringResource(R.string.look_apply_all))
-    }
+    MpIconAction(
+        MpIcons.ApplyAll,
+        stringResource(R.string.look_apply_all),
+        onClick,
+        Modifier.testTag("look-apply-all"),
+    )
 }

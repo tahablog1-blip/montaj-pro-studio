@@ -86,7 +86,7 @@
     <string name="editor_corrupt_body">يمكنك استعادة آخر نسخة احتياطية سليمة.</string>
     <string name="editor_restore_backup">استعادة النسخة الاحتياطية</string>
     <string name="editor_missing_media">ملفات لم تعد متاحة: %1$s</string>
-    <string name="editor_preview_error">تعذّرت المعاينة (%1$s). تراجع عن آخر تعديل أو غيّر الملف.</string>
+    <string name="editor_preview_error">تعذّرت المعاينة. تراجع عن آخر تعديل أو استبدل الملف.</string>
     <string name="editor_save_failed">تعذّر الحفظ. تأكد من وجود مساحة كافية.</string>
     <string name="editor_aspect">نسبة الأبعاد</string>
     <string name="editor_aspect_hint">لا يُقص أي جزء من الصورة، وتظهر أشرطة سوداء عند اختلاف النسبة.</string>
@@ -191,7 +191,11 @@
     <string name="export_no_youtube">يوتيوب غير مثبت على هاتفك، فاخترت لك المشاركة العامة.</string>
     <string name="export_again">تصدير جديد</string>
     <string name="export_no_player">لا يوجد تطبيق على جهازك لفتح هذا الملف.</string>
-    <string name="export_failed">فشل التصدير: %1$s</string>
+    <string name="export_failed_space">توقف التصدير لأن مساحة الهاتف ممتلئة. احذف بعض الملفات ثم أعد المحاولة.</string>
+    <string name="export_failed_permission">توقف التصدير لأن التطبيق لا يملك إذن الوصول إلى أحد الملفات. أعد اختيار الملف ثم حاول مجدداً.</string>
+    <string name="export_failed_missing">توقف التصدير لأن أحد الملفات المستخدمة نُقل أو حُذف. استبدله ثم أعد المحاولة.</string>
+    <string name="export_failed_unsupported">هاتفك لا يدعم هذا الإعداد. جرّب دقة أقل أو صيغة أخرى.</string>
+    <string name="export_failed_other">توقف التصدير. أعد المحاولة، وإن تكرر جرّب دقة أقل.</string>
     <string name="export_cancelled">أُلغي التصدير.</string>
     <string name="export_permission_denied">بدون إذن التخزين لا يمكن حفظ الفيديو على هذا الإصدار من أندرويد.</string>
     <string name="export_channel">تصدير الفيديو</string>
@@ -1066,7 +1070,7 @@
     <string name="export_credits_title">حقوق يجب ذكرها</string>
     <string name="export_credits_body">يستخدم هذا المشروع ملفات تشترط ذكر أصحابها. ضع هذا النص في وصف الفيديو عند نشره.</string>
     <string name="home_templates">ابدأ من قالب</string>
-    <string name="home_templates_hint">اختر قالباً ثم أضف صورك ومقاطعك.</string>
+    <string name="home_sections">الأقسام</string>
     <string name="templates_title">القوالب</string>
     <string name="templates_cat_all">الكل</string>
     <string name="templates_cat_social">ريلز وتيك توك</string>
@@ -1090,7 +1094,6 @@
     <string name="template_failed">تعذّر تجهيز القالب. حاول مرة أخرى.</string>
     <string name="template_project_name">%1$s · %2$s</string>
     <string name="home_quran">قوالب القرآن الكريم</string>
-    <string name="home_quran_hint">تلاوة مع الآيات بخطوط المصحف وخلفيات جاهزة.</string>
     <string name="quran_title">القرآن الكريم</string>
     <string name="quran_recitations">التلاوات المحمّلة</string>
     <string name="quran_preview">معاينة شكل الفيديو</string>
@@ -1151,7 +1154,6 @@
     <string name="text_scripture_note">نص قرآني لا يمكن تعديله. يمكنك تغيير خطه من خطوط المصحف، ومقاسه ولونه ومكانه.</string>
     <string name="tactics_title">التحليل التكتيكي</string>
     <string name="tactics_home">استوديو التحليل التكتيكي</string>
-    <string name="tactics_home_hint">تتبع اللاعبين، ودوائر وأسهم ومناطق على فيديو المباراة.</string>
     <string name="tactics_pick_video">اختر فيديو المباراة</string>
     <string name="tactics_project_name">تحليل %1$s</string>
     <string name="tactics_elements">العناصر: %1$d</string>
@@ -1468,7 +1470,7 @@
     <string name="coach_key_where_groq">أنشئ مفتاحاً مجانياً من موقع GroqCloud على console.groq.com، ثم الصقه هنا. يُحفظ المفتاح على هذا الهاتف فقط.</string>
     <string name="coach_key_where_gemini">أنشئ مفتاحاً مجانياً من موقع Google AI Studio على aistudio.google.com، ثم الصقه هنا. يُحفظ المفتاح على هذا الهاتف فقط.</string>
     <string name="coach_key_where_claude">أنشئ مفتاحاً من موقع Claude Console على platform.claude.com واشحن رصيداً، ثم الصقه هنا. يُحفظ المفتاح على هذا الهاتف فقط.</string>
-    <string name="coach_key_label">مفتاح الخدمة (API key)</string>
+    <string name="coach_key_label">مفتاح الخدمة</string>
     <string name="coach_key_save">حفظ المفتاح</string>
     <string name="coach_key_saved">مفتاحك محفوظ ومشفّر على هذا الهاتف فقط.</string>
     <string name="coach_key_remove">حذف المفتاح</string>
@@ -1495,7 +1497,6 @@
     <string name="coach_problem_credit">انتهى الرصيد أو الاستخدام المجاني لهذا اليوم في حسابك لدى الخدمة.</string>
     <string name="coach_problem_too_many">طلبات كثيرة في وقت قصير. حاول بعد دقيقة.</string>
     <string name="coach_problem_busy">الخدمة مشغولة الآن. أعاد التطبيق المحاولة وجرّب نماذج أخرى دون نجاح. حاول بعد دقائق.</string>
-    <string name="coach_problem_said">رد الخدمة: %1$s</string>
     <string name="coach_problem_refused">امتنعت الخدمة عن تحليل هذا الجزء. جرّب جزءاً آخر.</string>
     <string name="coach_problem_network">لا يوجد اتصال بالإنترنت، أو انقطع أثناء التحليل.</string>
     <string name="coach_problem_unreadable">وصل رد لا يمكن قراءته. حاول مرة أخرى.</string>

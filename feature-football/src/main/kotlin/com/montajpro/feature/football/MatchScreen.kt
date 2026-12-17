@@ -41,11 +41,13 @@ import com.montajpro.core.graphics.StatPeriod
 import com.montajpro.core.graphics.TeamIdentity
 import com.montajpro.core.graphics.TeamSide
 import com.montajpro.core.graphics.word
+import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColorChoice
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -151,7 +153,10 @@ internal fun MatchScreen(
                         if (team.logo.isBlank()) {
                             Hint(stringResource(R.string.fb_demo_logo))
                         } else {
-                            TextButton(onClick = {
+                            MpIconAction(
+                                MpIcons.Dropper,
+                                stringResource(R.string.fb_colors_from_logo),
+                                {
                                 viewModel.colorsOf(team.logo) { colors ->
                                     if (colors != null) {
                                         change(
@@ -161,7 +166,8 @@ internal fun MatchScreen(
                                         )
                                     }
                                 }
-                            }) { Text(stringResource(R.string.fb_colors_from_logo)) }
+                            },
+                            )
                         }
                     }
                 }
@@ -268,11 +274,13 @@ internal fun MatchScreen(
                     }
                     item(key = "$prefix-add-player") {
                         Column {
-                            OutlinedButton(
-                                onClick = { update { it.copy(players = it.players + PlayerInfo(name = "")) } },
+                            MpActionButton(
+                                MpIcons.PersonAdd,
+                                stringResource(R.string.fb_add_player),
+                                { update { it.copy(players = it.players + PlayerInfo(name = "")) } },
+                                Modifier.testTag("fb-$prefix-add-player"),
                                 enabled = team.players.size < GraphicRanges.MAX_PLAYERS,
-                                modifier = Modifier.fillMaxWidth().testTag("fb-$prefix-add-player"),
-                            ) { Text(stringResource(R.string.fb_add_player)) }
+                            )
                             Hint(stringResource(R.string.fb_players_hint))
                         }
                     }
@@ -455,15 +463,24 @@ private fun Kicks(label: String, kicks: String, onChange: (String) -> Unit) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs)) {
             val room = kicks.length < GraphicRanges.MAX_KICKS
-            TextButton(onClick = { onChange(kicks + "o") }, enabled = room) {
-                Text(stringResource(R.string.fb_kick_scored), color = MpColors.Success)
-            }
-            TextButton(onClick = { onChange(kicks + "x") }, enabled = room) {
-                Text(stringResource(R.string.fb_kick_missed), color = MpColors.Danger)
-            }
-            TextButton(onClick = { onChange(kicks.dropLast(1)) }, enabled = kicks.isNotEmpty()) {
-                Text(stringResource(R.string.fb_kick_undo))
-            }
+            MpActionButton(
+                MpIcons.Goal,
+                stringResource(R.string.fb_kick_scored),
+                { onChange(kicks + "o") },
+                enabled = room,
+            )
+            MpActionButton(
+                MpIcons.Miss,
+                stringResource(R.string.fb_kick_missed),
+                { onChange(kicks + "x") },
+                enabled = room,
+            )
+            MpActionButton(
+                MpIcons.Undo,
+                stringResource(R.string.fb_kick_undo),
+                { onChange(kicks.dropLast(1)) },
+                enabled = kicks.isNotEmpty(),
+            )
         }
     }
 }

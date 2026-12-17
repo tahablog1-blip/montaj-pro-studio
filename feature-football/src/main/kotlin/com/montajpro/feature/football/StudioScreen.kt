@@ -58,8 +58,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -74,6 +74,8 @@ import com.montajpro.core.graphics.MatchEvent
 import com.montajpro.core.graphics.SavedDesign
 import com.montajpro.core.graphics.Uses
 import com.montajpro.core.graphics.word
+import com.montajpro.ui.MpActionButton
+import com.montajpro.ui.MpActionRow
 import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
@@ -648,20 +650,26 @@ private fun DesignOverlays(
                         icon = MpIcons.Plus,
                         modifier = Modifier.fillMaxWidth().testTag("fb-detail-add"),
                     )
-                    OutlinedButton(
-                        onClick = {
-                            close()
-                            actions.addGraphic(current.spec, current.durationUs, edit = true)
-                        },
-                        enabled = context.hasVideo,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = MpDimens.Touch).testTag("fb-detail-edit"),
-                    ) { Text(stringResource(R.string.fb_add_edit)) }
-                    if (!comparing && current.saved == null) {
-                        val favorite = current.template.id in library.favorites
-                        OutlinedButton(
-                            onClick = { viewModel.toggleFavorite(current.template.id) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = MpDimens.Touch),
-                        ) { Text(stringResource(if (favorite) R.string.fb_unfavorite else R.string.fb_favorite)) }
+                    MpActionRow(Modifier.fillMaxWidth()) {
+                        MpActionButton(
+                            MpIcons.Edit,
+                            stringResource(R.string.fb_add_edit),
+                            {
+                                close()
+                                actions.addGraphic(current.spec, current.durationUs, edit = true)
+                            },
+                            Modifier.testTag("fb-detail-edit"),
+                            enabled = context.hasVideo,
+                        )
+                        if (!comparing && current.saved == null) {
+                            val favorite = current.template.id in library.favorites
+                            MpActionButton(
+                                if (favorite) MpIcons.HeartFull else MpIcons.Heart,
+                                stringResource(if (favorite) R.string.fb_unfavorite else R.string.fb_favorite),
+                                { viewModel.toggleFavorite(current.template.id) },
+                                selected = favorite,
+                            )
+                        }
                     }
                     Spacer(Modifier.height(MpDimens.SpaceS))
                 }

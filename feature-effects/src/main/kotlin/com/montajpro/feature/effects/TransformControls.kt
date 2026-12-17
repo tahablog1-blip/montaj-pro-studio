@@ -22,6 +22,8 @@ import com.montajpro.core.motion.valueAt
 import com.montajpro.ui.MpClipScrubber
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
+import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpKeyedSlider
 import com.montajpro.ui.R
 import kotlin.math.roundToInt
@@ -74,12 +76,14 @@ internal fun TransformControls(clip: Clip, playhead: () -> Long, actions: LookAc
                 onCurve = { curve -> actions.changeTransform { it, at -> it.ease(value, at, Easing.CURVE, curve) } },
             )
         }
-        TextButton(
-            onClick = {
+        MpIconAction(
+            MpIcons.Reset,
+            stringResource(R.string.tf_reset),
+            {
                 actions.changeTransform { it, _ -> it.copy(transform = emptyMap(), transformKeys = emptyMap()) }
             },
+            Modifier.testTag("transform-reset"),
             enabled = clip.transform.isNotEmpty() || clip.transformKeys.isNotEmpty(),
-            modifier = Modifier.testTag("transform-reset"),
-        ) { Text(stringResource(R.string.tf_reset)) }
+        )
     }
 }

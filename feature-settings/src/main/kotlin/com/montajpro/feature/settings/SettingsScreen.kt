@@ -47,6 +47,7 @@ import com.montajpro.core.export.FRAME_RATES
 import com.montajpro.core.export.Quality
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.export.VideoCodecChoice
+import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
@@ -196,7 +197,7 @@ private fun MainPage(viewModel: SettingsViewModel, open: (Page) -> Unit) {
             Note(stringResource(R.string.settings_cache_size, ltr(formatBytes(info.cacheBytes))))
             Note(stringResource(R.string.settings_free_space, ltr(formatBytes(info.freeBytes))))
         }
-        OutlinedButton(onClick = viewModel::clearCache) { Text(stringResource(R.string.settings_clear_cache)) }
+        MpActionButton(MpIcons.Clean, stringResource(R.string.settings_clear_cache), viewModel::clearCache)
     }
 
     Card(R.string.settings_projects) {

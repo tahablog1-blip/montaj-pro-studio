@@ -84,6 +84,7 @@ import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpEmptyState
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -202,6 +203,7 @@ fun MediaPickerScreen(
                         MpPrimaryButton(
                             text = stringResource(R.string.picker_permission_action),
                             onClick = { permissions.launch(permissionsFor(kind!!)) },
+                            icon = MpIcons.Permission,
                         )
                     }
 
@@ -217,9 +219,11 @@ fun MediaPickerScreen(
                                     color = MpColors.Muted,
                                     modifier = Modifier.weight(1f),
                                 )
-                                TextButton(onClick = { permissions.launch(permissionsFor(kind!!)) }) {
-                                    Text(stringResource(R.string.picker_partial_action))
-                                }
+                                MpIconAction(
+                                    MpIcons.Permission,
+                                    stringResource(R.string.picker_partial_action),
+                                    { permissions.launch(permissionsFor(kind!!)) },
+                                )
                             }
                         }
                         Filters(state, viewModel)
@@ -511,7 +515,7 @@ private fun FilesTab(
             title = stringResource(R.string.picker_browse_files),
             body = stringResource(R.string.picker_files_body),
         ) {
-            MpPrimaryButton(text = stringResource(R.string.picker_browse_files), onClick = onBrowse)
+            MpPrimaryButton(text = stringResource(R.string.picker_browse_files), onClick = onBrowse, icon = MpIcons.Folder)
         }
         LazyColumn {
             items(documents, key = { it.uri }) { media ->

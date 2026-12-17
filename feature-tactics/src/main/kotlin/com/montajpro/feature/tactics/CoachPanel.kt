@@ -36,9 +36,11 @@ import com.montajpro.core.coach.CoachDraw
 import com.montajpro.core.coach.CoachProblem
 import com.montajpro.core.coach.CoachProvider
 import com.montajpro.core.coach.CoachReading
+import com.montajpro.ui.MpActionStyle
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -90,9 +92,13 @@ private fun Setup(viewModel: TacticStudioViewModel, coach: CoachUi) {
                 color = MpColors.Muted,
                 modifier = Modifier.weight(1f).testTag("coach-key-saved"),
             )
-            TextButton(onClick = viewModel::removeCoachKey, modifier = Modifier.testTag("coach-key-remove")) {
-                Text(stringResource(R.string.coach_key_remove))
-            }
+            MpIconAction(
+                MpIcons.KeyOff,
+                stringResource(R.string.coach_key_remove),
+                viewModel::removeCoachKey,
+                Modifier.testTag("coach-key-remove"),
+                style = MpActionStyle.DANGER,
+            )
         }
     } else {
         Text(
@@ -124,6 +130,7 @@ private fun Setup(viewModel: TacticStudioViewModel, coach: CoachUi) {
             },
             enabled = typed.length >= 20,
             modifier = Modifier.fillMaxWidth().testTag("coach-key-save"),
+            icon = MpIcons.Key,
         )
     }
     Text(stringResource(R.string.coach_length), style = MaterialTheme.typography.labelMedium)
@@ -153,14 +160,6 @@ private fun Setup(viewModel: TacticStudioViewModel, coach: CoachUi) {
             color = MpColors.Warning,
             modifier = Modifier.testTag("coach-problem"),
         )
-        if (coach.problemDetail.isNotBlank()) {
-            Text(
-                stringResource(R.string.coach_problem_said, coach.problemDetail),
-                style = MaterialTheme.typography.bodySmall,
-                color = MpColors.Muted,
-                modifier = Modifier.testTag("coach-problem-detail"),
-            )
-        }
     }
     MpPrimaryButton(
         stringResource(R.string.coach_run),
@@ -192,9 +191,12 @@ private fun Working(viewModel: TacticStudioViewModel, coach: CoachUi) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = viewModel::cancelCoach, modifier = Modifier.testTag("coach-cancel")) {
-            Text(stringResource(R.string.common_cancel))
-        }
+        MpIconAction(
+            MpIcons.Close,
+            stringResource(R.string.common_cancel),
+            viewModel::cancelCoach,
+            Modifier.testTag("coach-cancel"),
+        )
     }
 }
 
@@ -228,9 +230,12 @@ private fun Reading(viewModel: TacticStudioViewModel, reading: CoachReading) {
         reading.advice.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
     }
     Text(stringResource(R.string.coach_caution), style = MaterialTheme.typography.labelSmall, color = MpColors.Muted)
-    TextButton(onClick = viewModel::coachAgain, modifier = Modifier.testTag("coach-again")) {
-        Text(stringResource(R.string.coach_again))
-    }
+    MpIconAction(
+        MpIcons.Retry,
+        stringResource(R.string.coach_again),
+        viewModel::coachAgain,
+        Modifier.testTag("coach-again"),
+    )
 }
 
 @Composable
@@ -269,9 +274,12 @@ private fun Item(
         }
         if (explanation.isNotBlank()) Text(explanation, style = MaterialTheme.typography.bodySmall)
         if (draw != null) {
-            TextButton(onClick = onDraw, modifier = Modifier.testTag("coach-draw-$at")) {
-                Text(stringResource(R.string.coach_draw, stringResource(draw.plan!!.labelRes)))
-            }
+            MpIconAction(
+                MpIcons.Pen,
+                stringResource(R.string.coach_draw, stringResource(draw.plan!!.labelRes)),
+                onDraw,
+                Modifier.testTag("coach-draw-$at"),
+            )
         }
     }
 }

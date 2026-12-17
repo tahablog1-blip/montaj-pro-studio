@@ -105,9 +105,12 @@ fun MpKeyedSlider(
             MpEasingPicker(shapes, easing, curve, tag, onEasing)
             if (onCurve != null && easing == Easing.CURVE) {
                 var editing by remember { mutableStateOf(false) }
-                TextButton(onClick = { editing = true }, modifier = Modifier.testTag("curve-edit-$tag")) {
-                    Text(stringResource(R.string.curve_edit))
-                }
+                MpIconAction(
+                    MpIcons.Curve,
+                    stringResource(R.string.curve_edit),
+                    onClick = { editing = true },
+                    modifier = Modifier.testTag("curve-edit-$tag"),
+                )
                 if (editing) {
                     MpCurveDialog(
                         initial = curve ?: Curve.SMOOTH,

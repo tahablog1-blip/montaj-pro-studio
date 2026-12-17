@@ -55,6 +55,7 @@ import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpEmptyState
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -300,7 +301,7 @@ private fun Messages(viewModel: TacticStudioViewModel, state: StudioUiState) {
         var hidden by remember(error) { mutableStateOf(false) }
         if (!hidden) {
             MpBanner(
-                message = stringResource(R.string.editor_preview_error, error),
+                message = stringResource(R.string.editor_preview_error),
                 onDismiss = { hidden = true },
                 isError = true,
                 modifier = Modifier.padding(horizontal = MpDimens.SpaceS),
@@ -392,7 +393,7 @@ private fun Transport(viewModel: TacticStudioViewModel, durationUs: Long) {
 private fun Unavailable(title: Int, body: Int, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         MpEmptyState(icon = MpIcons.Warning, title = stringResource(title), body = stringResource(body)) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
+            MpIconAction(MpIcons.Back, stringResource(R.string.common_back), onBack)
         }
     }
 }

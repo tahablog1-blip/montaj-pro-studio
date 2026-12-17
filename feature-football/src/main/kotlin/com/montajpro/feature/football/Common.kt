@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -55,12 +56,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.KeyboardOptions
 import com.montajpro.core.graphics.GraphicRanges
 import com.montajpro.ui.CaptionFonts
 import com.montajpro.ui.CaptionTypefaces
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.R
@@ -199,9 +200,9 @@ internal fun PictureLine(
         Column(Modifier.weight(1f).padding(horizontal = MpDimens.SpaceS)) {
             Text(label, style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs)) {
-                TextButton(onClick = onChoose, modifier = Modifier.testTag("$tag-choose")) { Text(chooseLabel) }
+                MpIconAction(MpIcons.Gallery, chooseLabel, onChoose, Modifier.testTag("$tag-choose"))
                 if (path.isNotBlank()) {
-                    TextButton(onClick = onRemove) { Text(stringResource(R.string.fb_remove_picture)) }
+                    MpIconAction(MpIcons.Trash, stringResource(R.string.fb_remove_picture), onRemove)
                 }
             }
         }

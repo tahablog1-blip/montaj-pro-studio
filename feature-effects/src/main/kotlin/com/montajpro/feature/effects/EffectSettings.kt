@@ -41,6 +41,7 @@ import com.montajpro.ui.MpClipScrubber
 import com.montajpro.ui.MpColorChoice
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpKeyedSlider
@@ -98,10 +99,12 @@ internal fun EffectSettings(
                 overflow = TextOverflow.Ellipsis,
             )
             if (effect != null) {
-                TextButton(
-                    onClick = { actions.changeSettings(effect.type) { it, _ -> it.reset() } },
-                    modifier = Modifier.testTag("effect-reset"),
-                ) { Text(stringResource(R.string.common_reset)) }
+                MpIconAction(
+                    MpIcons.Reset,
+                    stringResource(R.string.common_reset),
+                    { actions.changeSettings(effect.type) { it, _ -> it.reset() } },
+                    Modifier.testTag("effect-reset"),
+                )
                 MpIconButton(
                     MpIcons.Trash,
                     stringResource(R.string.fx_remove),
@@ -189,16 +192,20 @@ private fun Controls(clip: Clip, effect: ClipEffect, playhead: () -> Long, actio
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(
-                onClick = { actions.moveEffect(type, -1) },
+            MpIconAction(
+                MpIcons.Earlier,
+                stringResource(R.string.fx_order_earlier),
+                { actions.moveEffect(type, -1) },
+                Modifier.testTag("effect-earlier"),
                 enabled = place > 0,
-                modifier = Modifier.testTag("effect-earlier"),
-            ) { Text(stringResource(R.string.fx_order_earlier)) }
-            TextButton(
-                onClick = { actions.moveEffect(type, 1) },
+            )
+            MpIconAction(
+                MpIcons.Later,
+                stringResource(R.string.fx_order_later),
+                { actions.moveEffect(type, 1) },
+                Modifier.testTag("effect-later"),
                 enabled = place < clip.effects.lastIndex,
-                modifier = Modifier.testTag("effect-later"),
-            ) { Text(stringResource(R.string.fx_order_later)) }
+            )
         }
     }
 }
@@ -269,11 +276,13 @@ private fun Presets(clip: Clip, presets: List<EffectPreset>, actions: LookAction
                 )
             }
         }
-        TextButton(
-            onClick = { naming = true },
+        MpIconAction(
+            MpIcons.Bookmark,
+            stringResource(R.string.preset_save),
+            { naming = true },
+            Modifier.testTag("preset-save"),
             enabled = clip.effects.isNotEmpty(),
-            modifier = Modifier.testTag("preset-save"),
-        ) { Text(stringResource(R.string.preset_save)) }
+        )
         Note(stringResource(R.string.preset_note))
     }
     if (naming) {

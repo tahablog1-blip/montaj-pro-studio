@@ -85,10 +85,12 @@ import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.media.stock.StockFailure
+import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpEmptyState
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -120,6 +122,7 @@ internal fun StockTab(
                     text = stringResource(R.string.stock_consent_action),
                     onClick = stock::allow,
                     modifier = Modifier.testTag("stock-allow"),
+                    icon = MpIcons.Permission,
                 )
             }
         }
@@ -234,9 +237,12 @@ private fun Header(stock: StockViewModel, state: StockUiState, onCredits: () -> 
                     )
                 }
             }
-            TextButton(onClick = onCredits, modifier = Modifier.testTag("stock-credits-open")) {
-                Text(stringResource(R.string.stock_credits))
-            }
+            MpIconAction(
+                MpIcons.Info,
+                stringResource(R.string.stock_credits),
+                onCredits,
+                Modifier.testTag("stock-credits-open"),
+            )
         }
         OutlinedTextField(
             value = state.query,
@@ -315,9 +321,9 @@ private fun Footer(stock: StockViewModel, state: StockUiState) {
             )
         }
         if (!state.loading && failure != null) {
-            MpPrimaryButton(stringResource(R.string.stock_retry), stock::retry)
+            MpPrimaryButton(stringResource(R.string.stock_retry), stock::retry, icon = MpIcons.Retry)
         } else if (!state.loading && state.hasMore) {
-            TextButton(onClick = stock::more) { Text(stringResource(R.string.stock_more)) }
+            MpActionButton(MpIcons.MoreResults, stringResource(R.string.stock_more), stock::more)
         }
     }
 }
@@ -497,9 +503,11 @@ private fun DetailsDialog(
                     )
                 }
                 Row {
-                    TextButton(onClick = { openPage(context, item.sourcePage) }) {
-                        Text(stringResource(R.string.stock_source_page))
-                    }
+                    MpIconAction(
+                        MpIcons.OpenLink,
+                        stringResource(R.string.stock_source_page),
+                        { openPage(context, item.sourcePage) },
+                    )
                     TextButton(onClick = onDismiss, modifier = Modifier.testTag("stock-details-close")) {
                         Text(stringResource(R.string.common_close))
                     }
@@ -611,13 +619,15 @@ private fun CreditsDialog(credits: List<StockCredit>, onDismiss: () -> Unit) {
                 }
                 if (copied) Fact(stringResource(R.string.stock_credits_copied))
                 Row {
-                    TextButton(
-                        onClick = {
+                    MpIconAction(
+                        MpIcons.Copy,
+                        stringResource(R.string.stock_credits_copy),
+                        {
                             copyText(context, unique.joinToString("\n\n") { it.text() })
                             copied = true
                         },
                         enabled = unique.isNotEmpty(),
-                    ) { Text(stringResource(R.string.stock_credits_copy)) }
+                    )
                     TextButton(onClick = onDismiss, modifier = Modifier.testTag("stock-credits-close")) {
                         Text(stringResource(R.string.common_close))
                     }

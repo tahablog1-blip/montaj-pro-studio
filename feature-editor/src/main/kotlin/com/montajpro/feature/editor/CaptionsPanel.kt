@@ -31,9 +31,11 @@ import com.montajpro.core.coach.CoachException
 import com.montajpro.core.coach.CoachProblem
 import com.montajpro.core.coach.CoachProvider
 import com.montajpro.core.model.Project
+import com.montajpro.ui.MpActionStyle
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -169,11 +171,11 @@ fun CaptionsPanel(state: CaptionsState, controller: CaptionsController, onClose:
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth().testTag("captions-key"),
                 )
-                MpPrimaryButton(stringResource(R.string.coach_key_save), { controller.saveKey(typed) }, enabled = typed.length >= 10)
+                MpPrimaryButton(stringResource(R.string.coach_key_save), { controller.saveKey(typed) }, enabled = typed.length >= 10, icon = MpIcons.Key)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.coach_key_saved), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                    TextButton(controller::removeKey) { Text(stringResource(R.string.coach_key_remove)) }
+                    MpIconAction(MpIcons.KeyOff, stringResource(R.string.coach_key_remove), controller::removeKey, style = MpActionStyle.DANGER)
                 }
                 Text(
                     stringResource(if (state.provider == CoachProvider.GROQ) R.string.auto_captions_sent_groq else R.string.auto_captions_sent_gemini),
@@ -184,7 +186,7 @@ fun CaptionsPanel(state: CaptionsState, controller: CaptionsController, onClose:
                     val fraction = if (state.total == 0) 0f else state.done.toFloat() / state.total
                     LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
                     Text(stringResource(R.string.auto_captions_working, state.done, state.total.coerceAtLeast(1)))
-                    TextButton(controller::cancel) { Text(stringResource(R.string.common_cancel)) }
+                    MpIconAction(MpIcons.Close, stringResource(R.string.common_cancel), controller::cancel)
                 } else {
                     MpPrimaryButton(
                         stringResource(R.string.auto_captions_run),
@@ -213,7 +215,7 @@ private fun problemText(problem: CoachProblem, detail: String): String = when (p
     CoachProblem.KEY_REJECTED -> stringResource(R.string.coach_problem_key)
     CoachProblem.NO_CREDIT -> stringResource(R.string.coach_problem_credit)
     CoachProblem.TOO_MANY -> stringResource(R.string.coach_problem_too_many)
-    CoachProblem.BUSY -> if (detail.isNotBlank()) stringResource(R.string.coach_problem_said, detail) else stringResource(R.string.coach_problem_busy)
+    CoachProblem.BUSY -> stringResource(R.string.coach_problem_busy)
     CoachProblem.REFUSED -> stringResource(R.string.coach_problem_refused)
     CoachProblem.NETWORK -> stringResource(R.string.coach_problem_network)
     CoachProblem.UNREADABLE -> stringResource(R.string.coach_problem_unreadable)

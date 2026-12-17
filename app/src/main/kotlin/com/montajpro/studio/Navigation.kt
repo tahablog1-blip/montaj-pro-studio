@@ -127,7 +127,7 @@ private enum class Tab(val route: String, val label: Int, val tag: String) {
 private fun Tab.icon(): ImageVector = when (this) {
     Tab.PROJECTS -> MpIcons.Projects
     Tab.TEMPLATES -> MpIcons.Templates
-    Tab.QURAN -> MpIcons.Bookmark
+    Tab.QURAN -> MpIcons.Book
     Tab.SETTINGS -> MpIcons.Settings
 }
 
@@ -352,7 +352,7 @@ private fun NewProject(
                 title = stringResource(R.string.new_project_failed_title),
                 body = stringResource(R.string.new_project_failed_body),
             ) {
-                MpPrimaryButton(stringResource(R.string.common_back), onClose)
+                MpPrimaryButton(stringResource(R.string.common_back), onClose, icon = MpIcons.Back)
             }
         }
     }
@@ -394,7 +394,7 @@ private fun NewAnalysis(
                 title = stringResource(R.string.new_project_failed_title),
                 body = stringResource(R.string.new_project_failed_body),
             ) {
-                MpPrimaryButton(stringResource(R.string.common_back), onClose)
+                MpPrimaryButton(stringResource(R.string.common_back), onClose, icon = MpIcons.Back)
             }
         }
     }

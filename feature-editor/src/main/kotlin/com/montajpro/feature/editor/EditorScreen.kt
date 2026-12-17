@@ -90,6 +90,7 @@ import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpEmptyState
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -285,9 +286,9 @@ private fun LoadFailure(error: LoadError?, onRestore: () -> Unit, onBack: () -> 
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (error == LoadError.CORRUPT) {
-                    MpPrimaryButton(stringResource(R.string.editor_restore_backup), onRestore)
+                    MpPrimaryButton(stringResource(R.string.editor_restore_backup), onRestore, icon = MpIcons.Restore)
                 }
-                TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
+                MpIconAction(MpIcons.Back, stringResource(R.string.common_back), onBack)
             }
         }
     }
@@ -418,7 +419,7 @@ private fun Messages(state: EditorUiState, viewModel: EditorViewModel) {
         var hidden by remember(error) { mutableStateOf(false) }
         if (!hidden) {
             MpBanner(
-                message = stringResource(R.string.editor_preview_error, error),
+                message = stringResource(R.string.editor_preview_error),
                 onDismiss = { hidden = true },
                 isError = true,
                 modifier = Modifier.padding(horizontal = MpDimens.SpaceS),
@@ -781,7 +782,7 @@ private fun ProjectPanel(project: Project, viewModel: EditorViewModel) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(project.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.common_rename)) }
+            MpIconAction(MpIcons.Edit, stringResource(R.string.common_rename), { renaming = true })
         }
         Text(stringResource(R.string.editor_aspect), style = MaterialTheme.typography.labelMedium)
         MpChoiceRow(

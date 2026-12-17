@@ -7,6 +7,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,6 +60,7 @@ import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpConfirmDialog
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpEmptyState
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpTextDialog
@@ -141,14 +145,15 @@ fun HomeScreen(
                     }
                 }
                 item(key = "new") { NewProjectCard(onNewProject) }
-                item(key = "templates") {
-                    WayCard(MpIcons.Projects, R.string.home_templates, R.string.home_templates_hint, "home-templates", onTemplates)
-                }
-                item(key = "quran") {
-                    WayCard(MpIcons.Bookmark, R.string.home_quran, R.string.home_quran_hint, "home-quran", onQuran)
-                }
-                item(key = "tactics") {
-                    WayCard(MpIcons.Tactics, R.string.tactics_home, R.string.tactics_home_hint, "home-tactics", onTactics)
+                item(key = "sections") {
+                    Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                        Text(stringResource(R.string.home_sections), style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                            SectionTile(MpIcons.Templates, R.string.home_templates, "home-templates", onTemplates, Modifier.weight(1f))
+                            SectionTile(MpIcons.Book, R.string.home_quran, "home-quran", onQuran, Modifier.weight(1f))
+                            SectionTile(MpIcons.Tactics, R.string.tactics_home, "home-tactics", onTactics, Modifier.weight(1f))
+                        }
+                    }
                 }
                 item(key = "recent") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -157,11 +162,7 @@ fun HomeScreen(
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { importer.launch(arrayOf("*/*")) }) {
-                            Icon(MpIcons.Import, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(MpDimens.SpaceXs))
-                            Text(stringResource(R.string.home_import))
-                        }
+                        MpIconAction(MpIcons.Import, stringResource(R.string.home_import), { importer.launch(arrayOf("*/*")) })
                     }
                 }
                 val list = projects
@@ -261,26 +262,33 @@ private fun NewProjectCard(onClick: () -> Unit) {
     }
 }
 
-/** Another way to start, besides picking media: from a template or from the Quran maker. */
+/** One of the app's sections, besides a plain project: templates, the Quran maker and the tactics studio. */
 @Composable
-private fun WayCard(icon: ImageVector, title: Int, hint: Int, tag: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
+private fun SectionTile(icon: ImageVector, title: Int, tag: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier
             .clip(MaterialTheme.shapes.large)
             .background(MpColors.SurfaceHigh)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 72.dp)
-            .padding(horizontal = MpDimens.SpaceXl, vertical = MpDimens.SpaceM)
+            .heightIn(min = 104.dp)
+            .padding(vertical = MpDimens.SpaceM, horizontal = MpDimens.SpaceXs)
             .testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = MpColors.VioletLight, modifier = Modifier.size(32.dp))
-        Spacer(Modifier.width(MpDimens.SpaceL))
-        Column {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(MpColors.Violet.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = MpColors.VioletLight, modifier = Modifier.size(26.dp))
         }
+        Spacer(Modifier.height(MpDimens.SpaceS))
+        Text(
+            stringResource(title),
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
     }
 }
 

@@ -153,6 +153,7 @@ internal fun FollowPanel(
                         viewModel::stopFollowing,
                         Modifier.testTag("tactics-follow-stop"),
                         enabled = !following.stopping,
+                        icon = MpIcons.Stop,
                     )
                     MpIconButton(
                         MpIcons.Close, stringResource(R.string.common_cancel), viewModel::cancelFollowing,

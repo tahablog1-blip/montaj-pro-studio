@@ -61,6 +61,7 @@ import com.montajpro.core.graphics.TITLE_CHOICES
 import com.montajpro.core.graphics.TextField
 import com.montajpro.core.graphics.Uses
 import com.montajpro.core.graphics.word
+import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColorChoice
@@ -408,10 +409,12 @@ private fun Content(
         )
         if (own == null && fromMatch.isNotBlank()) Hint(stringResource(R.string.fb_own))
     }
-    OutlinedButton(
-        onClick = edits.editMatch,
-        modifier = Modifier.fillMaxWidth().heightIn(min = MpDimens.Touch).testTag("graphic-edit-match"),
-    ) { Text(stringResource(R.string.fb_match)) }
+    MpActionButton(
+        MpIcons.Edit,
+        stringResource(R.string.fb_match),
+        edits.editMatch,
+        Modifier.testTag("graphic-edit-match"),
+    )
 }
 
 @Composable

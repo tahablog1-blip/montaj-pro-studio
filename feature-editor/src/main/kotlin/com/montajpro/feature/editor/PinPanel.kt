@@ -22,9 +22,12 @@ import com.montajpro.core.model.Clip
 import com.montajpro.core.model.Project
 import com.montajpro.core.render.RenderPlanner
 import com.montajpro.core.tracking.PinPaths
+import com.montajpro.ui.MpActionButton
+import com.montajpro.ui.MpActionStyle
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -152,7 +155,7 @@ fun PinPanel(state: PinState, pinned: Boolean, controller: PinController, onClos
         )
         if (state.running) {
             LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
-            TextButton(controller::cancel, Modifier.testTag("pin-stop")) { Text(stringResource(R.string.pin_stop)) }
+            MpIconAction(MpIcons.Stop, stringResource(R.string.pin_stop), controller::cancel, Modifier.testTag("pin-stop"))
         } else {
             MpPrimaryButton(
                 stringResource(R.string.pin_run),
@@ -161,7 +164,7 @@ fun PinPanel(state: PinState, pinned: Boolean, controller: PinController, onClos
                 icon = MpIcons.Locate,
             )
             if (pinned) {
-                TextButton(controller::remove, Modifier.testTag("pin-remove")) { Text(stringResource(R.string.pin_remove)) }
+                MpActionButton(MpIcons.Trash, stringResource(R.string.pin_remove), controller::remove, Modifier.testTag("pin-remove"), style = MpActionStyle.DANGER)
             }
         }
         state.followedSeconds?.let { Text(stringResource(R.string.pin_done, "%.1f".format(it))) }

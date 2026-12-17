@@ -60,11 +60,14 @@ import com.montajpro.core.export.ShareTarget
 import com.montajpro.core.export.VideoCodecChoice
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.time.TimeFormat
+import com.montajpro.ui.MpActionButton
+import com.montajpro.ui.MpActionRow
 import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpEmptyState
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -145,7 +148,7 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
             if (state.credits.isNotEmpty()) Credits(state.credits)
             if (job is ExportJob.Failed) {
                 MpBanner(
-                    message = stringResource(R.string.export_failed, ltr(job.reason)),
+                    message = stringResource(ExportFailure.from(job.reason).message),
                     onDismiss = viewModel::dismissResult,
                     isError = true,
                     modifier = Modifier.testTag("export-error"),
@@ -318,13 +321,15 @@ private fun Credits(text: String) {
             textAlign = TextAlign.Left,
             modifier = Modifier.fillMaxWidth(),
         )
-        TextButton(
-            onClick = {
+        MpIconAction(
+            MpIcons.Copy,
+            stringResource(if (copied) R.string.stock_credits_copied else R.string.stock_credits_copy),
+            {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("credits", text))
                 copied = true
             },
-        ) { Text(stringResource(if (copied) R.string.stock_credits_copied else R.string.stock_credits_copy)) }
+        )
     }
 }
 
@@ -359,9 +364,12 @@ private fun Progress(job: ExportJob.Running, onCancel: () -> Unit) {
             color = MpColors.VioletLight,
         )
         Hint(stringResource(R.string.export_background_hint))
-        OutlinedButton(onClick = onCancel, modifier = Modifier.testTag("export-cancel")) {
-            Text(stringResource(R.string.common_cancel), color = MpColors.Danger)
-        }
+        MpActionButton(
+            MpIcons.Close,
+            stringResource(R.string.common_cancel),
+            onCancel,
+            Modifier.testTag("export-cancel"),
+        )
     }
 }
 
@@ -446,17 +454,22 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
                 icon = MpIcons.Share,
                 modifier = Modifier.fillMaxWidth().testTag("export-share-tiktok"),
             )
-            OutlinedButton(
-                onClick = { sendTo(ShareTarget.YOUTUBE) },
-                modifier = Modifier.fillMaxWidth().testTag("export-share-youtube"),
-            ) { Text(stringResource(R.string.export_share_youtube)) }
         }
-        OutlinedButton(
-            onClick = { noApp = !context.tryStart(Intent.createChooser(send(), shareTitle)) },
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        ) { Text(shareTitle) }
-        OutlinedButton(onClick = onAgain, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.export_again))
+        MpActionRow(Modifier.fillMaxWidth()) {
+            if (job.mime != FileFormat.GIF.mimeType) {
+                MpActionButton(
+                    MpIcons.YouTube,
+                    stringResource(R.string.export_share_youtube),
+                    { sendTo(ShareTarget.YOUTUBE) },
+                    Modifier.testTag("export-share-youtube"),
+                )
+            }
+            MpActionButton(
+                MpIcons.Share,
+                shareTitle,
+                { noApp = !context.tryStart(Intent.createChooser(send(), shareTitle)) },
+            )
+            MpActionButton(MpIcons.Retry, stringResource(R.string.export_again), onAgain)
         }
     }
 }

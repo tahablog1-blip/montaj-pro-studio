@@ -45,24 +45,26 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.montajpro.core.tactics.ArrowHead
 import com.montajpro.core.tactics.Placement
 import com.montajpro.core.tactics.TacticEngine
 import com.montajpro.core.tactics.TacticGroup
-import com.montajpro.core.tactics.TacticShot
 import com.montajpro.core.tactics.TacticKind
-import com.montajpro.core.tactics.TacticTemplate
-import com.montajpro.core.tactics.TacticTool
+import com.montajpro.core.tactics.TacticShot
 import com.montajpro.core.tactics.TacticSpec
 import com.montajpro.core.tactics.TacticStyle
-import com.montajpro.core.tactics.ArrowHead
-import com.montajpro.core.tactics.sanitised
+import com.montajpro.core.tactics.TacticTemplate
+import com.montajpro.core.tactics.TacticTool
 import com.montajpro.core.tactics.accepts
 import com.montajpro.core.tactics.fewestPoints
 import com.montajpro.core.tactics.placement
+import com.montajpro.core.tactics.sanitised
 import com.montajpro.rendering.GraphicRenderer
+import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -109,11 +111,12 @@ internal fun ToolPanel(
                 modifier = Modifier.weight(1f),
                 tag = { "tactics-group-${it?.name ?: "TEMPLATES"}" },
             )
-            TextButton(onClick = onList, modifier = Modifier.testTag("tactics-list")) {
-                Icon(MpIcons.Layers, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(MpDimens.SpaceXs))
-                Text(stringResource(R.string.tactics_elements, elementCount), maxLines = 1)
-            }
+            MpActionButton(
+                MpIcons.Layers,
+                stringResource(R.string.tactics_elements, elementCount),
+                onList,
+                Modifier.testTag("tactics-list"),
+            )
         }
         val tools = TacticTool.entries.filter { it.group == group }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -367,6 +370,7 @@ internal fun PlacingPanel(
                     onDone,
                     Modifier.testTag("tactics-points-done"),
                     enabled = pointCount >= tool.fewestPoints,
+                    icon = MpIcons.Check,
                 )
                 MpIconButton(
                     MpIcons.Undo, stringResource(R.string.tactics_remove_last), onRemoveLast,

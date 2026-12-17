@@ -79,6 +79,7 @@ import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -125,9 +126,12 @@ fun QuranScreen(
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = onRecitations, modifier = Modifier.testTag("quran-recitations")) {
-                        Text(stringResource(R.string.quran_recitations))
-                    }
+                    MpIconAction(
+                        MpIcons.Mic,
+                        stringResource(R.string.quran_recitations),
+                        onRecitations,
+                        Modifier.testTag("quran-recitations"),
+                    )
                 }
                 BoxWithConstraints(Modifier.weight(1f)) {
                     val previewHeight = maxHeight * 0.46f
@@ -428,7 +432,7 @@ internal fun Credits() {
     val links = LocalUriHandler.current
     Column {
         Text(stringResource(R.string.quran_credit_text), style = MaterialTheme.typography.labelSmall, color = MpColors.Muted)
-        TextButton(onClick = { links.openUri("https://tanzil.net") }) { Text(ltr("tanzil.net")) }
+        MpIconAction(MpIcons.OpenLink, ltr("tanzil.net"), { links.openUri("https://tanzil.net") })
         Text(stringResource(R.string.quran_credit_audio), style = MaterialTheme.typography.labelSmall, color = MpColors.Muted)
         Text(stringResource(R.string.quran_long_note), style = MaterialTheme.typography.labelSmall, color = MpColors.Muted)
     }
@@ -464,9 +468,12 @@ private fun Bottom(viewModel: QuranViewModel, create: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f).testTag("quran-progress"),
                     )
-                    TextButton(onClick = viewModel::cancel, modifier = Modifier.testTag("quran-cancel")) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
+                    MpIconAction(
+                        MpIcons.Close,
+                        stringResource(R.string.common_cancel),
+                        viewModel::cancel,
+                        Modifier.testTag("quran-cancel"),
+                    )
                 }
                 LinearProgressIndicator(
                     progress = { if (step.total > 0) step.done.toFloat() / step.total else 0f },
@@ -497,6 +504,7 @@ private fun Bottom(viewModel: QuranViewModel, create: () -> Unit) {
                     onClick = create,
                     enabled = viewModel.text != null && missing != null,
                     modifier = Modifier.fillMaxWidth().testTag("quran-create"),
+                    icon = MpIcons.Check,
                 )
             }
         }

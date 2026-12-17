@@ -115,11 +115,11 @@ class ExportWorker @AssistedInject constructor(
             throw e
         } catch (e: ExportException) {
             Log.e(TAG, "Export failed: ${e.errorCodeName}", e)
-            failure(e.errorCodeName)
+            failure(ExportFailure.of(e.errorCodeName))
         } catch (e: Exception) {
             // Anything else (full disk, revoked permission, damaged file) must reach the user too.
             Log.e(TAG, "Export failed", e)
-            failure(e.message ?: e.javaClass.simpleName)
+            failure(ExportFailure.of(e))
         } finally {
             output.delete()
             gif.delete()

@@ -40,6 +40,7 @@ import com.montajpro.core.graphics.Highlights
 import com.montajpro.core.graphics.TeamSide
 import com.montajpro.core.graphics.Uses
 import com.montajpro.core.time.TimeFormat
+import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
@@ -97,10 +98,12 @@ internal fun HighlightsScreen(
             }
             item {
                 Box {
-                    OutlinedButton(
-                        onClick = { adding = true },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = MpDimens.Touch).testTag("fb-step-add"),
-                    ) { Text(stringResource(R.string.fb_step_add)) }
+                    MpActionButton(
+                        MpIcons.Plus,
+                        stringResource(R.string.fb_step_add),
+                        { adding = true },
+                        Modifier.testTag("fb-step-add"),
+                    )
                     DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
                         HighlightKind.entries.forEach { kind ->
                             DropdownMenuItem(

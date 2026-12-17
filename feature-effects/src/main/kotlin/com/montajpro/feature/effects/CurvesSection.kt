@@ -43,6 +43,8 @@ import com.montajpro.core.model.ColorSpec
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
+import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpLabeledSlider
 import com.montajpro.ui.R
 import kotlin.math.abs
@@ -204,16 +206,20 @@ private fun CurveEditor(
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(
-            onClick = { onChange(curves.with(channel, ColorCurves.IDENTITY)); onDone() },
+        MpIconAction(
+            MpIcons.Reset,
+            stringResource(R.string.curves_reset_channel),
+            { onChange(curves.with(channel, ColorCurves.IDENTITY)); onDone() },
+            Modifier.testTag("curve-reset-channel"),
             enabled = !ColorCurves.isIdentity(curves.pointsOf(channel)),
-            modifier = Modifier.testTag("curve-reset-channel"),
-        ) { Text(stringResource(R.string.curves_reset_channel)) }
-        TextButton(
-            onClick = { onChange(ColorCurves()); onDone() },
+        )
+        MpIconAction(
+            MpIcons.Restore,
+            stringResource(R.string.curves_reset_all),
+            { onChange(ColorCurves()); onDone() },
+            Modifier.testTag("curve-reset-all"),
             enabled = !curves.isNeutral,
-            modifier = Modifier.testTag("curve-reset-all"),
-        ) { Text(stringResource(R.string.curves_reset_all)) }
+        )
     }
 }
 
@@ -238,15 +244,19 @@ private fun LutRow(color: ColorSpec, actions: LookActions) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(
-                onClick = { picker.launch(arrayOf("*/*")) },
-                modifier = Modifier.testTag("lut-import"),
-            ) { Text(stringResource(R.string.lut_import)) }
+            MpIconAction(
+                MpIcons.Import,
+                stringResource(R.string.lut_import),
+                { picker.launch(arrayOf("*/*")) },
+                Modifier.testTag("lut-import"),
+            )
             if (lut != null) {
-                TextButton(
-                    onClick = { actions.dragColor(color.copy(lut = null)); actions.gestureEnd() },
-                    modifier = Modifier.testTag("lut-remove"),
-                ) { Text(stringResource(R.string.lut_remove), color = MpColors.Danger) }
+                MpIconAction(
+                    MpIcons.Trash,
+                    stringResource(R.string.lut_remove),
+                    { actions.dragColor(color.copy(lut = null)); actions.gestureEnd() },
+                    Modifier.testTag("lut-remove"),
+                )
             }
         }
         if (lut != null) {
