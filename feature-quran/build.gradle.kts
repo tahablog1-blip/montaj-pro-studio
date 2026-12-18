@@ -19,6 +19,7 @@ dependencies {
     implementation(project(":core-ui"))
     implementation(project(":core-media"))
     implementation(project(":core-rendering"))
+    implementation(project(":core-audio"))
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)

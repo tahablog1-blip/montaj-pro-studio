@@ -1248,6 +1248,9 @@ STRINGS = {
         "تُنزَّل المعاني مرة واحدة لكل سورة من خادم alquran.cloud، وتُكتب بخط صغير تحت الآية بخط Cairo. هي تفسير أو ترجمة للمعنى، وليست القرآن نفسه.",
         "The meanings are downloaded once per surah from the alquran.cloud server and written small under the ayah. They explain or translate the meaning; they are not the Quran itself.",
     ),
+    "quran_own_recitation": ("تلاوتي بصوتي", "My own recitation"),
+    "quran_own_recitation_drop": ("العودة إلى القرّاء", "Back to the reciters"),
+    "quran_own_recitation_note": ("تُقسَّم التلاوة على الآيات تلقائياً عند الوقفات. التوقيت تقريبي، فراجعه في المحرر.", "Your recording is split across the ayat at its pauses. The timing is approximate, so check it in the editor."),
     "quran_meaning_failed": (
         "تعذّر تنزيل معاني الآيات الآن. حاول لاحقاً، أو اختر «بدون» لإنشاء الفيديو من غيرها.",
         "The meanings could not be downloaded now. Try later, or choose None to make the video without them.",

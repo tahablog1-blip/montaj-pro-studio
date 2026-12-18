@@ -1182,6 +1182,9 @@
     <string name="quran_meaning">Meanings under each ayah</string>
     <string name="quran_meaning_none">None</string>
     <string name="quran_meaning_note">The meanings are downloaded once per surah from the alquran.cloud server and written small under the ayah. They explain or translate the meaning; they are not the Quran itself.</string>
+    <string name="quran_own_recitation">My own recitation</string>
+    <string name="quran_own_recitation_drop">Back to the reciters</string>
+    <string name="quran_own_recitation_note">Your recording is split across the ayat at its pauses. The timing is approximate, so check it in the editor.</string>
     <string name="quran_meaning_failed">The meanings could not be downloaded now. Try later, or choose None to make the video without them.</string>
     <string name="quran_pick_media">Choose a picture or video</string>
     <string name="quran_media_chosen">Chosen: %1$d</string>

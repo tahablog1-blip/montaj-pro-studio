@@ -468,6 +468,13 @@ private fun MakeQuranVideo(
             onClose = viewModel::closePicker,
         )
 
+        QuranStep.PickingRecitation -> MediaPickerScreen(
+            request = PickerRequest(setOf(MediaKind.AUDIO), multiple = false),
+            title = stringResource(R.string.quran_own_recitation),
+            onConfirm = viewModel::useRecitation,
+            onClose = viewModel::closePicker,
+        )
+
         is QuranStep.Created -> LaunchedEffect(step.projectId) { onCreated(step.projectId) }
 
         else -> QuranScreen(

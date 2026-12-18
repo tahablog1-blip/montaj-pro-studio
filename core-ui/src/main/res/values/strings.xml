@@ -1182,6 +1182,9 @@
     <string name="quran_meaning">معاني الآيات تحت الآية</string>
     <string name="quran_meaning_none">بدون</string>
     <string name="quran_meaning_note">تُنزَّل المعاني مرة واحدة لكل سورة من خادم alquran.cloud، وتُكتب بخط صغير تحت الآية بخط Cairo. هي تفسير أو ترجمة للمعنى، وليست القرآن نفسه.</string>
+    <string name="quran_own_recitation">تلاوتي بصوتي</string>
+    <string name="quran_own_recitation_drop">العودة إلى القرّاء</string>
+    <string name="quran_own_recitation_note">تُقسَّم التلاوة على الآيات تلقائياً عند الوقفات. التوقيت تقريبي، فراجعه في المحرر.</string>
     <string name="quran_meaning_failed">تعذّر تنزيل معاني الآيات الآن. حاول لاحقاً، أو اختر «بدون» لإنشاء الفيديو من غيرها.</string>
     <string name="quran_pick_media">اختر صورة أو فيديو</string>
     <string name="quran_media_chosen">المختار: %1$d</string>

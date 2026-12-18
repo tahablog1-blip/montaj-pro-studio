@@ -81,6 +81,7 @@ import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpActionStyle
 import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
@@ -151,13 +152,16 @@ fun QuranScreen(
                         ) {
                             Passage(viewModel, surah, arabic) { picking = it }
                             Section(R.string.quran_reciter) {
-                                MpChoiceRow(
-                                    options = RECITERS,
-                                    selected = form.reciter,
-                                    label = { it.name.of(arabic) },
-                                    onSelect = { viewModel.change(form.copy(reciterId = it.id)) },
-                                    tag = { "quran-reciter-${it.id}" },
-                                )
+                                OwnRecitation(viewModel)
+                                if (viewModel.ownRecitation == null) {
+                                    MpChoiceRow(
+                                        options = RECITERS,
+                                        selected = form.reciter,
+                                        label = { it.name.of(arabic) },
+                                        onSelect = { viewModel.change(form.copy(reciterId = it.id)) },
+                                        tag = { "quran-reciter-${it.id}" },
+                                    )
+                                }
                             }
                             Looks(viewModel, arabic)
                             Fonts(viewModel)
@@ -417,6 +421,44 @@ private fun Fonts(viewModel: QuranViewModel) {
     }
 }
 
+/** The user's own recording in place of a reciter: pick one, see which, or go back to the reciters. */
+@Composable
+private fun OwnRecitation(viewModel: QuranViewModel) {
+    val recording = viewModel.ownRecitation
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        MpIconAction(
+            MpIcons.Mic,
+            stringResource(R.string.quran_own_recitation),
+            viewModel::pickRecitation,
+            Modifier.testTag("quran-own-recitation"),
+            style = if (recording == null) MpActionStyle.TONAL else MpActionStyle.PRIMARY,
+        )
+        Spacer(Modifier.width(MpDimens.SpaceS))
+        Text(
+            recording?.name ?: stringResource(R.string.quran_own_recitation),
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (recording != null) {
+            MpIconButton(
+                MpIcons.Close,
+                stringResource(R.string.quran_own_recitation_drop),
+                viewModel::dropRecitation,
+                Modifier.testTag("quran-own-recitation-drop"),
+            )
+        }
+    }
+    if (recording != null) {
+        Text(
+            stringResource(R.string.quran_own_recitation_note),
+            style = MaterialTheme.typography.labelSmall,
+            color = MpColors.Muted,
+        )
+    }
+}
+
 @Composable
 private fun Switches(viewModel: QuranViewModel) {
     val form = viewModel.form
@@ -425,8 +467,10 @@ private fun Switches(viewModel: QuranViewModel) {
             Choice(R.string.quran_basmala, form.basmala, "quran-basmala") { viewModel.change(form.copy(basmala = it)) }
         }
         Choice(R.string.quran_surah_name, form.surahName, "quran-surah-name") { viewModel.change(form.copy(surahName = it)) }
-        Choice(R.string.quran_reciter_name, form.reciterName, "quran-reciter-name") {
-            viewModel.change(form.copy(reciterName = it))
+        if (viewModel.ownRecitation == null) {
+            Choice(R.string.quran_reciter_name, form.reciterName, "quran-reciter-name") {
+                viewModel.change(form.copy(reciterName = it))
+            }
         }
         Choice(R.string.quran_ayah_numbers, form.ayahNumbers, "quran-ayah-numbers") {
             viewModel.change(form.copy(ayahNumbers = it))

@@ -37,6 +37,10 @@ import com.montajpro.core.quran.meaningsOf
 import com.montajpro.core.quran.needsBasmala
 import com.montajpro.core.quran.quranLook
 import com.montajpro.core.quran.reciterById
+import com.montajpro.core.quran.OwnRecitation
+import com.montajpro.core.quran.QuranVideoBuilder
+import com.montajpro.core.quran.RecitationSync
+import com.montajpro.audio.WaveformExtractor
 import com.montajpro.media.ThumbnailLoader
 import com.montajpro.media.quran.MeaningStore
 import com.montajpro.media.quran.RecitationStore
@@ -83,6 +87,9 @@ sealed interface QuranStep {
 
     data object PickingMedia : QuranStep
 
+    /** Choosing a recording of the user's own recitation. */
+    data object PickingRecitation : QuranStep
+
     data class Downloading(val done: Int, val total: Int) : QuranStep
 
     data object Building : QuranStep
@@ -112,6 +119,10 @@ class QuranViewModel @Inject constructor(
 
     /** The user's own pictures and videos, for the look that stands on them. */
     var media by mutableStateOf<List<MediaRef>>(emptyList())
+        private set
+
+    /** The user's own recording of the ayat, recited in place of a reciter; null for a reciter. */
+    var ownRecitation by mutableStateOf<MediaRef?>(null)
         private set
 
     var step by mutableStateOf<QuranStep>(QuranStep.Editing)
@@ -172,6 +183,10 @@ class QuranViewModel @Inject constructor(
         val asked = form
         missing = null
         counting?.cancel()
+        if (ownRecitation != null) {
+            missing = 0
+            return
+        }
         counting = viewModelScope.launch {
             // A cancelled look drops its answer on the way back, so only the newest one is kept.
             missing = withContext(Dispatchers.IO) {
@@ -188,6 +203,23 @@ class QuranViewModel @Inject constructor(
 
     fun closePicker() {
         step = QuranStep.Editing
+    }
+
+    fun pickRecitation() {
+        problem = null
+        step = QuranStep.PickingRecitation
+    }
+
+    fun useRecitation(chosen: List<MediaRef>) {
+        chosen.firstOrNull { it.kind == MediaKind.AUDIO }?.let { ownRecitation = it }
+        step = QuranStep.Editing
+        count()
+    }
+
+    /** Back to a reciter's recitation. */
+    fun dropRecitation() {
+        ownRecitation = null
+        count()
     }
 
     fun useMedia(chosen: List<MediaRef>) {
@@ -214,12 +246,13 @@ class QuranViewModel @Inject constructor(
         if (work?.isActive == true) return
         val asked = form
         val own = media
+        val recitation = ownRecitation
         problem = if (asked.look.ownMedia && own.isEmpty()) QuranProblem.NO_MEDIA else null
         if (problem != null) return
         step = QuranStep.Downloading(0, 0)
         work = viewModelScope.launch {
             step = try {
-                QuranStep.Created(build(name, arabic, asked, own))
+                QuranStep.Created(build(name, arabic, asked, own, recitation))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: MeaningsUnavailable) {
@@ -243,10 +276,16 @@ class QuranViewModel @Inject constructor(
         }
     }
 
-    private suspend fun build(name: String, arabic: Boolean, asked: QuranForm, own: List<MediaRef>): String {
+    private suspend fun build(
+        name: String,
+        arabic: Boolean,
+        asked: QuranForm,
+        own: List<MediaRef>,
+        recitation: MediaRef?,
+    ): String {
         val reciter = asked.reciter
-        val numbers = audioNeeded(asked.surah, asked.from, asked.to, asked.basmala)
-        store.fetchAll(reciter, numbers) { done, total -> step = QuranStep.Downloading(done, total) }
+        val numbers = if (recitation == null) audioNeeded(asked.surah, asked.from, asked.to, asked.basmala) else emptyList()
+        if (recitation == null) store.fetchAll(reciter, numbers) { done, total -> step = QuranStep.Downloading(done, total) }
         val explained = asked.meaning?.let { book ->
             val all = try {
                 meanings.surah(book, asked.surah)
@@ -265,9 +304,11 @@ class QuranViewModel @Inject constructor(
             val what = if (ayah in 1..surah.ayat) "${surah.arabic} $ayah" else BASMALA_NAME
             store.media(reciter, number, "$what - ${reciter.name.of(arabic)}")
         }
+        val peaks = recitation?.let { withContext(Dispatchers.IO) { WaveformExtractor(context).peaks(it.uri) } }
         return withContext(Dispatchers.Default) {
             val background = if (asked.look.ownMedia) own else listOf(QuranArt.file(context, asked.look, asked.aspect))
-            val request = QuranRequest(
+            val fitter = TextVerseFitter(renderer)
+            val plain = QuranRequest(
                 surah = asked.surah,
                 from = asked.from,
                 to = asked.to,
@@ -284,7 +325,12 @@ class QuranViewModel @Inject constructor(
                 meanings = explained,
                 arabic = arabic,
             )
-            CreateQuranVideo(repository, editor, TextVerseFitter(renderer))(name, QuranText.bundled, request).id
+            val request = recitation?.let { recording ->
+                val weights = QuranVideoBuilder(editor, QuranText.bundled, fitter).weights(plain)
+                val starts = RecitationSync.starts(weights, recording.durationUs, peaks)
+                plain.copy(own = OwnRecitation(recording, starts))
+            } ?: plain
+            CreateQuranVideo(repository, editor, fitter)(name, QuranText.bundled, request).id
         }
     }
 
