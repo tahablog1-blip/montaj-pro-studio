@@ -554,7 +554,7 @@ private fun Bottom(viewModel: QuranViewModel, create: () -> Unit) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
 
-            QuranStep.Editing, QuranStep.PickingMedia -> {
+            QuranStep.Editing, QuranStep.PickingMedia, QuranStep.PickingRecitation -> {
                 val missing = viewModel.missing
                 if (missing != null) {
                     Text(
