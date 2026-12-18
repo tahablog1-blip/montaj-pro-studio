@@ -1934,6 +1934,11 @@
     <string name="fx_petals">Falling petals</string>
     <string name="fx_embers">Embers</string>
     <string name="fx_cloud_shadows">Cloud shadows</string>
+    <string name="tool_compound">Merge with next</string>
+    <string name="editor_compound_none">There is no clip after this one to merge with.</string>
+    <string name="editor_compound_failed">The two clips could not be merged.</string>
+    <string name="editor_compound_done">The two clips are now one clip.</string>
+    <string name="editor_compound_name">Merged clip</string>
     <string name="tool_scenes">Split scenes</string>
     <string name="track_adjust">Adjustment layer</string>
     <string name="tool_adjust_layer">Adjustment layer</string>

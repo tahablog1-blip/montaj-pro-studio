@@ -88,6 +88,23 @@ class SpeedCurveTest {
         assertEquals(4 * S, clips[1].durationUs)
     }
 
+    @Test fun `two clips become one video in their place`() {
+        val source = e.compoundSource(base, first)!!
+        assertEquals(2, source.clipIds.size)
+        assertEquals(source.project.mainTrack.clips.sumOf { it.durationUs }, source.project.durationUs)
+        val length = base.mainTrack.clips[0].durationUs + base.mainTrack.clips[1].durationUs
+        val made = MediaRef("file:///c.mp4", "c.mp4", MediaKind.VIDEO, length, 1080, 1920, hasAudio = true)
+        val result = e.useCompound(base, source.clipIds, made)
+        val clips = result.ok().mainTrack.clips
+        assertEquals(base.mainTrack.clips.size - 1, clips.size)
+        assertEquals(made, clips[0].media)
+        assertEquals((result as EditResult.Success).selectedClipId, clips[0].id)
+        assertEquals(base.durationUs, result.project.durationUs)
+        assertContiguous(result.project)
+        val last = base.mainTrack.clips.last().id
+        assertEquals(null, e.compoundSource(base, last))
+    }
+
     @Test fun `a reversed copy takes the place of the clip`() {
         val reversed = MediaRef("file:///r.mp4", "r.mp4", MediaKind.VIDEO, 3 * S, 1080, 1920, hasAudio = false)
         val project = e.useReversed(base, first, reversed).ok()

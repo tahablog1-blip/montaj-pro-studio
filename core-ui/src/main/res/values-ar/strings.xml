@@ -1934,6 +1934,11 @@
     <string name="fx_petals">بتلات</string>
     <string name="fx_embers">جمر متطاير</string>
     <string name="fx_cloud_shadows">ظلال السحب</string>
+    <string name="tool_compound">دمج مع التالي</string>
+    <string name="editor_compound_none">لا يوجد مقطع بعد هذا المقطع لدمجه معه.</string>
+    <string name="editor_compound_failed">تعذّر دمج المقطعين.</string>
+    <string name="editor_compound_done">صار المقطعان مقطعاً واحداً.</string>
+    <string name="editor_compound_name">مقطع مدمج</string>
     <string name="tool_scenes">تقسيم المشاهد</string>
     <string name="track_adjust">طبقة تعديل</string>
     <string name="tool_adjust_layer">طبقة تعديل</string>

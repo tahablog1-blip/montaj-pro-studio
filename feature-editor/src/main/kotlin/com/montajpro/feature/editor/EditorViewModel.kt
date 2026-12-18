@@ -140,6 +140,7 @@ class EditorViewModel @Inject constructor(
     val waveforms: StateFlow<Map<String, ByteArray>> = mutableWaveforms.asStateFlow()
 
     val preview = PreviewController(context, compositions, viewModelScope)
+    private val compoundEngine = com.montajpro.rendering.ExportEngine(context, compositions)
 
     val presets: StateFlow<List<EffectPreset>> =
         presetRepository.presets.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -958,6 +959,38 @@ class EditorViewModel @Inject constructor(
             commit(editor.useReversed(latest, clip.id, probed.media))
             val trimmed = clip.sourceOutUs - clip.sourceInUs > com.montajpro.media.ReverseVideo.MOST_US
             note(if (trimmed) R.string.editor_reverse_trimmed else R.string.editor_reverse_done)
+        }
+    }
+
+    /** Makes the selected clip of the video track and the one after it into one video clip. */
+    fun compoundWithNext() {
+        val current = project ?: return
+        if (state.value.busyPercent != null) return
+        val id = state.value.selectedClipId ?: return
+        val source = editor.compoundSource(current, id) ?: return note(R.string.editor_compound_none)
+        val plan = RenderPlanner.plan(source.project) ?: return note(R.string.editor_compound_failed)
+        preview.pause()
+        mutableState.update { it.copy(busyPercent = 0) }
+        viewModelScope.launch {
+            val folder = java.io.File(context.filesDir, "compound").apply { mkdirs() }
+            val output = java.io.File(folder, "${java.util.UUID.randomUUID()}.mp4")
+            val made = runCatching {
+                val settings = com.montajpro.core.export.ExportSettings(resolution = state.value.exportResolution)
+                compoundEngine.export(plan, ExportMath.frameSize(source.project, settings.resolution), settings, output) { percent ->
+                    mutableState.update { it.copy(busyPercent = percent) }
+                }
+                output
+            }.getOrNull()
+            val probed = made?.let { probe.probe(Uri.fromFile(it)) }
+            mutableState.update { it.copy(busyPercent = null) }
+            val latest = project
+            if (probed !is ProbeResult.Ok || latest == null) {
+                output.delete()
+                return@launch note(R.string.editor_compound_failed)
+            }
+            val named = probed.media.copy(name = context.getString(R.string.editor_compound_name))
+            commit(editor.useCompound(latest, source.clipIds, named))
+            note(R.string.editor_compound_done)
         }
     }
 

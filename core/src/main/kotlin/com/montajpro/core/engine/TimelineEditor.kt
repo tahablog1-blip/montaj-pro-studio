@@ -794,6 +794,46 @@ class TimelineEditor(private val newId: () -> String) {
         return success(project.withClipReplaced(track, changed), clipId)
     }
 
+    // region compound clips
+
+    /**
+     * The selected clip of the video track and the one after it, alone and from zero, ready to be
+     * made into one video; null when there is no clip after it or the track is locked.
+     */
+    fun compoundSource(project: Project, clipId: String): CompoundSource? {
+        val main = project.mainTrack
+        if (main.locked) return null
+        val index = main.clips.indexOfFirst { it.id == clipId }
+        if (index < 0 || index + 1 >= main.clips.size) return null
+        val pair = main.clips.subList(index, index + 2)
+        val clips = ripple(listOf(pair[0].copy(transition = TransitionSpec()), pair[1]))
+        return CompoundSource(project.copy(tracks = listOf(main.copy(clips = clips))), pair.map { it.id })
+    }
+
+    /** Puts the one video [made] from [clipIds] in their place on the video track. */
+    fun useCompound(project: Project, clipIds: List<String>, made: MediaRef): EditResult {
+        val main = project.mainTrack
+        if (main.locked) return reject(RejectReason.TRACK_LOCKED)
+        val index = main.clips.indexOfFirst { it.id == clipIds.firstOrNull() }
+        if (index < 0 || main.clips.drop(index).take(clipIds.size).map { it.id } != clipIds) {
+            return reject(RejectReason.NOT_FOUND)
+        }
+        if (made.kind != MediaKind.VIDEO) return reject(RejectReason.WRONG_KIND)
+        if (made.durationUs < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        val first = main.clips[index]
+        val clip = Clip(
+            id = newId(), startUs = first.startUs, sourceInUs = 0, sourceOutUs = made.durationUs,
+            media = made, transition = first.transition,
+        )
+        val clips = main.clips.toMutableList().apply {
+            repeat(clipIds.size) { removeAt(index) }
+            add(index, clip)
+        }
+        return success(project.withTrack(main.copy(clips = ripple(clips))), clip.id)
+    }
+
+    // endregion
+
     // region looks and movement
 
     /**
@@ -1315,3 +1355,6 @@ class TimelineEditor(private val newId: () -> String) {
 
     private fun distance(a: Long, b: Long) = if (a > b) a - b else b - a
 }
+
+/** A short film of a few clips of the video track, and the clips it stands for. */
+data class CompoundSource(val project: Project, val clipIds: List<String>)

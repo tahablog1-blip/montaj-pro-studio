@@ -148,6 +148,9 @@ private fun clipTools(
                 Tool("boomerang", MpIcons.Boomerang, R.string.tool_boomerang, free && clip.media?.kind == MediaKind.VIDEO) {
                     vm.reverse(boomerang = true)
                 },
+                Tool("compound", MpIcons.Layers, R.string.tool_compound, free && index < track.clips.lastIndex) {
+                    vm.compoundWithNext()
+                },
                 Tool("scenes", MpIcons.Scenes, R.string.tool_scenes, free && clip.media?.kind == MediaKind.VIDEO) {
                     vm.splitScenes()
                 },
