@@ -18,6 +18,15 @@
     <!-- Asked for only when the user presses record in the voice recorder. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Asked for only when the user opens the camera with the teleprompter. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Screen recording runs as a foreground service with a notification to stop it. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- The apps a finished video can be sent to directly (ShareTarget); Android 11 hides others. -->
     <queries>
         <package android:name="com.zhiliaoapp.musically" />

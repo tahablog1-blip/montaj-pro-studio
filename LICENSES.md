@@ -9,6 +9,7 @@
 | Jetpack Compose (BOM) وMaterial 3 | 2026.12.00 | Apache 2.0 |
 | AndroidX Activity | 1.13.0 | Apache 2.0 |
 | AndroidX AppCompat | 1.8.0 | Apache 2.0 |
+| AndroidX CameraX (camera2, lifecycle, video, view) | 1.4.2 | Apache 2.0 |
 | AndroidX Core | 1.19.1 | Apache 2.0 |
 | AndroidX Lifecycle | 2.11.1 | Apache 2.0 |
 | AndroidX Navigation | 2.10.2 | Apache 2.0 |

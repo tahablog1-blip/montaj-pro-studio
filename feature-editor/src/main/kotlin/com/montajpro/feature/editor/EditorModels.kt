@@ -89,6 +89,10 @@ data class EditorUiState(
     val hasCopiedLook: Boolean = false,
     /** True while the box that asks for a time to go to is open. */
     val goToOpen: Boolean = false,
+    /** The camera with the scrolling script is open. */
+    val cameraOpen: Boolean = false,
+    /** The user asked to record the phone's screen; the screen asks Android for leave. */
+    val screenRequest: Boolean = false,
     /** Long work on the selected clip, such as turning it backwards, from 0 to 100. */
     val busyPercent: Int? = null,
 )

@@ -86,6 +86,8 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("sfx", MpIcons.Sfx, R.string.tool_sfx) { vm.openPicker(PickTarget.Audio(TrackType.SFX)) },
     Tool("voice", MpIcons.Mic, R.string.tool_voice) { vm.openPicker(PickTarget.Audio(TrackType.VOICE)) },
     Tool("record", MpIcons.Mic, R.string.tool_record) { vm.openPanel(EditorPanel.RECORD) },
+    Tool("camera-record", MpIcons.Camera, R.string.tool_film) { vm.openCamera() },
+    Tool("screen-record", MpIcons.Fullscreen, R.string.tool_screen_record) { vm.requestScreenRecording() },
     Tool("split", MpIcons.Split, R.string.tool_split) { vm.split() },
     Tool("aspect", MpIcons.Aspect, R.string.tool_aspect) { vm.openPanel(EditorPanel.PROJECT) },
     Tool("goto", MpIcons.Clock, R.string.tool_goto) { vm.openGoTo() },

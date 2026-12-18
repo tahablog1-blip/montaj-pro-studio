@@ -34,4 +34,8 @@ dependencies {
     implementation(project(":feature-football"))
     implementation(project(":feature-audio"))
     implementation(project(":feature-import"))
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.video)
+    implementation(libs.camera.view)
 }

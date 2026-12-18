@@ -259,6 +259,11 @@ fun EditorScreen(
     }
 
     if (state.goToOpen) GoToDialog(viewModel::goTo, viewModel::closeGoTo)
+    if (state.cameraOpen) {
+        val aiState by viewModel.ai.state.collectAsStateWithLifecycle()
+        TeleprompterCamera(aiState.script, viewModel::addFilmed, viewModel::closeCamera)
+    }
+    ScreenRecording(state.screenRequest, viewModel::screenRequestHandled, viewModel::addFilmed)
 
     state.pickTarget?.let { target ->
         val request = when (target) {

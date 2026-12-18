@@ -684,6 +684,34 @@ class EditorViewModel @Inject constructor(
 
     fun closeGoTo() = mutableState.update { it.copy(goToOpen = false) }
 
+    fun openCamera() {
+        preview.pause()
+        mutableState.update { it.copy(cameraOpen = true, panel = EditorPanel.NONE) }
+    }
+
+    fun closeCamera() = mutableState.update { it.copy(cameraOpen = false) }
+
+    fun requestScreenRecording() {
+        preview.pause()
+        mutableState.update { it.copy(screenRequest = true, panel = EditorPanel.NONE) }
+    }
+
+    fun screenRequestHandled() = mutableState.update { it.copy(screenRequest = false) }
+
+    /** A film made in the app, with the camera or of the screen, goes on the main track at the playhead. */
+    fun addFilmed(file: java.io.File) {
+        mutableState.update { it.copy(cameraOpen = false) }
+        viewModelScope.launch {
+            when (val result = probe.probe(Uri.fromFile(file))) {
+                is ProbeResult.Ok -> {
+                    addPicked(PickTarget.Main, listOf(result.media))
+                    note(R.string.film_added)
+                }
+                is ProbeResult.Unsupported -> note(R.string.film_failed)
+            }
+        }
+    }
+
     fun toggleSafeZones() {
         viewModelScope.launch { settingsRepository.update { it.copy(safeZones = !it.safeZones) } }
     }
