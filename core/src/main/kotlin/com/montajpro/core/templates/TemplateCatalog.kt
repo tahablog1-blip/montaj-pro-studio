@@ -911,8 +911,8 @@ private val travel = listOf(
             ShotStyle(3000, TransitionKind.LUMA_FADE, 700, LoopMotion.PAN_RIGHT, 30, ColorFilter.GOLDEN_HOUR),
         ),
         texts = listOf(
-            slot("place", Said("اسم المدينة", "City"), Said("اسم المدينة", "City name"), Moment.Opening, big(460, 130), EdgeMotion.ZOOM_IN, delayMs = 300),
-            slot("date", Said("التاريخ", "Date"), Said("صيف ٢٠٢٦", "Summer 2026"), Moment.Opening, line(620, 50, GOLD), delayMs = 900),
+            slot("place", Said("اسم المدينة", "City"), Said("اسم المدينة", "City name"), Moment.Opening, big(420, 120), EdgeMotion.ZOOM_IN, delayMs = 300),
+            slot("date", Said("التاريخ", "Date"), Said("صيف ٢٠٢٦", "Summer 2026"), Moment.Opening, line(690, 50, GOLD), delayMs = 900),
             slot("end", ENDING, Said("إلى رحلة قادمة", "Until the next trip"), Moment.Closing, line(500, 80), delayMs = 700),
         ),
         topArgb = 0xFFF2994A,
