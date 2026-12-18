@@ -1,6 +1,8 @@
 package com.montajpro.feature.editor
 
 import android.content.Context
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -135,7 +137,7 @@ class BeatController(
 @Composable
 fun BeatPanel(state: BeatState, controller: BeatController, onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceL).padding(bottom = MpDimens.SpaceL).testTag("beat-panel"),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL).padding(bottom = MpDimens.SpaceL).testTag("beat-panel"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

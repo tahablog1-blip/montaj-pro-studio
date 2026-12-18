@@ -60,7 +60,7 @@ private fun madeSoundIcon(sound: MadeSound) = when (sound) {
 @Composable
 internal fun SoundsPanel(onAdd: (MadeSound) -> Unit, onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceL).padding(bottom = MpDimens.SpaceL).testTag("sounds-panel"),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL).padding(bottom = MpDimens.SpaceL).testTag("sounds-panel"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

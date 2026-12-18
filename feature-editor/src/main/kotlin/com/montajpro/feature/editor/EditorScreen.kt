@@ -161,6 +161,10 @@ fun EditorScreen(
                             if (maxHeight < 560.dp) maxHeight * 0.66f else (maxHeight * 0.46f).coerceAtMost(440.dp)
                         // The previews need two rows; the picture above keeps the larger share.
                         state.panel == EditorPanel.LOOK -> (maxHeight * 0.46f).coerceAtMost(400.dp)
+                        // Any other panel gets about half the screen, so its list is not cut to one row.
+                        // Every panel scrolls inside this height, so a small screen or large font still reaches the end.
+                        state.panel != EditorPanel.NONE ->
+                            (maxHeight * 0.5f).coerceIn(if (short) 228.dp else 280.dp, 460.dp)
                         short -> 228.dp
                         else -> 280.dp
                     }

@@ -156,7 +156,7 @@ internal fun RangeDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.range_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
                 Text(stringResource(R.string.range_intro), color = MpColors.Muted, style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
                     val inUs = range.start.toLong()

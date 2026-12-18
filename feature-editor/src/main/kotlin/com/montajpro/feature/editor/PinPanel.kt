@@ -1,6 +1,8 @@
 package com.montajpro.feature.editor
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -156,7 +158,7 @@ class PinController(
 @Composable
 fun PinPanel(state: PinState, pinned: Boolean, controller: PinController, onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceL).padding(bottom = MpDimens.SpaceL).testTag("pin-panel"),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL).padding(bottom = MpDimens.SpaceL).testTag("pin-panel"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -1,6 +1,7 @@
 package com.montajpro.feature.editor
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +27,7 @@ import com.montajpro.ui.R
 @Composable
 fun CameraPanel(state: CameraState, controller: CameraController, onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceL).padding(bottom = MpDimens.SpaceL).testTag("camera-panel"),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL).padding(bottom = MpDimens.SpaceL).testTag("camera-panel"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.montajpro.core.audio.CrowdMoment
 import com.montajpro.core.audio.CrowdReactions
 import com.montajpro.core.time.TimeFormat
@@ -164,8 +163,14 @@ internal fun CrowdPanel(state: CrowdState, actions: CrowdActions) {
             MpActionButton(MpIcons.Bookmark, stringResource(R.string.crowd_tab_moments), { library = false }, Modifier.testTag("crowd-tab-moments"), selected = !library)
             MpActionButton(MpIcons.Music, stringResource(R.string.crowd_tab_library), { library = true }, Modifier.testTag("crowd-tab-library"), selected = library)
         }
-        if (library) CrowdLibrary(state, actions) else CrowdMoments(state, actions)
-        Text(stringResource(R.string.crowd_note), color = MpColors.Muted, style = MaterialTheme.typography.bodySmall)
+        // One scroll for the whole body: the header stays, everything under it slides.
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("crowd-body"),
+            verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+        ) {
+            if (library) CrowdLibrary(state, actions) else CrowdMoments(state, actions)
+            Text(stringResource(R.string.crowd_note), color = MpColors.Muted, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
@@ -194,7 +199,7 @@ private fun CrowdMoments(state: CrowdState, actions: CrowdActions) {
     if (state.moments.isEmpty()) {
         Text(stringResource(R.string.crowd_empty), color = MpColors.Muted, style = MaterialTheme.typography.bodySmall)
     } else {
-        Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+        Column {
             state.moments.forEachIndexed { index, moment ->
                 var open by remember(index) { mutableStateOf(false) }
                 Row(
@@ -250,13 +255,14 @@ private fun MomentMenu(open: Boolean, dismiss: () -> Unit, pick: (CrowdMoment) -
 @Composable
 private fun CrowdLibrary(state: CrowdState, actions: CrowdActions) {
     var kind by rememberSaveable { mutableStateOf(CrowdMoment.GOAL) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS), verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+    // Categories slide sideways, so the sounds start right under them on any screen.
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
         for (m in CrowdMoment.entries) {
             MpActionButton(crowdMomentIcon(m), stringResource(crowdMomentName(m)), { kind = m }, Modifier.testTag("crowd-kind-${m.name.lowercase()}"), selected = m == kind)
         }
     }
     Text(stringResource(crowdMomentName(kind)), style = MaterialTheme.typography.titleSmall)
-    Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+    Column {
         for (sound in CrowdReactions.of(kind)) {
             val playing = state.playingId == sound.id
             Row(Modifier.fillMaxWidth().testTag("crowd-sound-${sound.id}"), verticalAlignment = Alignment.CenterVertically) {

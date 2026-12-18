@@ -1,6 +1,8 @@
 package com.montajpro.feature.editor
 
 import android.Manifest
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -119,7 +121,7 @@ fun RecordPanel(
     }
 
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceL).testTag("record-panel"),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL).testTag("record-panel"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

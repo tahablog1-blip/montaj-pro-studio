@@ -1,6 +1,7 @@
 package com.montajpro.feature.editor
 
 import android.content.Context
+import androidx.compose.foundation.verticalScroll
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
@@ -137,7 +138,7 @@ internal fun HistoryPanel(count: Int, present: Int, onJump: (Int) -> Unit, onClo
 @Composable
 internal fun LabelPanel(current: Int, onPick: (Int) -> Unit, onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceL).testTag("label-panel"),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL).testTag("label-panel"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
     ) {
         PanelHeader(R.string.label_title, onClose)
@@ -180,7 +181,7 @@ internal fun LabelPanel(current: Int, onPick: (Int) -> Unit, onClose: () -> Unit
 internal fun PasteLookPanel(onPaste: (Set<LookPart>, Boolean) -> Unit, onClose: () -> Unit) {
     var parts by rememberSaveable { mutableStateOf(setOf(LookPart.EFFECTS, LookPart.COLOR)) }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceL).testTag("paste-panel"),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL).testTag("paste-panel"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
     ) {
         PanelHeader(R.string.paste_title, onClose)
