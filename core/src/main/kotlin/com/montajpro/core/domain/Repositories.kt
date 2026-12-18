@@ -62,6 +62,8 @@ data class AppSettings(
     val projectFolders: Map<String, String> = emptyMap(),
     /** Tools whose first-use tip was already shown. */
     val seenTips: Set<String> = emptySet(),
+    /** The channel's logo, font and colours, put on a film with one press. */
+    val brand: com.montajpro.core.engine.BrandKit = com.montajpro.core.engine.BrandKit(),
 ) {
     fun isFavorite(key: String) = key in favorites
 

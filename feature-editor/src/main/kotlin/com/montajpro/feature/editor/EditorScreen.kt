@@ -646,6 +646,8 @@ private fun tipFor(panel: EditorPanel): Int? = when (panel) {
     EditorPanel.LABEL -> R.string.tip_label
     EditorPanel.PASTE -> R.string.tip_paste
     EditorPanel.OVERLAY -> R.string.tip_overlay
+    EditorPanel.BRAND -> R.string.tip_brand
+    EditorPanel.COVER -> R.string.tip_cover
 }
 
 @Composable
@@ -740,6 +742,20 @@ private fun Controls(
                 LabelPanel(selection.second.label, viewModel::setLabel, viewModel::closePanel)
 
             state.panel == EditorPanel.PASTE -> PasteLookPanel(viewModel::pasteLook, viewModel::closePanel)
+
+            state.panel == EditorPanel.BRAND -> BrandPanel(
+                brand = state.brand,
+                onLogo = viewModel::setBrandLogo,
+                onRemoveLogo = viewModel::removeBrandLogo,
+                onChange = viewModel::updateBrand,
+                onApply = viewModel::applyBrand,
+                onClose = viewModel::closePanel,
+            )
+
+            state.panel == EditorPanel.COVER -> {
+                val frame by viewModel.coverFrame.collectAsStateWithLifecycle()
+                CoverPanel(frame, state.brand, viewModel::saveCover, viewModel::closePanel)
+            }
 
             state.panel == EditorPanel.RECORD -> RecordPanel(viewModel::addRecording, viewModel::closePanel)
 

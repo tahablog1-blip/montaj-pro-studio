@@ -629,6 +629,14 @@ private fun graphicKind(spec: GraphicSpec): Int = when (GraphicCatalog.byId(spec
     GraphicCategory.TITLE -> R.string.fb_cat_title
     GraphicCategory.CINEMATIC -> R.string.fb_cat_cinematic
     GraphicCategory.STICKER -> R.string.fb_cat_sticker
+    GraphicCategory.LOWER_THIRD -> R.string.fb_cat_lower_third
+    GraphicCategory.PROMO -> R.string.fb_cat_promo
+    GraphicCategory.END_SCREEN -> R.string.fb_cat_end_screen
+    GraphicCategory.MEME -> R.string.fb_cat_meme
+    GraphicCategory.QR -> R.string.fb_cat_qr
+    GraphicCategory.EMOJI -> R.string.fb_cat_emoji
+    GraphicCategory.TIMER -> R.string.fb_cat_timer
+    GraphicCategory.INTRO -> R.string.fb_cat_intro
     null -> R.string.track_graphic
 }
 

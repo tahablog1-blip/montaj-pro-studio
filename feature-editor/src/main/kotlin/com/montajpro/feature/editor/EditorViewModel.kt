@@ -198,6 +198,7 @@ class EditorViewModel @Inject constructor(
                         previewShortSide = latest.previewQuality.shortSide,
                         safeZones = latest.safeZones,
                         favorites = latest.favorites,
+                        brand = latest.brand,
                         seenTips = latest.seenTips,
                         hasCopiedLook = LookClipboard.clip != null,
                     )
@@ -682,6 +683,98 @@ class EditorViewModel @Inject constructor(
                 }.getOrDefault(false)
             }
             note(if (saved) R.string.editor_frame_saved else R.string.editor_frame_failed)
+        }
+    }
+
+    private val coverFrameState = MutableStateFlow<Bitmap?>(null)
+
+    /** The frame under the playhead when the cover maker was opened. */
+    val coverFrame: kotlinx.coroutines.flow.StateFlow<Bitmap?> = coverFrameState
+
+    fun openCover() {
+        val current = project ?: return
+        val position = preview.positionUs.value
+        val clip = current.mainTrack.clips.firstOrNull { position >= it.startUs && position < it.endUs }
+            ?: current.mainTrack.clips.firstOrNull()
+        val media = clip?.media ?: return note(R.string.editor_frame_none)
+        openPanel(EditorPanel.COVER)
+        viewModelScope.launch {
+            val grabbed = withContext(Dispatchers.IO) {
+                runCatching {
+                    val at = (position - clip.startUs).coerceIn(0L, clip.durationUs - 1)
+                    FrameGrabber.grab(context, media, clip.sourceAt(at))
+                }.getOrNull()
+            }
+            coverFrameState.value?.takeIf { it != grabbed }?.recycle()
+            coverFrameState.value = grabbed
+        }
+    }
+
+    /** Draws the cover at full size and saves it to the gallery. */
+    fun saveCover(spec: CoverSpec) {
+        val frame = coverFrameState.value ?: return note(R.string.editor_frame_none)
+        val brand = state.value.brand
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.Default) {
+                runCatching {
+                    val cover = CoverMaker.render(context, frame, spec, brand)
+                    gallery.savePng(cover, "montaj-cover-${System.currentTimeMillis()}.png")
+                    cover.recycle()
+                    true
+                }.getOrDefault(false)
+            }
+            note(if (saved) R.string.cover_saved else R.string.cover_failed)
+        }
+    }
+
+    /** Keeps a copy of the chosen logo in the app's own storage, so it outlives the gallery's permission. */
+    fun setBrandLogo(uri: Uri) {
+        viewModelScope.launch {
+            val copied = withContext(Dispatchers.IO) {
+                runCatching {
+                    val folder = java.io.File(context.filesDir, "brand").apply { mkdirs() }
+                    val mime = context.contentResolver.getType(uri).orEmpty()
+                    val ext = if (mime.endsWith("png") || mime.endsWith("webp")) "png" else "jpg"
+                    val file = java.io.File(folder, "logo-${System.currentTimeMillis()}.$ext")
+                    val input = checkNotNull(context.contentResolver.openInputStream(uri))
+                    input.use { stream -> file.outputStream().use { stream.copyTo(it) } }
+                    folder.listFiles()?.filter { it != file }?.forEach { it.delete() }
+                    file
+                }.getOrNull()
+            }
+            val probed = copied?.let { probe.probe(Uri.fromFile(it)) }
+            val media = (probed as? ProbeResult.Ok)?.media
+            if (media == null || media.kind != MediaKind.IMAGE) {
+                copied?.delete()
+                return@launch note(R.string.brand_logo_failed)
+            }
+            settingsRepository.update { it.copy(brand = it.brand.copy(logo = media)) }
+        }
+    }
+
+    fun removeBrandLogo() {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(brand = it.brand.copy(logo = null)) }
+            withContext(Dispatchers.IO) {
+                java.io.File(context.filesDir, "brand").listFiles()?.forEach { it.delete() }
+            }
+        }
+    }
+
+    fun updateBrand(kit: com.montajpro.core.engine.BrandKit) {
+        viewModelScope.launch { settingsRepository.update { it.copy(brand = kit.copy(logo = it.brand.logo)) } }
+    }
+
+    /** Puts the saved logo on the whole film and, if chosen, the brand font and colours on its captions. */
+    fun applyBrand() {
+        val current = project ?: return
+        val brand = state.value.brand
+        if (brand.logo == null && !brand.restyleCaptions) return note(R.string.brand_nothing)
+        val result = editor.applyBrand(current, brand)
+        commit(result, select = false)
+        when {
+            result is EditResult.Success -> note(R.string.brand_applied)
+            result is EditResult.Rejected && result.reason == RejectReason.NO_CHANGE -> note(R.string.brand_nothing)
         }
     }
 

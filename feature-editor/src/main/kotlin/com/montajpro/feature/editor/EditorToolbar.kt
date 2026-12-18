@@ -89,6 +89,8 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("goto", MpIcons.Clock, R.string.tool_goto) { vm.openGoTo() },
     Tool("history", MpIcons.History, R.string.tool_history) { vm.openPanel(EditorPanel.HISTORY) },
     Tool("save-frame", MpIcons.Image, R.string.tool_save_frame) { vm.saveFrame() },
+    Tool("cover", MpIcons.Cover, R.string.tool_cover) { vm.openCover() },
+    Tool("brand", MpIcons.Brand, R.string.tool_brand) { vm.openPanel(EditorPanel.BRAND) },
     Tool("smooth-cuts", MpIcons.Wave, R.string.tool_smooth_cuts) { vm.smoothCuts() },
     Tool("safe-zones", MpIcons.SafeArea, R.string.tool_safe_zones, selected = vm.state.value.safeZones) { vm.toggleSafeZones() },
 )

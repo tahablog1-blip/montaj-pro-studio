@@ -2,7 +2,8 @@ package com.montajpro.core.graphics
 
 /** Names of these enums are stored in projects: add to them, never rename. */
 
-enum class GraphicCategory { SCORE, EVENT, PLAYER, STATS, LINEUP, TRANSITION, TITLE, CINEMATIC, STICKER }
+/** Stored in projects through template ids: add values, never rename. */
+enum class GraphicCategory { SCORE, EVENT, PLAYER, STATS, LINEUP, TRANSITION, TITLE, CINEMATIC, STICKER, LOWER_THIRD, PROMO, END_SCREEN, MEME, QR, EMOJI, TIMER, INTRO }
 
 enum class GraphicStyle { BROADCAST, EDITORIAL, CINEMATIC, MINIMAL, NEON, GLASS, SPORTS_3D, DARK, DYNAMIC, ARABIC }
 
@@ -49,7 +50,7 @@ enum class TextField {
     SECOND_ASSISTS,
 }
 
-enum class PictureSlot { HOME_LOGO, AWAY_LOGO, PHOTO, SECOND_PHOTO }
+enum class PictureSlot { HOME_LOGO, AWAY_LOGO, PHOTO, SECOND_PHOTO, LOGO }
 
 data class PlayerInfo(
     val name: String,

@@ -16,10 +16,15 @@ import com.montajpro.core.domain.AppSettings
 import com.montajpro.core.domain.AppTheme
 import com.montajpro.core.domain.PreviewQuality
 import com.montajpro.core.domain.SettingsRepository
+import com.montajpro.core.engine.BRAND_OPACITY_RANGE
+import com.montajpro.core.engine.BRAND_SIZE_RANGE
+import com.montajpro.core.engine.BrandKit
 import com.montajpro.core.export.ExportSettings
 import com.montajpro.core.export.Quality
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.export.VideoCodecChoice
+import com.montajpro.core.model.MediaKind
+import com.montajpro.core.model.MediaRef
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -68,6 +73,31 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
                 if (split <= 0) null else entry.substring(0, split) to entry.substring(split + 1)
             }.toMap(),
             seenTips = preferences[TIPS] ?: emptySet(),
+            brand = readBrand(preferences),
+        )
+    }
+
+    private fun readBrand(preferences: Preferences): BrandKit {
+        val defaults = BrandKit()
+        val logo = preferences[BRAND_LOGO]?.takeIf { it.isNotBlank() }?.let { uri ->
+            MediaRef(
+                uri = uri,
+                name = "logo",
+                kind = MediaKind.IMAGE,
+                durationUs = 0,
+                width = preferences[BRAND_LOGO_W] ?: 0,
+                height = preferences[BRAND_LOGO_H] ?: 0,
+            )
+        }
+        return BrandKit(
+            logo = logo,
+            corner = named(preferences[BRAND_CORNER], defaults.corner),
+            sizePercent = (preferences[BRAND_SIZE] ?: defaults.sizePercent).coerceIn(BRAND_SIZE_RANGE),
+            opacityPercent = (preferences[BRAND_OPACITY] ?: defaults.opacityPercent).coerceIn(BRAND_OPACITY_RANGE),
+            font = preferences[BRAND_FONT] ?: defaults.font,
+            textArgb = preferences[BRAND_TEXT]?.toLongOrNull() ?: defaults.textArgb,
+            accentArgb = preferences[BRAND_ACCENT]?.toLongOrNull() ?: defaults.accentArgb,
+            restyleCaptions = preferences[BRAND_RESTYLE] ?: defaults.restyleCaptions,
         )
     }
 
@@ -90,6 +120,17 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         preferences[STARRED] = settings.starredProjects
         preferences[FOLDERS] = settings.projectFolders.map { (id, folder) -> "$id$FOLDER_SEPARATOR$folder" }.toSet()
         preferences[TIPS] = settings.seenTips
+        val brand = settings.brand
+        preferences[BRAND_LOGO] = brand.logo?.uri.orEmpty()
+        preferences[BRAND_LOGO_W] = brand.logo?.width ?: 0
+        preferences[BRAND_LOGO_H] = brand.logo?.height ?: 0
+        preferences[BRAND_CORNER] = brand.corner.name
+        preferences[BRAND_SIZE] = brand.sizePercent
+        preferences[BRAND_OPACITY] = brand.opacityPercent
+        preferences[BRAND_FONT] = brand.font
+        preferences[BRAND_TEXT] = brand.textArgb.toString()
+        preferences[BRAND_ACCENT] = brand.accentArgb.toString()
+        preferences[BRAND_RESTYLE] = brand.restyleCaptions
     }
 
     private inline fun <reified T : Enum<T>> named(name: String?, fallback: T): T =
@@ -114,6 +155,16 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         val STARRED = stringSetPreferencesKey("starred_projects")
         val FOLDERS = stringSetPreferencesKey("project_folders")
         val TIPS = stringSetPreferencesKey("seen_tips")
+        val BRAND_LOGO = stringPreferencesKey("brand_logo")
+        val BRAND_LOGO_W = intPreferencesKey("brand_logo_width")
+        val BRAND_LOGO_H = intPreferencesKey("brand_logo_height")
+        val BRAND_CORNER = stringPreferencesKey("brand_corner")
+        val BRAND_SIZE = intPreferencesKey("brand_size")
+        val BRAND_OPACITY = intPreferencesKey("brand_opacity")
+        val BRAND_FONT = stringPreferencesKey("brand_font")
+        val BRAND_TEXT = stringPreferencesKey("brand_text_color")
+        val BRAND_ACCENT = stringPreferencesKey("brand_accent_color")
+        val BRAND_RESTYLE = booleanPreferencesKey("brand_restyle_captions")
         const val FOLDER_SEPARATOR = '\u0001'
     }
 }

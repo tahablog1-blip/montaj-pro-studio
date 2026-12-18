@@ -313,6 +313,7 @@ class Painter(
             PictureSlot.AWAY_LOGO -> match.away.logo
             PictureSlot.PHOTO -> playerAt(spec.player)?.photo.orEmpty()
             PictureSlot.SECOND_PHOTO -> playerAt(spec.secondPlayer)?.photo.orEmpty()
+            PictureSlot.LOGO -> ""
         }
     }
 

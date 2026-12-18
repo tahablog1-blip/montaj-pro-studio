@@ -65,6 +65,7 @@ class ProjectFormatException(message: String, cause: Throwable? = null) : Except
  */
 object ProjectCodec {
     const val SCHEMA_VERSION = 8
+    private const val MAX_SPEAKER = 40
 
     fun encode(project: Project): String = Json.write(
         mapOf(
@@ -251,6 +252,7 @@ object ProjectCodec {
         "shadowAngle" to s.shadowAngleDegrees, "glow" to s.glowArgb, "glowSize" to s.glowPermille,
         "backgroundRadius" to s.backgroundRadiusPermille, "backgroundPadding" to s.backgroundPaddingPermille,
         "lineSpacing" to s.lineSpacingPercent, "maxWidth" to s.maxWidthPercent,
+        "curve" to s.curvePercent, "speaker" to s.speaker, "speakerColor" to s.speakerArgb,
     )
 
     private fun readTrack(map: Map<String, Any?>) = Track(
@@ -457,6 +459,9 @@ object ProjectCodec {
             backgroundPaddingPermille = map.int("backgroundPadding", d.backgroundPaddingPermille).coerceIn(0, 800),
             lineSpacingPercent = map.int("lineSpacing", d.lineSpacingPercent).coerceIn(60, 250),
             maxWidthPercent = map.int("maxWidth", d.maxWidthPercent).coerceIn(20, 100),
+            curvePercent = map.int("curve", d.curvePercent).coerceIn(-100, 100),
+            speaker = (map["speaker"] as? String).orEmpty().take(MAX_SPEAKER),
+            speakerArgb = map.long("speakerColor", d.speakerArgb),
         )
     }
 

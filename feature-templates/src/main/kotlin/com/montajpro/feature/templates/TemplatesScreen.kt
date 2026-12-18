@@ -79,6 +79,14 @@ private fun categoryLabel(category: TemplateCategory?): Int = when (category) {
     TemplateCategory.LEARN -> R.string.templates_cat_learn
     TemplateCategory.OCCASION -> R.string.templates_cat_occasion
     TemplateCategory.CHANNEL -> R.string.templates_cat_channel
+    TemplateCategory.SPORTS -> R.string.templates_cat_sports
+    TemplateCategory.RELIGION -> R.string.templates_cat_religion
+    TemplateCategory.SHOP -> R.string.templates_cat_shop
+    TemplateCategory.FOOD -> R.string.templates_cat_food
+    TemplateCategory.TRAVEL -> R.string.templates_cat_travel
+    TemplateCategory.PODCAST -> R.string.templates_cat_podcast
+    TemplateCategory.KIDS -> R.string.templates_cat_kids
+    TemplateCategory.FUN -> R.string.templates_cat_fun
     TemplateCategory.MINE -> R.string.templates_cat_mine
 }
 

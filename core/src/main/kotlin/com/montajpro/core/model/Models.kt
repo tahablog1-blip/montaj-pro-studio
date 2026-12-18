@@ -91,6 +91,11 @@ data class TextStyleSpec(
     val lineSpacingPercent: Int = 100,
     /** Widest the text block may be before wrapping, as a percentage of the frame width. */
     val maxWidthPercent: Int = 92,
+    /** Bends one line of text into an arch; positive bulges up, negative sags down, zero is straight. */
+    val curvePercent: Int = 0,
+    /** Who is speaking, shown as a small coloured tag above the caption; blank means none. */
+    val speaker: String = "",
+    val speakerArgb: Long = 0xFFE53935,
 )
 
 /** The ayah a caption shows. [ayah] is 0 for the basmala that opens a surah. */

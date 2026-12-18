@@ -1,5 +1,7 @@
 package com.montajpro.feature.text
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -25,14 +28,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -69,7 +75,9 @@ import com.montajpro.ui.MpLabeledSlider
 import com.montajpro.ui.MpMotionControls
 import com.montajpro.ui.MpPrimaryButton
 import com.montajpro.ui.R
+import com.montajpro.ui.UserFonts
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class TextTab { TEXT, FONT, COLOR, OUTLINE, SHADOW, BACKGROUND, LAYOUT, MOTION }
@@ -345,6 +353,18 @@ private fun FontPicker(
 ) {
     val own = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(SAMPLE_WORDS).joinToString(" ")
     val sample = own.ifEmpty { stringResource(R.string.text_font_sample) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val userFonts by UserFonts.fonts.collectAsState()
+    var importFailed by remember { mutableStateOf(false) }
+    val importFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val font = withContext(Dispatchers.IO) { UserFonts.import(context, uri) }
+            importFailed = font == null
+            if (font != null) choose(style.copy(font = font.id))
+        }
+    }
+    val fonts = remember(userFonts) { CaptionFonts.all }
     val chosen = CaptionFonts.byId(style.font)
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -359,12 +379,32 @@ private fun FontPicker(
                 StyleSlider(R.string.text_size, style.sizePermille, 20..250, onGestureEnd) {
                     onStyleChange(style.copy(sizePermille = it))
                 }
-                Note(stringResource(R.string.text_font_count, CaptionFonts.all.size))
+                Note(stringResource(R.string.text_font_count, fonts.size))
+                MpIconAction(
+                    MpIcons.Import,
+                    stringResource(R.string.text_font_import),
+                    onClick = { importFont.launch(arrayOf("font/ttf", "font/otf", "font/*", "application/x-font-ttf", "application/octet-stream")) },
+                    modifier = Modifier.fillMaxWidth().testTag("font-import"),
+                )
+                if (importFailed) Note(stringResource(R.string.text_font_import_failed))
             }
         }
-        items(CaptionFonts.all, key = { it.id }) { font ->
-            FontCard(font, sample, style.bold, font == chosen, Modifier.fillMaxWidth()) {
-                choose(style.copy(font = font.id))
+        items(fonts, key = { it.id }) { font ->
+            Box {
+                FontCard(font, sample, style.bold, font == chosen, Modifier.fillMaxWidth()) {
+                    choose(style.copy(font = font.id))
+                }
+                if (font.id.startsWith(UserFonts.PREFIX)) {
+                    MpIconButton(
+                        MpIcons.Close,
+                        stringResource(R.string.text_font_remove, font.label),
+                        onClick = {
+                            if (style.font == font.id) choose(style.copy(font = "cairo"))
+                            UserFonts.remove(context, font)
+                        },
+                        modifier = Modifier.align(Alignment.TopEnd).size(32.dp).testTag("font-remove-${font.id}"),
+                    )
+                }
             }
         }
     }
@@ -601,6 +641,36 @@ private fun LayoutTab(
         enabled = !arabic,
     ) { onStyleChange(style.copy(letterSpacingPermille = it)) }
     if (arabic) Note(stringResource(R.string.text_spacing_arabic))
+    StyleSlider(
+        R.string.text_curve,
+        style.curvePercent,
+        -100..100,
+        onGestureEnd,
+        "${style.curvePercent}%",
+        resetTo = 0,
+    ) { onStyleChange(style.copy(curvePercent = it)) }
+    if (style.curvePercent != 0) Note(stringResource(R.string.text_curve_note))
+    OutlinedTextField(
+        value = style.speaker,
+        onValueChange = { onStyleChange(style.copy(speaker = it.take(40))) },
+        label = { Text(stringResource(R.string.text_speaker)) },
+        singleLine = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("text-speaker")
+            .onFocusChanged { if (!it.isFocused) onGestureEnd() },
+    )
+    if (style.speaker.isNotBlank()) {
+        MpColorChoice(
+            tag = "speaker",
+            label = stringResource(R.string.text_speaker_color),
+            current = style.speakerArgb,
+            allowNone = false,
+            onChoose = { choose(style.copy(speakerArgb = it)) },
+            onDrag = { onStyleChange(style.copy(speakerArgb = it)) },
+            onDragEnd = onGestureEnd,
+        )
+    }
 }
 
 @Composable

@@ -426,6 +426,49 @@ class TimelineEditor(private val newId: () -> String) {
         graphic = spec,
     )
 
+    /**
+     * Puts the channel's look on the whole film: its logo over every second in the chosen corner, and
+     * its font and colours on every caption that is not Quran text. Running it again replaces the old logo.
+     */
+    fun applyBrand(project: Project, kit: BrandKit): EditResult {
+        if (project.mainTrack.clips.isEmpty()) return reject(RejectReason.NO_CHANGE)
+        var result = project.copy(
+            tracks = project.tracks.map { track ->
+                if (track.type == TrackType.OVERLAY) track.copy(clips = track.clips.filterNot { it.id.startsWith(BRAND_LOGO_ID) }) else track
+            },
+        ).withoutEmptyExtraTracks()
+        if (kit.restyleCaptions) {
+            result = result.copy(
+                tracks = result.tracks.map { track ->
+                    if (track.type != TrackType.TEXT || track.locked) {
+                        track
+                    } else {
+                        track.copy(
+                            clips = track.clips.map { clip ->
+                                val style = clip.textStyle
+                                if (style == null || clip.verse != null) clip
+                                else clip.copy(textStyle = style.copy(font = kit.font, colorArgb = kit.textArgb, speakerArgb = kit.accentArgb))
+                            },
+                        )
+                    }
+                },
+            )
+        }
+        val logo = kit.logo ?: return success(result, null)
+        if (logo.kind != MediaKind.IMAGE) return reject(RejectReason.WRONG_KIND)
+        val length = result.durationUs.coerceIn(MIN_CLIP_US, MAX_STILL_US)
+        val clip = Clip(
+            id = BRAND_LOGO_ID + newId(),
+            startUs = 0,
+            sourceInUs = 0,
+            sourceOutUs = length,
+            media = logo,
+            volumePercent = 0,
+            transform = kit.corner.transform(kit.sizePercent, kit.opacityPercent),
+        )
+        return placeOnFreeTrack(result, clip, TrackType.OVERLAY)
+    }
+
     private fun placeOnFreeTrack(project: Project, clip: Clip, type: TrackType): EditResult {
         val existing = project.tracks.firstOrNull { track ->
             track.type == type && !track.locked && track.clips.none { overlaps(it, clip) }

@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -19,6 +20,7 @@ import com.montajpro.core.model.TextAlignSpec
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.hasArabic
 import com.montajpro.core.motion.Pose
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
@@ -101,6 +103,14 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
         )
         canvas.rotate(style.rotationDegrees + pose.rotationDegrees)
         canvas.scale(pose.scale, pose.scale)
+        if (style.curvePercent != 0) {
+            if (alpha < 1f) canvas.saveLayerAlpha(null, (alpha * 255).toInt())
+            drawCurved(canvas, revealed(caption.text, pose.words).toString(), paint, style, textSize)
+            drawSpeaker(canvas, style, textSize, -textSize * 1.2f)
+            canvas.restoreToCount(checkpoint)
+            return
+        }
+        drawSpeaker(canvas, style, textSize, -layout.height / 2f - textSize * 0.15f)
         canvas.translate(-layout.width / 2f, -layout.height / 2f)
         if (pose.wipe < 1f) {
             // Uncovered from where reading starts, with room for the outline, shadow and halo.
@@ -151,6 +161,63 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
         }
         layout.draw(canvas)
         canvas.restoreToCount(checkpoint)
+    }
+
+    /** One line bent along an arc whose length is the width of the line, centred on the origin. */
+    private fun drawCurved(canvas: Canvas, text: String, paint: TextPaint, style: TextStyleSpec, textSize: Float) {
+        val line = text.replace('\n', ' ')
+        val width = paint.measureText(line)
+        if (width <= 0f) return
+        val sweep = abs(style.curvePercent).coerceIn(1, 100) * MAX_CURVE_DEGREES / 100f
+        val radius = width / Math.toRadians(sweep.toDouble()).toFloat()
+        val up = style.curvePercent > 0
+        val path = Path()
+        // Text runs along the path from its start, so both arcs go from left to right.
+        if (up) {
+            path.addArc(RectF(-radius, 0f, radius, radius * 2), 270f - sweep / 2f, sweep)
+        } else {
+            path.addArc(RectF(-radius, -radius * 2, radius, 0f), 90f + sweep / 2f, -sweep)
+        }
+        paint.textAlign = Paint.Align.LEFT
+        if (style.strokePermille > 0) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeJoin = Paint.Join.ROUND
+            paint.strokeWidth = textSize * style.strokePermille / 1000f * 2
+            paint.color = style.strokeColorArgb.toInt()
+            canvas.drawTextOnPath(line, path, 0f, textSize * 0.35f, paint)
+        }
+        paint.style = Paint.Style.FILL
+        paint.color = style.colorArgb.toInt()
+        if (style.shadow && style.shadowOpacityPercent > 0) {
+            val alpha = style.shadowOpacityPercent.coerceIn(0, 100) * 255 / 100
+            paint.setShadowLayer(
+                (textSize * style.shadowBlurPermille / 1000f).coerceAtLeast(0.01f), 0f,
+                textSize * style.shadowDistancePermille / 1000f,
+                (style.shadowArgb.toInt() and 0x00FFFFFF) or (alpha shl 24),
+            )
+        }
+        canvas.drawTextOnPath(line, path, 0f, textSize * 0.35f, paint)
+        paint.clearShadowLayer()
+    }
+
+    /** The speaker's name on a small coloured tag whose bottom sits at [bottom], centred across. */
+    private fun drawSpeaker(canvas: Canvas, style: TextStyleSpec, textSize: Float, bottom: Float) {
+        val name = style.speaker.trim()
+        if (name.isEmpty()) return
+        val tag = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = typefaces.resolve(style.font, true)
+            this.textSize = textSize * SPEAKER_SCALE
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+        }
+        val pad = tag.textSize * 0.45f
+        val width = tag.measureText(name) + pad * 2
+        val height = tag.textSize * 1.5f
+        val box = RectF(-width / 2f, bottom - height, width / 2f, bottom)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = style.speakerArgb.toInt() }
+        canvas.drawRoundRect(box, height / 2f, height / 2f, fill)
+        val metrics = tag.fontMetrics
+        canvas.drawText(name, 0f, box.centerY() - (metrics.ascent + metrics.descent) / 2f, tag)
     }
 
     private fun drawBackground(canvas: Canvas, layout: Layout, style: TextStyleSpec, textSize: Float) {
@@ -214,3 +281,6 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
         val WORD = Regex("\\S+")
     }
 }
+
+private const val MAX_CURVE_DEGREES = 240f
+private const val SPEAKER_SCALE = 0.42f

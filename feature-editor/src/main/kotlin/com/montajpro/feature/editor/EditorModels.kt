@@ -19,7 +19,7 @@ sealed interface PickTarget {
     data object Overlay : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY }
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(
@@ -81,6 +81,8 @@ data class EditorUiState(
     val safeZones: Boolean = false,
     /** Starred effects, filters and transitions. */
     val favorites: Set<String> = emptySet(),
+    /** The channel's saved logo, font and colours. */
+    val brand: com.montajpro.core.engine.BrandKit = com.montajpro.core.engine.BrandKit(),
     /** Tools whose first-use tip was already shown. */
     val seenTips: Set<String>? = null,
     /** True once a clip's look has been copied and can be pasted on others. */

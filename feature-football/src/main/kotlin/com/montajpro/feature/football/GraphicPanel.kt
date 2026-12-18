@@ -392,12 +392,13 @@ private fun Content(
             PictureSlot.AWAY_LOGO -> match.away.logo
             PictureSlot.PHOTO -> match.team(spec.team).players.getOrNull(spec.player)?.photo.orEmpty()
             PictureSlot.SECOND_PHOTO -> match.team(spec.team).players.getOrNull(spec.secondPlayer)?.photo.orEmpty()
+            PictureSlot.LOGO -> ""
         }
         PictureLine(
             label = stringResource(pictureName(slot)),
             path = own ?: fromMatch,
             chooseLabel = stringResource(
-                if (slot == PictureSlot.HOME_LOGO || slot == PictureSlot.AWAY_LOGO) {
+                if (slot == PictureSlot.HOME_LOGO || slot == PictureSlot.AWAY_LOGO || slot == PictureSlot.LOGO) {
                     R.string.fb_choose_logo
                 } else {
                     R.string.fb_choose_photo
