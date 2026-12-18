@@ -262,17 +262,14 @@
     <string name="preview_balanced">متوازنة</string>
     <string name="preview_high">عالية</string>
     <string name="settings_preview_hint">تؤثر على المعاينة فقط، لا على الفيديو المصدَّر.</string>
-    <string name="settings_editing">التحرير</string>
     <string name="settings_ripple">التحرير المتموّج</string>
     <string name="settings_snapping">الالتصاق المغناطيسي</string>
     <string name="settings_default_export">إعدادات التصدير الافتراضية</string>
-    <string name="settings_storage">التخزين</string>
     <string name="settings_cache_size">الملفات المؤقتة: %1$s</string>
     <string name="settings_free_space">المساحة المتاحة: %1$s</string>
     <string name="settings_clear_cache">مسح الملفات المؤقتة</string>
     <string name="settings_projects">المشاريع والنسخ الاحتياطي</string>
     <string name="settings_backup_note">يُحفظ المشروع تلقائياً كل 10 ثوانٍ مع آخر 10 نسخ احتياطية. لنقل مشروع، استخدم «تصدير ملف المشروع» من قائمته.</string>
-    <string name="settings_about">حول التطبيق</string>
     <string name="settings_privacy">سياسة الخصوصية</string>
     <string name="settings_licenses">التراخيص</string>
     <string name="settings_version">الإصدار %1$s</string>
@@ -2387,4 +2384,15 @@
     <string name="library_empty">لا مقاطع بعد. اختر مقطعا في الخط الزمني واضغط «احفظ في مقاطعي».</string>
     <string name="library_saved">حُفظ المقطع في مقاطعي، ويظهر في كل مشاريعك.</string>
     <string name="library_remove">أزل من مقاطعي</string>
+    <string name="quran_section_passage">الآيات</string>
+    <string name="quran_section_style">الشكل والخط</string>
+    <string name="quran_section_options">ما يظهر في الفيديو</string>
+    <string name="settings_section_general">عام</string>
+    <string name="settings_section_editing">التحرير والمعاينة</string>
+    <string name="settings_section_storage">التخزين والنسخ الاحتياطي</string>
+    <string name="settings_section_about">حول التطبيق</string>
+    <string name="export_section_basic">الملف</string>
+    <string name="export_section_picture">الصورة</string>
+    <string name="export_section_size">الحجم والتقسيم</string>
+    <string name="export_section_sound">الصوت</string>
 </resources>

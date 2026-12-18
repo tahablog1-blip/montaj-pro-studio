@@ -79,6 +79,7 @@ import com.montajpro.core.quran.SurahInfo
 import com.montajpro.core.quran.meaningBook
 import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpChoiceRow
+import com.montajpro.ui.MpSection
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpActionStyle
@@ -139,7 +140,7 @@ fun QuranScreen(
                     )
                 }
                 BoxWithConstraints(Modifier.weight(1f)) {
-                    val previewHeight = maxHeight * 0.46f
+                    val previewHeight = maxHeight * 0.40f
                     Column(Modifier.fillMaxSize()) {
                         Preview(viewModel, arabic, Modifier.fillMaxWidth().height(previewHeight))
                         Column(
@@ -150,8 +151,15 @@ fun QuranScreen(
                                 .padding(MpDimens.SpaceL),
                             verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceM),
                         ) {
-                            Passage(viewModel, surah, arabic) { picking = it }
-                            Section(R.string.quran_reciter) {
+                            MpSection(stringResource(R.string.quran_section_passage), icon = MpIcons.Book, tag = "quran-section-passage") {
+                                Passage(viewModel, surah, arabic) { picking = it }
+                            }
+                            MpSection(
+                                stringResource(R.string.quran_reciter),
+                                icon = MpIcons.Mic,
+                                summary = viewModel.ownRecitation?.name ?: form.reciter.name.of(arabic),
+                                tag = "quran-section-reciter",
+                            ) {
                                 OwnRecitation(viewModel)
                                 if (viewModel.ownRecitation == null) {
                                     MpChoiceRow(
@@ -160,21 +168,22 @@ fun QuranScreen(
                                         label = { it.name.of(arabic) },
                                         onSelect = { viewModel.change(form.copy(reciterId = it.id)) },
                                         tag = { "quran-reciter-${it.id}" },
+                                        menu = true,
                                     )
                                 }
                             }
-                            Looks(viewModel, arabic)
-                            Fonts(viewModel)
-                            Section(R.string.quran_size) {
+                            MpSection(stringResource(R.string.quran_section_style), icon = MpIcons.Effects, tag = "quran-section-style") {
+                                Looks(viewModel, arabic)
+                                Fonts(viewModel)
                                 MpChoiceRow(
                                     options = SHAPES,
                                     selected = form.aspect,
                                     label = { ltr("${it.w}:${it.h}") },
                                     onSelect = { viewModel.change(form.copy(aspect = it)) },
                                     tag = { "quran-aspect-${it.name}" },
+                                    title = stringResource(R.string.quran_size),
+                                    menu = false,
                                 )
-                            }
-                            Section(R.string.quran_meaning) {
                                 MpChoiceRow(
                                     options = listOf(NO_MEANING) + MEANING_BOOKS.map { it.id },
                                     selected = form.meaningId ?: NO_MEANING,
@@ -184,6 +193,8 @@ fun QuranScreen(
                                     },
                                     onSelect = { viewModel.change(form.copy(meaningId = it.takeIf { id -> id != NO_MEANING })) },
                                     tag = { "quran-meaning-${it.ifEmpty { "none" }}" },
+                                    title = stringResource(R.string.quran_meaning),
+                                    menu = true,
                                 )
                                 if (form.meaningId != null) {
                                     Text(
@@ -193,7 +204,9 @@ fun QuranScreen(
                                     )
                                 }
                             }
-                            Switches(viewModel)
+                            MpSection(stringResource(R.string.quran_section_options), icon = MpIcons.Adjust, tag = "quran-section-options") {
+                                Switches(viewModel)
+                            }
                             Credits()
                         }
                     }
@@ -268,7 +281,7 @@ private fun Preview(viewModel: QuranViewModel, arabic: Boolean, modifier: Modifi
 @Composable
 private fun Section(title: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(title), style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
         content()
     }
 }

@@ -155,6 +155,7 @@ fun TextPanel(
         }
         MpChoiceRow(
             options = TextTab.entries,
+            menu = false,
             selected = tab,
             label = { stringResource(it.labelRes) },
             onSelect = {
@@ -710,6 +711,7 @@ private fun StyleSlider(
 private fun AlignChoice(style: TextStyleSpec, choose: (TextStyleSpec) -> Unit) {
     MpChoiceRow(
         options = TextAlignSpec.entries,
+        menu = false,
         selected = style.align,
         label = {
             stringResource(

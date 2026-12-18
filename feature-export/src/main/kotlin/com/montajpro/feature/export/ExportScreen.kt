@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -66,6 +68,7 @@ import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpActionRow
 import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpChoiceRow
+import com.montajpro.ui.MpSection
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpEmptyState
@@ -172,21 +175,21 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                 )
             }
 
-            Section(R.string.export_format) {
+            MpSection(stringResource(R.string.export_section_basic), icon = MpIcons.Export, tag = "export-section-file") {
                 MpChoiceRow(
                     options = FileFormat.entries,
                     selected = settings.format,
                     label = { ltr(it.name) },
                     onSelect = { value -> viewModel.setSettings { it.copy(format = value) } },
                     tag = { "export-format-${it.extension}" },
+                    title = stringResource(R.string.export_format),
+                    menu = false,
                 )
                 when (settings.format) {
                     FileFormat.GIF -> Hint(stringResource(R.string.export_gif_hint, GifLimits.MOST_SECONDS))
                     FileFormat.MOV -> Hint(stringResource(R.string.export_mov_hint))
                     FileFormat.MP4 -> Unit
                 }
-            }
-            Section(R.string.export_presets) {
                 MpChoiceRow(
                     options = PLATFORM_PRESETS,
                     selected = PLATFORM_PRESETS.firstOrNull {
@@ -198,18 +201,22 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                         presetId = it.id
                         viewModel.applyPreset(it)
                     },
+                    title = stringResource(R.string.export_presets),
+                    menu = true,
+                    tag = { "export-preset-${it.id}" },
                 )
-            }
-            Section(R.string.editor_aspect) {
                 MpChoiceRow<AspectRatio?>(
                     options = listOf<AspectRatio?>(null) + AspectRatio.entries.filter { it != AspectRatio.ORIGINAL },
                     selected = state.aspect,
                     label = { if (it == null) stringResource(R.string.export_aspect_project) else ltr("${it.w}:${it.h}") },
                     onSelect = viewModel::setAspect,
+                    title = stringResource(R.string.editor_aspect),
+                    menu = true,
+                    tag = { "export-aspect-${it?.name ?: "project"}" },
                 )
                 if (state.aspect != null) Hint(stringResource(R.string.export_aspect_hint))
             }
-            Section(R.string.export_resolution) {
+            MpSection(stringResource(R.string.export_section_picture), icon = MpIcons.Video, tag = "export-section-picture") {
                 MpChoiceRow(
                     options = Resolution.entries,
                     selected = settings.resolution,
@@ -217,29 +224,31 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                     onSelect = { value -> viewModel.setSettings { it.copy(resolution = value) } },
                     enabled = { it !in state.unsupportedResolutions },
                     modifier = Modifier.testTag("export-resolution"),
+                    tag = { "export-resolution-${it.name}" },
+                    title = stringResource(R.string.export_resolution),
+                    menu = true,
                 )
-            }
-            Section(R.string.export_frame_rate) {
                 MpChoiceRow(
                     options = FRAME_RATES,
                     selected = settings.frameRate,
                     label = { ltr("$it") },
                     onSelect = { value -> viewModel.setSettings { it.copy(frameRate = value) } },
                     enabled = { it !in state.unsupportedFrameRates },
+                    tag = { "export-fps-$it" },
+                    title = stringResource(R.string.export_frame_rate),
+                    menu = true,
                 )
                 Hint(stringResource(R.string.export_frame_rate_hint))
-            }
-            Section(R.string.export_codec) {
                 MpChoiceRow(
                     options = VideoCodecChoice.entries,
                     selected = settings.codec,
                     label = { ltr(it.label) },
                     onSelect = { value -> viewModel.setSettings { it.copy(codec = value) } },
                     enabled = { it == VideoCodecChoice.H264 || state.h265Supported },
+                    title = stringResource(R.string.export_codec),
+                    menu = false,
                 )
                 if (!state.h265Supported) Hint(stringResource(R.string.export_h265_unavailable))
-            }
-            Section(R.string.export_quality) {
                 MpChoiceRow(
                     options = Quality.entries,
                     selected = settings.quality,
@@ -253,20 +262,33 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                         )
                     },
                     onSelect = { value -> viewModel.setSettings { it.copy(quality = value) } },
+                    title = stringResource(R.string.export_quality),
+                    menu = false,
                 )
             }
-            Section(R.string.export_target_size) {
+            val sizeSummary = buildList {
+                add(if (settings.targetMegabytes == 0) stringResource(R.string.export_size_free) else ltr("${settings.targetMegabytes} MB"))
+                if (settings.partSeconds > 0) add(stringResource(R.string.export_parts_seconds, settings.partSeconds))
+            }.joinToString(" · ")
+            MpSection(
+                stringResource(R.string.export_section_size),
+                icon = MpIcons.Split,
+                startOpen = settings.targetMegabytes > 0 || settings.partSeconds > 0,
+                summary = sizeSummary,
+                tag = "export-section-size",
+            ) {
                 MpChoiceRow(
                     options = TARGET_SIZES_MB,
                     selected = settings.targetMegabytes,
                     label = { if (it == 0) stringResource(R.string.export_size_free) else ltr("$it MB") },
                     onSelect = { value -> viewModel.setSettings { it.copy(targetMegabytes = value) } },
                     modifier = Modifier.testTag("export-target-size"),
+                    tag = { "export-target-size-$it" },
+                    title = stringResource(R.string.export_target_size),
+                    menu = true,
                 )
                 if (settings.targetMegabytes > 0) Hint(stringResource(R.string.export_target_size_hint))
-            }
-            if (settings.format != FileFormat.GIF) {
-                Section(R.string.export_parts) {
+                if (settings.format != FileFormat.GIF) {
                     MpChoiceRow(
                         options = PART_LENGTHS_S,
                         selected = settings.partSeconds,
@@ -275,26 +297,39 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                         },
                         onSelect = { value -> viewModel.setSettings { it.copy(partSeconds = value) } },
                         modifier = Modifier.testTag("export-parts"),
+                        tag = { "export-parts-$it" },
+                        title = stringResource(R.string.export_parts),
+                        menu = true,
                     )
                     if (settings.partSeconds > 0) Hint(stringResource(R.string.export_parts_hint))
                 }
             }
-            Section(R.string.export_audio_bitrate) {
+            MpSection(
+                stringResource(R.string.export_section_sound),
+                icon = MpIcons.Music,
+                startOpen = false,
+                summary = ltr("${settings.audioBitrate / 1000} kbps · ${if (settings.sampleRate == 44_100) "44.1" else "48"} kHz"),
+                tag = "export-section-sound",
+            ) {
                 MpChoiceRow(
                     options = AUDIO_BITRATES,
                     selected = settings.audioBitrate,
                     label = { ltr("${it / 1000} kbps") },
                     onSelect = { value -> viewModel.setSettings { it.copy(audioBitrate = value) } },
+                    title = stringResource(R.string.export_audio_bitrate),
+                    menu = true,
+                    tag = { "export-bitrate-$it" },
                 )
-            }
-            Section(R.string.export_sample_rate) {
                 MpChoiceRow(
                     options = SAMPLE_RATES,
                     selected = settings.sampleRate,
                     label = { ltr(if (it == 44_100) "44.1 kHz" else "48 kHz") },
                     onSelect = { value -> viewModel.setSettings { it.copy(sampleRate = value) } },
+                    title = stringResource(R.string.export_sample_rate),
+                    menu = false,
                 )
             }
+            Spacer(Modifier.height(MpDimens.SpaceS))
         }
 
         Surface(color = MpColors.Surface) {
@@ -371,14 +406,6 @@ private fun Credits(text: String) {
                 copied = true
             },
         )
-    }
-}
-
-@Composable
-private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs)) {
-        Text(stringResource(title), style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
-        content()
     }
 }
 

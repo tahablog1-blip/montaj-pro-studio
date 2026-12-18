@@ -355,9 +355,7 @@ class QuranFlowTest {
     private fun export() {
         app.click("editor-export")
         app.awaitTag("export-start")
-        val small = hasText("480p", substring = true) and hasAnyAncestor(hasTestTag("export-resolution"))
-        compose.onNode(small).performScrollTo().performClick()
-        app.await("480p to be chosen") { compose.onAllNodes(small and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        app.chooseSmallExport()
         app.click("export-start")
         app.await("the export to finish", 360_000) { app.exists("export-done") || app.exists("export-error") }
         assertTrue("The export reported an error (see screenshot)", app.exists("export-done"))

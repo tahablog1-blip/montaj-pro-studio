@@ -75,6 +75,7 @@ object MpIcons {
     val Minus by icon("M5 12h14")
     val Up by icon("M12 19V5M6 11l6-6 6 6")
     val Down by icon("M12 5v14M6 13l6 6 6-6")
+    val ChevronDown by icon("M6 9l6 6 6-6")
     val Heart by icon("M12 20c-5-3.2-8.5-6.4-8.5-10.2A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8.500 2.2c0 3.800-3.500 7-8.500 10.200z")
     val HeartFull by icon("M12 20c-5-3.2-8.5-6.4-8.5-10.2A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8.500 2.2c0 3.800-3.500 7-8.500 10.200z", filled = true)
     val Ball by icon("M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8.5l3.3 2.4-1.3 3.9h-4l-1.3-3.9zM12 8.5V3.5M15.3 10.9l5-1.6M14 14.8l3 4.2M10 14.8l-3 4.2M8.7 10.9l-5-1.6")

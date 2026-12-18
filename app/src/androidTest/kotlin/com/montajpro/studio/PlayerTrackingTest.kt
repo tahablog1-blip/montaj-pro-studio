@@ -151,11 +151,11 @@ class PlayerTrackingTest {
     private fun autoPanel() {
         compose.onNodeWithTag("tactics-auto-card").performScrollTo().performClick()
         app.awaitTag("tactics-follow")
-        app.awaitTag("tactics-auto-FULL")
-        compose.onNodeWithTag("tactics-auto-PRESS").performScrollTo().performClick()
+        app.awaitChoice("tactics-auto-FULL")
+        app.choose("tactics-auto-PRESS")
         compose.waitForIdle()
         // The way the players will be marked can be chosen before the touch.
-        compose.onNodeWithTag("tactics-mark-SPOTLIGHT").performScrollTo().performClick()
+        app.choose("tactics-mark-SPOTLIGHT")
         compose.waitForIdle()
         app.screenshot("auto-pick")
         compose.onNodeWithTag("tactics-follow-cancel").performScrollTo().performClick()
@@ -168,9 +168,9 @@ class PlayerTrackingTest {
         compose.onNodeWithTag("coach-card").performScrollTo().performClick()
         app.awaitTag("coach-notice")
         app.awaitTag("coach-key")
-        compose.onNodeWithTag("coach-provider-GROQ").performScrollTo().performClick()
+        app.choose("coach-provider-GROQ")
         compose.onNodeWithTag("coach-notice").assertExists()
-        compose.onNodeWithTag("coach-provider-CLAUDE").performScrollTo().performClick()
+        app.choose("coach-provider-CLAUDE")
         compose.waitForIdle()
         compose.onNodeWithTag("coach-run").performScrollTo().assertIsNotEnabled()
         app.screenshot("coach-panel")
@@ -247,10 +247,7 @@ class PlayerTrackingTest {
     private fun export() {
         app.click("tactics-export")
         app.awaitTag("export-start")
-        val small = hasText("480p", substring = true) and hasAnyAncestor(hasTestTag("export-resolution"))
-        compose.onNode(small).performScrollTo().performClick()
-        val chosen = small and isSelected()
-        app.await("480p to be chosen") { compose.onAllNodes(chosen).fetchSemanticsNodes().isNotEmpty() }
+        app.chooseSmallExport()
         app.click("export-start")
         app.await("the export to finish", 480_000) {
             app.exists("export-done") || app.exists("export-error")

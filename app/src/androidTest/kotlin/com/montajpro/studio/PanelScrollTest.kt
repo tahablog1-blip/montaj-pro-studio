@@ -5,6 +5,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +18,7 @@ import com.montajpro.core.audio.MadeSound
 import com.montajpro.studio.support.DeviceSetup
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.studio.support.TestMedia
+import com.montajpro.ui.MpChoiceTags
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +38,37 @@ class PanelScrollTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val app by lazy { EditorRobot(compose) }
+
+    @Test
+    fun pagesFoldIntoSectionsAndMenus() {
+        step("96-pages-settings") {
+            app.awaitTag("home-templates")
+            app.click("nav-settings")
+            app.awaitTag("settings-general")
+            // Export defaults start folded; opening them shows the menus, and a menu sets a value.
+            app.click("settings-export-header")
+            app.awaitTag("settings-export")
+            app.choose("settings-fps-25")
+            app.await("25 frames to be chosen") {
+                compose.onAllNodes(hasStateDescriptionContaining("25")).fetchSemanticsNodes().isNotEmpty()
+            }
+            app.choose("settings-fps-30")
+            app.click("settings-about-header")
+            app.awaitTag("settings-about")
+            seeLast("settings-about")
+        }
+        step("97-pages-quran") {
+            app.click("nav-quran")
+            app.awaitTag("quran-section-passage")
+            app.awaitChoice("quran-reciter-${com.montajpro.core.quran.RECITERS.first().id}")
+            seeLast("quran-section-options")
+        }
+    }
+
+    private fun hasStateDescriptionContaining(text: String) = SemanticsMatcher("shows $text") {
+        it.config.getOrNull(SemanticsProperties.StateDescription)?.contains(text) == true &&
+            it.config.getOrNull(MpChoiceTags)?.any { tag -> tag.startsWith("settings-fps-") } == true
+    }
 
     @Test
     fun panelsReachTheirLastRow() {

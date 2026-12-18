@@ -290,11 +290,9 @@ STRINGS = {
     "preview_balanced": ("متوازنة", "Balanced"),
     "preview_high": ("عالية", "High"),
     "settings_preview_hint": ("تؤثر على المعاينة فقط، لا على الفيديو المصدَّر.", "Affects the preview only, never the exported video."),
-    "settings_editing": ("التحرير", "Editing"),
     "settings_ripple": ("التحرير المتموّج", "Ripple editing"),
     "settings_snapping": ("الالتصاق المغناطيسي", "Magnetic snapping"),
     "settings_default_export": ("إعدادات التصدير الافتراضية", "Default export"),
-    "settings_storage": ("التخزين", "Storage"),
     "settings_cache_size": ("الملفات المؤقتة: %1$s", "Temporary files: %1$s"),
     "settings_free_space": ("المساحة المتاحة: %1$s", "Free space: %1$s"),
     "settings_clear_cache": ("مسح الملفات المؤقتة", "Clear temporary files"),
@@ -303,7 +301,6 @@ STRINGS = {
         "يُحفظ المشروع تلقائياً كل 10 ثوانٍ مع آخر 10 نسخ احتياطية. لنقل مشروع، استخدم «تصدير ملف المشروع» من قائمته.",
         "Projects are saved every 10 seconds, keeping the last 10 backups. To move a project, use “Export project file” in its menu.",
     ),
-    "settings_about": ("حول التطبيق", "About"),
     "settings_privacy": ("سياسة الخصوصية", "Privacy policy"),
     "settings_licenses": ("التراخيص", "Licenses"),
     "settings_version": ("الإصدار %1$s", "Version %1$s"),
@@ -2483,6 +2480,18 @@ STRINGS = {
     "library_empty": ("لا مقاطع بعد. اختر مقطعا في الخط الزمني واضغط «احفظ في مقاطعي».", "No clips yet. Select a clip on the timeline and press “Keep in my clips”."),
     "library_saved": ("حُفظ المقطع في مقاطعي، ويظهر في كل مشاريعك.", "The clip was kept in my clips and shows in all your projects."),
     "library_remove": ("أزل من مقاطعي", "Remove from my clips"),
+    # 0.37.0: pages grouped into folding sections
+    "quran_section_passage": ('الآيات', 'Ayat'),
+    "quran_section_style": ('الشكل والخط', 'Look and font'),
+    "quran_section_options": ('ما يظهر في الفيديو', 'Shown in the video'),
+    "settings_section_general": ('عام', 'General'),
+    "settings_section_editing": ('التحرير والمعاينة', 'Editing and preview'),
+    "settings_section_storage": ('التخزين والنسخ الاحتياطي', 'Storage and backups'),
+    "settings_section_about": ('حول التطبيق', 'About'),
+    "export_section_basic": ('الملف', 'File'),
+    "export_section_picture": ('الصورة', 'Picture'),
+    "export_section_size": ('الحجم والتقسيم', 'Size and parts'),
+    "export_section_sound": ('الصوت', 'Sound'),
 }
 
 

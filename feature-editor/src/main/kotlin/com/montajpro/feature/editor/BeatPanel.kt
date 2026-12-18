@@ -148,6 +148,7 @@ fun BeatPanel(state: BeatState, controller: BeatController, onClose: () -> Unit)
         Text(stringResource(R.string.beat_every))
         MpChoiceRow(
             options = listOf(1, 2, 4, 8),
+            menu = false,
             selected = state.every,
             label = { stringResource(R.string.beat_every_n, it) },
             onSelect = controller::every,

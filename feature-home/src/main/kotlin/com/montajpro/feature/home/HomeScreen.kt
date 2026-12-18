@@ -72,6 +72,7 @@ import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpEmptyState
 import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
+import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpTextDialog
 import com.montajpro.ui.MpThumbnail
@@ -358,37 +359,27 @@ private fun Shelves(settings: AppSettings, selected: ProjectShelf, onSelect: (Pr
         settings.folders.forEach { add(ProjectShelf.Folder(it)) }
     }
     if (shelves.size < 2) return
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).testTag("home-shelves"),
-        horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
-    ) {
-        shelves.forEach { shelf ->
-            FilterChip(
-                selected = shelf == selected,
-                onClick = { onSelect(shelf) },
-                label = {
-                    Text(
-                        when (shelf) {
-                            ProjectShelf.All -> stringResource(R.string.home_shelf_all)
-                            ProjectShelf.Starred -> stringResource(R.string.home_shelf_starred)
-                            is ProjectShelf.Folder -> shelf.name
-                        },
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        when (shelf) {
-                            ProjectShelf.All -> MpIcons.Projects
-                            ProjectShelf.Starred -> MpIcons.StarFull
-                            is ProjectShelf.Folder -> MpIcons.Folder
-                        },
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-            )
-        }
-    }
+    // A few shelves stay as chips; once there are many folders they fold into one menu.
+    MpChoiceRow(
+        options = shelves,
+        selected = selected,
+        label = {
+            when (it) {
+                ProjectShelf.All -> stringResource(R.string.home_shelf_all)
+                ProjectShelf.Starred -> stringResource(R.string.home_shelf_starred)
+                is ProjectShelf.Folder -> it.name
+            }
+        },
+        onSelect = onSelect,
+        modifier = Modifier.testTag("home-shelves"),
+        tag = {
+            when (it) {
+                ProjectShelf.All -> "home-shelf-all"
+                ProjectShelf.Starred -> "home-shelf-starred"
+                is ProjectShelf.Folder -> "home-shelf-folder-${it.name}"
+            }
+        },
+    )
 }
 
 /** Picks a folder for a project: one already in use, a new name, or none. */

@@ -22,6 +22,7 @@ import com.montajpro.core.domain.ProjectRepository
 import com.montajpro.core.model.Project
 import com.montajpro.studio.InspectionEntryPoint
 import com.montajpro.studio.MainActivity
+import com.montajpro.ui.MpChoiceTags
 import com.montajpro.ui.R
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
@@ -79,6 +80,40 @@ class EditorRobot(private val rule: MontajRule) {
     }
 
     fun awaitTag(tag: String, timeoutMs: Long = 30_000) = await("'$tag'", timeoutMs) { exists(tag) }
+
+    private fun menuHolding(tag: String) = SemanticsMatcher("a menu holding $tag") {
+        it.config.getOrNull(MpChoiceTags)?.contains(tag) == true
+    }
+
+    private fun menuExists(tag: String): Boolean = rule.onAllNodes(menuHolding(tag)).fetchSemanticsNodes().isNotEmpty()
+
+    /** Waits for a choice, shown as a chip or folded in a closed menu. */
+    fun awaitChoice(tag: String, timeoutMs: Long = 30_000) =
+        await("the choice '$tag'", timeoutMs) { exists(tag) || menuExists(tag) }
+
+    /** Sets the export to 480p and waits until the screen shows it. */
+    fun chooseSmallExport() {
+        val tag = "export-resolution-P480"
+        choose(tag)
+        val shown = SemanticsMatcher("480p shown") {
+            it.config.getOrNull(MpChoiceTags)?.contains(tag) == true &&
+                it.config.getOrNull(SemanticsProperties.StateDescription)?.contains("480p") == true
+        }
+        await("480p to be chosen") { rule.onAllNodes(shown).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Picks a choice: a chip is pressed, a menu is opened first. */
+    fun choose(tag: String) {
+        awaitChoice(tag)
+        if (!exists(tag)) {
+            rule.onNode(menuHolding(tag)).performScrollTo().performClick()
+            awaitTag(tag)
+            rule.onNodeWithTag(tag).performClick()
+        } else {
+            rule.onNodeWithTag(tag).performScrollTo().performClick()
+        }
+        rule.waitForIdle()
+    }
 
     fun click(tag: String) {
         awaitTag(tag)

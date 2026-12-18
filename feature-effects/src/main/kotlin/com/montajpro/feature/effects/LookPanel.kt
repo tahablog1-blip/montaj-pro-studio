@@ -202,6 +202,7 @@ private fun LookBody(
         Row(verticalAlignment = Alignment.CenterVertically) {
             MpChoiceRow(
                 options = tabs,
+                menu = false,
                 selected = tab,
                 label = {
                     stringResource(

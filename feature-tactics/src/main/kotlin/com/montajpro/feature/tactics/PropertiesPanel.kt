@@ -127,6 +127,7 @@ internal fun PropertiesPanel(viewModel: TacticStudioViewModel, state: StudioUiSt
         })
         MpChoiceRow(
             options = StudioTab.entries,
+            menu = false,
             selected = state.tab,
             label = {
                 stringResource(

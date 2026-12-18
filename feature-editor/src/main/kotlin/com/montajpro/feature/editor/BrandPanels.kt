@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.montajpro.feature.editor
 
 import android.graphics.Bitmap
@@ -70,9 +72,11 @@ private fun Header(title: Int, onClose: () -> Unit) {
 /** A row of small choices, each shown as a pill, the chosen one filled. */
 @Composable
 private fun <T> Pills(options: List<Pair<T, String>>, selected: T, tag: String, onSelect: (T) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    // Pills wrap onto a new line rather than running off the screen.
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
+        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
     ) {
         for ((value, label) in options) {
             val chosen = value == selected

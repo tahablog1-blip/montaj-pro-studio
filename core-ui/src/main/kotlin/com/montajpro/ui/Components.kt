@@ -293,37 +293,6 @@ fun MpEmptyState(
     }
 }
 
-/** A horizontally scrolling single-choice row. */
-@Composable
-fun <T> MpChoiceRow(
-    options: List<T>,
-    selected: T?,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: (T) -> Boolean = { true },
-    tag: ((T) -> String)? = null,
-) {
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
-    ) {
-        options.forEach { option ->
-            FilterChip(
-                selected = option == selected,
-                enabled = enabled(option),
-                onClick = { onSelect(option) },
-                label = { Text(label(option), maxLines = 1) },
-                modifier = Modifier.heightIn(min = 40.dp).testTag(tag?.invoke(option).orEmpty()),
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MpColors.Violet,
-                    selectedLabelColor = Color.White,
-                ),
-            )
-        }
-    }
-}
-
 @Composable
 fun MpLabeledSlider(
     label: String,

@@ -262,17 +262,14 @@
     <string name="preview_balanced">Balanced</string>
     <string name="preview_high">High</string>
     <string name="settings_preview_hint">Affects the preview only, never the exported video.</string>
-    <string name="settings_editing">Editing</string>
     <string name="settings_ripple">Ripple editing</string>
     <string name="settings_snapping">Magnetic snapping</string>
     <string name="settings_default_export">Default export</string>
-    <string name="settings_storage">Storage</string>
     <string name="settings_cache_size">Temporary files: %1$s</string>
     <string name="settings_free_space">Free space: %1$s</string>
     <string name="settings_clear_cache">Clear temporary files</string>
     <string name="settings_projects">Projects and backup</string>
     <string name="settings_backup_note">Projects are saved every 10 seconds, keeping the last 10 backups. To move a project, use “Export project file” in its menu.</string>
-    <string name="settings_about">About</string>
     <string name="settings_privacy">Privacy policy</string>
     <string name="settings_licenses">Licenses</string>
     <string name="settings_version">Version %1$s</string>
@@ -2387,4 +2384,15 @@
     <string name="library_empty">No clips yet. Select a clip on the timeline and press “Keep in my clips”.</string>
     <string name="library_saved">The clip was kept in my clips and shows in all your projects.</string>
     <string name="library_remove">Remove from my clips</string>
+    <string name="quran_section_passage">Ayat</string>
+    <string name="quran_section_style">Look and font</string>
+    <string name="quran_section_options">Shown in the video</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_section_editing">Editing and preview</string>
+    <string name="settings_section_storage">Storage and backups</string>
+    <string name="settings_section_about">About</string>
+    <string name="export_section_basic">File</string>
+    <string name="export_section_picture">Picture</string>
+    <string name="export_section_size">Size and parts</string>
+    <string name="export_section_sound">Sound</string>
 </resources>

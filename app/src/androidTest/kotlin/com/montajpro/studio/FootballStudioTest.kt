@@ -257,7 +257,7 @@ class FootballStudioTest {
         openPanelTab("LAYOUT")
         app.screenshot("football-panel-layout")
         openPanelTab("MOTION")
-        compose.onNodeWithTag("graphic-enter-${EnterMotion.FADE.name}").performScrollTo().performClick()
+        app.choose("graphic-enter-${EnterMotion.FADE.name}")
         app.awaitSaved(projectId, "the entrance") { graphics().single().graphic?.enter == EnterMotion.FADE }
         app.screenshot("football-panel-motion")
         Thread.sleep(6_000)
@@ -326,10 +326,7 @@ class FootballStudioTest {
     private fun export() {
         app.click("editor-export")
         app.awaitTag("export-start")
-        val small = hasText("480p", substring = true) and hasAnyAncestor(hasTestTag("export-resolution"))
-        compose.onNode(small).performScrollTo().performClick()
-        val chosen = small and isSelected()
-        app.await("480p to be chosen") { compose.onAllNodes(chosen).fetchSemanticsNodes().isNotEmpty() }
+        app.chooseSmallExport()
         app.click("export-start")
         app.await("the export to finish", 480_000) {
             app.exists("export-done") || app.exists("export-error")

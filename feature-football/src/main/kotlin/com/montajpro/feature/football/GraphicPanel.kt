@@ -186,6 +186,7 @@ fun GraphicPanel(
         }
         MpChoiceRow(
             options = PanelTab.entries,
+            menu = false,
             selected = tab,
             label = {
                 stringResource(

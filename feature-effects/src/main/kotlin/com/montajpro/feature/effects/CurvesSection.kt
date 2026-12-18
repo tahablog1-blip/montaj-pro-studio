@@ -72,6 +72,7 @@ internal fun CurvesSection(color: ColorSpec, actions: LookActions) {
     )
     MpChoiceRow(
         options = CurveChannel.entries,
+        menu = false,
         selected = channel,
         label = { stringResource(it.labelRes) },
         onSelect = { channelIndex = it.ordinal },
