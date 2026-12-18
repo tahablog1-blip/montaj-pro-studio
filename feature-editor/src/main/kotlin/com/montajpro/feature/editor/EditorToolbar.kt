@@ -86,6 +86,7 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("beat-sync", MpIcons.Music, R.string.tool_beat) { vm.openPanel(EditorPanel.BEAT) },
     Tool("sfx", MpIcons.Sfx, R.string.tool_sfx) { vm.openPicker(PickTarget.Audio(TrackType.SFX)) },
     Tool("stadium-sounds", MpIcons.Ball, R.string.tool_stadium_sounds) { vm.openPanel(EditorPanel.SOUNDS) },
+    Tool("stands", MpIcons.Team, R.string.tool_crowd) { vm.openPanel(EditorPanel.CROWD) },
     Tool("voice", MpIcons.Mic, R.string.tool_voice) { vm.openPicker(PickTarget.Audio(TrackType.VOICE)) },
     Tool("record", MpIcons.Mic, R.string.tool_record) { vm.openPanel(EditorPanel.RECORD) },
     Tool("camera-record", MpIcons.Camera, R.string.tool_film) { vm.openCamera() },

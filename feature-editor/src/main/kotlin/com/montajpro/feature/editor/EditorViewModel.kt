@@ -355,6 +355,7 @@ class EditorViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        crowdPreview.stop()
         onStop()
         ai.close()
     }
@@ -1310,6 +1311,152 @@ class EditorViewModel @Inject constructor(
 
     // endregion
 
+    // region stands reactions
+
+    private val mutableCrowd = MutableStateFlow(CrowdState())
+    val crowd: StateFlow<CrowdState> = mutableCrowd.asStateFlow()
+    private val crowdPreview = CrowdPreview()
+    private var crowdSeed = 0
+
+    /** Reads the film's own sound and picture for the moments the stands should answer. */
+    fun detectCrowdMoments() {
+        val current = project ?: return
+        val main = current.mainTrack.clips.filter { it.media?.kind == MediaKind.VIDEO }
+        if (main.isEmpty()) return note(R.string.crowd_no_video)
+        mutableCrowd.update { it.copy(detectingPercent = 0) }
+        viewModelScope.launch {
+            val peaks = mutableMapOf<String, ByteArray>()
+            for (clip in main) {
+                val media = clip.media ?: continue
+                if (!media.hasAudio || media.uri in peaks) continue
+                peaksOf(media.uri)?.let { peaks[media.uri] = it }
+            }
+            val ownSound = current.copy(tracks = current.tracks.filter { it.type == TrackType.VIDEO })
+            val levels = com.montajpro.core.checks.FilmChecks.mixLevels(ownSound, peaks)
+            val motion = mutableListOf<Pair<Long, Float>>()
+            for ((index, clip) in main.withIndex()) {
+                val media = clip.media ?: continue
+                val part = runCatching {
+                    scenes.motion(media, clip.durationUs, clip::sourceAt) { percent ->
+                        mutableCrowd.update { it.copy(detectingPercent = (index * 100 + percent) / main.size) }
+                    }
+                }.getOrDefault(emptyList())
+                motion += part.map { (t, c) -> clip.startUs + t to c }
+            }
+            val found = com.montajpro.core.audio.CrowdReactions.detect(levels, motion, current.durationUs)
+            mutableCrowd.update { it.copy(moments = found, detectingPercent = null) }
+            if (found.isEmpty()) note(R.string.crowd_found_none) else note(R.string.crowd_found, found.size)
+        }
+    }
+
+    fun addCrowdMomentHere(moment: com.montajpro.core.audio.CrowdMoment) {
+        val current = project ?: return
+        val at = preview.positionUs.value.coerceIn(0, current.durationUs)
+        mutableCrowd.update { state ->
+            state.copy(moments = (state.moments + com.montajpro.core.audio.MarkedMoment(at, moment)).sortedBy { it.atUs })
+        }
+    }
+
+    fun setCrowdMoment(index: Int, moment: com.montajpro.core.audio.CrowdMoment) {
+        mutableCrowd.update { state ->
+            if (index !in state.moments.indices) state
+            else state.copy(moments = state.moments.toMutableList().also { it[index] = it[index].copy(moment = moment) })
+        }
+    }
+
+    fun removeCrowdMoment(index: Int) {
+        mutableCrowd.update { state ->
+            if (index !in state.moments.indices) state else state.copy(moments = state.moments.filterIndexed { i, _ -> i != index })
+        }
+    }
+
+    fun setCrowdBed(on: Boolean) = mutableCrowd.update { it.copy(withBed = on) }
+
+    /**
+     * Puts a stands sound on each moment, and the soft roar under the film when asked. Stands sounds
+     * placed before are taken off first, so placing again swaps them for other recordings.
+     */
+    fun placeCrowd(again: Boolean = false) {
+        val start = project ?: return
+        val state = mutableCrowd.value
+        if (again) crowdSeed++
+        val plan = com.montajpro.core.audio.CrowdReactions.plan(state.moments, start.durationUs, state.withBed, crowdSeed)
+        if (plan.isEmpty()) return note(R.string.crowd_empty)
+        viewModelScope.launch {
+            val items = plan.mapNotNull { place ->
+                val sound = com.montajpro.core.audio.CrowdReactions.sound(place.soundId) ?: return@mapNotNull null
+                CrowdSounds.media(context, sound, context.getString(crowdSoundName(sound.id))) to place
+            }
+            val current = project ?: return@launch
+            val cleared = (editor.removeSfxWhere(current) { CrowdSounds.isCrowd(it.media) } as? EditResult.Success)?.project ?: current
+            val result = editor.addCrowd(cleared, items)
+            commit(result, select = false)
+            if (result is EditResult.Success) note(R.string.crowd_placed, items.size)
+        }
+    }
+
+    fun removeCrowd() {
+        val current = project ?: return
+        val result = editor.removeSfxWhere(current) { CrowdSounds.isCrowd(it.media) }
+        commit(result, select = false)
+        note(if (result is EditResult.Success) R.string.crowd_removed else R.string.crowd_none_to_remove)
+    }
+
+    /** Lowers the stands sounds wherever the recorded commentary speaks. */
+    fun duckCrowd() {
+        val start = project ?: return
+        viewModelScope.launch {
+            val speech = mutableMapOf<String, List<Pair<Long, Long>>>()
+            for (track in start.tracks) {
+                if (track.muted || track.type != TrackType.VOICE) continue
+                for (clip in track.clips) {
+                    val media = clip.media ?: continue
+                    val peaks = peaksOf(media.uri) ?: continue
+                    val talk = com.montajpro.core.audio.SoundAnalysis.speech(peaks)
+                    if (talk.isNotEmpty()) speech[clip.id] = talk
+                }
+            }
+            val current = project ?: return@launch
+            if (speech.isEmpty()) return@launch note(R.string.crowd_duck_none)
+            val result = editor.duckMusic(current, speech, DUCK_PERCENT, setOf(TrackType.SFX)) { CrowdSounds.isCrowd(it.media) }
+            commit(result, select = false)
+            note(if (result is EditResult.Success) R.string.crowd_ducked else R.string.crowd_none_to_remove)
+        }
+    }
+
+    fun addCrowdSound(id: String) {
+        val sound = com.montajpro.core.audio.CrowdReactions.sound(id) ?: return
+        viewModelScope.launch {
+            val media = CrowdSounds.media(context, sound, context.getString(crowdSoundName(id)))
+            val current = project ?: return@launch
+            val added = editor.addAudio(current, media, TrackType.SFX, preview.positionUs.value)
+            commit(added)
+            if (added is EditResult.Success) note(R.string.crowd_added)
+        }
+    }
+
+    fun toggleCrowdPreview(id: String) {
+        if (crowdPreview.playingId == id) {
+            crowdPreview.stop()
+            mutableCrowd.update { it.copy(playingId = null) }
+            return
+        }
+        val sound = com.montajpro.core.audio.CrowdReactions.sound(id) ?: return
+        preview.pause()
+        viewModelScope.launch {
+            val file = CrowdSounds.file(context, sound)
+            crowdPreview.play(file, id) { mutableCrowd.update { it.copy(playingId = null) } }
+            mutableCrowd.update { it.copy(playingId = crowdPreview.playingId) }
+        }
+    }
+
+    fun stopCrowdPreview() {
+        crowdPreview.stop()
+        mutableCrowd.update { it.copy(playingId = null) }
+    }
+
+    // endregion
+
     /** A voice recording just made in the app goes on the voice track at the playhead. */
     fun addRecording(file: java.io.File) {
         viewModelScope.launch {
@@ -1465,6 +1612,7 @@ class EditorViewModel @Inject constructor(
 
     fun closePanel() {
         onGestureEnd()
+        stopCrowdPreview()
         mutableState.update { it.copy(panel = EditorPanel.NONE, textDraft = null) }
     }
 

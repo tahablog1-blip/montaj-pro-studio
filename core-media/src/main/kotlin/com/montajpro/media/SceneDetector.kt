@@ -25,13 +25,37 @@ class SceneDetector @Inject constructor(@ApplicationContext private val context:
         durationUs: Long,
         sourceAt: (Long) -> Long,
         onProgress: (Int) -> Unit = {},
-    ): List<Long> = withContext(Dispatchers.IO) {
+    ): List<Long> {
+        val (times, histograms) = sample(media, durationUs, sourceAt, onProgress)
+        return if (times.size == histograms.size) SceneCuts.find(times, histograms) else emptyList()
+    }
+
+    /**
+     * How much the picture of [media] changes from one read frame to the next, 0..1, at moments of
+     * the clip. Fast play moves the colours around; a still shot hardly changes them.
+     */
+    suspend fun motion(
+        media: MediaRef,
+        durationUs: Long,
+        sourceAt: (Long) -> Long,
+        onProgress: (Int) -> Unit = {},
+    ): List<Pair<Long, Float>> {
+        val (times, histograms) = sample(media, durationUs, sourceAt, onProgress)
+        return (1 until histograms.size).map { times[it] to SceneCuts.difference(histograms[it - 1], histograms[it]) }
+    }
+
+    private suspend fun sample(
+        media: MediaRef,
+        durationUs: Long,
+        sourceAt: (Long) -> Long,
+        onProgress: (Int) -> Unit,
+    ): Pair<List<Long>, List<FloatArray>> = withContext(Dispatchers.IO) {
         val step = stepFor(durationUs)
         val retriever = MediaMetadataRetriever()
+        val times = mutableListOf<Long>()
+        val histograms = mutableListOf<FloatArray>()
         try {
             retriever.setDataSource(context, Uri.parse(media.uri))
-            val times = mutableListOf<Long>()
-            val histograms = mutableListOf<FloatArray>()
             var at = 0L
             while (at <= durationUs) {
                 ensureActive()
@@ -45,12 +69,13 @@ class SceneDetector @Inject constructor(@ApplicationContext private val context:
                 onProgress((at * 100 / durationUs.coerceAtLeast(1)).toInt().coerceIn(0, 99))
                 at += step
             }
-            SceneCuts.find(times, histograms)
         } catch (e: RuntimeException) {
-            emptyList()
+            times.clear()
+            histograms.clear()
         } finally {
             runCatching { retriever.release() }
         }
+        times to histograms
     }
 
     private fun frame(retriever: MediaMetadataRetriever, sourceUs: Long): Bitmap? {

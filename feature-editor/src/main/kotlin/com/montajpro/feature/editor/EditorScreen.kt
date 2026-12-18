@@ -668,6 +668,7 @@ private fun tipFor(panel: EditorPanel): Int? = when (panel) {
     EditorPanel.SOUNDS -> R.string.tip_sounds
     EditorPanel.CHECKS -> R.string.tip_checks
     EditorPanel.LIBRARY -> R.string.tip_library
+    EditorPanel.CROWD -> R.string.tip_crowd
 }
 
 @Composable
@@ -826,6 +827,28 @@ private fun Controls(
             state.panel == EditorPanel.LIBRARY -> {
                 val library by viewModel.library.collectAsStateWithLifecycle()
                 LibraryPanel(library, viewModel::addFromLibrary, viewModel::removeFromLibrary, viewModel::closePanel)
+            }
+            state.panel == EditorPanel.CROWD -> {
+                val crowd by viewModel.crowd.collectAsStateWithLifecycle()
+                CrowdPanel(
+                    crowd,
+                    CrowdActions(
+                        detect = viewModel::detectCrowdMoments,
+                        addHere = viewModel::addCrowdMomentHere,
+                        setKind = viewModel::setCrowdMoment,
+                        remove = viewModel::removeCrowdMoment,
+                        seek = viewModel::seekTo,
+                        setBed = viewModel::setCrowdBed,
+                        place = { viewModel.placeCrowd() },
+                        placeAgain = { viewModel.placeCrowd(again = true) },
+                        removeAll = viewModel::removeCrowd,
+                        duck = viewModel::duckCrowd,
+                        record = { viewModel.openPanel(EditorPanel.RECORD) },
+                        listen = viewModel::toggleCrowdPreview,
+                        add = viewModel::addCrowdSound,
+                        close = viewModel::closePanel,
+                    ),
+                )
             }
             state.panel == EditorPanel.SOUNDS -> {
                 SoundsPanel(viewModel::addMadeSound, viewModel::closePanel)

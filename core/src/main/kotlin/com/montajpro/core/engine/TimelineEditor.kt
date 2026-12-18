@@ -1,5 +1,6 @@
 package com.montajpro.core.engine
 
+import com.montajpro.core.audio.CrowdPlacement
 import com.montajpro.core.audio.SoundAnalysis
 import com.montajpro.core.graphics.GraphicSpec
 import com.montajpro.core.graphics.MatchIdentity
@@ -1293,11 +1294,17 @@ class TimelineEditor(private val newId: () -> String) {
      * Makes every music clip quieter by [percent] wherever someone talks. [speech] gives, for each clip
      * that carries speech, where in its source the talking is.
      */
-    fun duckMusic(project: Project, speech: Map<String, List<Pair<Long, Long>>>, percent: Int): EditResult {
+    fun duckMusic(
+        project: Project,
+        speech: Map<String, List<Pair<Long, Long>>>,
+        percent: Int,
+        targets: Set<TrackType> = setOf(TrackType.MUSIC),
+        only: (Clip) -> Boolean = { true },
+    ): EditResult {
         val talk = mutableListOf<Pair<Long, Long>>()
         for ((clipId, ranges) in speech) {
             val (track, clip) = project.findClip(clipId) ?: continue
-            if (track.muted || track.type == TrackType.MUSIC) continue
+            if (track.muted || track.type in targets) continue
             for ((a, b) in ranges) {
                 val s = a.coerceIn(clip.sourceInUs, clip.sourceOutUs)
                 val e = b.coerceIn(clip.sourceInUs, clip.sourceOutUs)
@@ -1314,9 +1321,10 @@ class TimelineEditor(private val newId: () -> String) {
         }
         var changed = false
         val tracks = project.tracks.map { track ->
-            if (track.type != TrackType.MUSIC || track.locked) return@map track
+            if (track.type !in targets || track.locked) return@map track
             track.copy(
                 clips = track.clips.map { clip ->
+                    if (!only(clip)) return@map clip
                     val ducks = merged.mapNotNull { (a, b) ->
                         val s = (a - clip.startUs).coerceIn(0, clip.durationUs)
                         val e = (b - clip.startUs).coerceIn(0, clip.durationUs)
@@ -1327,6 +1335,47 @@ class TimelineEditor(private val newId: () -> String) {
                     clip.copy(audio = audio)
                 },
             )
+        }
+        if (!changed) return reject(RejectReason.NO_CHANGE)
+        return success(project.copy(tracks = tracks), null)
+    }
+
+    /**
+     * Puts the stands sounds on effect tracks: each [CrowdPlacement] with the file it plays, cut to
+     * its length, at its level and with its fades.
+     */
+    fun addCrowd(project: Project, items: List<Pair<MediaRef, CrowdPlacement>>): EditResult {
+        var current = project
+        var first: String? = null
+        for ((media, place) in items) {
+            if (media.durationUs < MIN_CLIP_US) continue
+            val length = place.lengthUs.coerceIn(MIN_CLIP_US, media.durationUs)
+            val clip = Clip(
+                id = newId(),
+                startUs = place.atUs.coerceAtLeast(0),
+                sourceInUs = 0,
+                sourceOutUs = length,
+                media = media,
+                volumePercent = place.volumePercent.coerceIn(0, MAX_VOLUME_PERCENT),
+                fadeInUs = place.fadeInUs.coerceIn(0, length / 2),
+                fadeOutUs = place.fadeOutUs.coerceIn(0, length / 2),
+            )
+            current = (placeOnFreeTrack(current, clip, TrackType.SFX) as EditResult.Success).project
+            if (first == null) first = clip.id
+        }
+        if (first == null) return reject(RejectReason.NO_CHANGE)
+        return success(current, first)
+    }
+
+    /** Takes off every clip of an unlocked effect track that [test] picks, and the tracks left empty. */
+    fun removeSfxWhere(project: Project, test: (Clip) -> Boolean): EditResult {
+        var changed = false
+        val tracks = project.tracks.mapNotNull { track ->
+            if (track.type != TrackType.SFX || track.locked) return@mapNotNull track
+            val kept = track.clips.filterNot(test)
+            if (kept.size == track.clips.size) return@mapNotNull track
+            changed = true
+            if (kept.isEmpty()) null else track.copy(clips = kept)
         }
         if (!changed) return reject(RejectReason.NO_CHANGE)
         return success(project.copy(tracks = tracks), null)

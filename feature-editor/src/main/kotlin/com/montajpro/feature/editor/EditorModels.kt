@@ -22,7 +22,7 @@ sealed interface PickTarget {
     data object Range : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES, SOUNDS, CHECKS, LIBRARY }
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES, SOUNDS, CHECKS, LIBRARY, CROWD }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(
@@ -108,4 +108,13 @@ data class ChecksState(
     val loudness: com.montajpro.core.checks.LoudnessEstimate? = null,
     val measuring: Boolean = false,
     val measured: Boolean = false,
+)
+
+/** The moments the stands answer, while the stands panel is open. */
+data class CrowdState(
+    val moments: List<com.montajpro.core.audio.MarkedMoment> = emptyList(),
+    /** Set while the clip is read, from 0 to 100. */
+    val detectingPercent: Int? = null,
+    val withBed: Boolean = true,
+    val playingId: String? = null,
 )
