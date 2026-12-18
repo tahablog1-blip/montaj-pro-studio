@@ -8,6 +8,10 @@ import com.montajpro.core.grade.CurveChannel
 import com.montajpro.core.grade.CurvePoint
 import com.montajpro.core.grade.LutRef
 import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.model.AudioFx
+import com.montajpro.core.model.EqPreset
+import com.montajpro.core.model.VisualizerStyle
+import com.montajpro.core.model.VoiceFx
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ClipSpeed
@@ -169,6 +173,7 @@ object ProjectCodec {
         if (clip.speedCurve != SpeedCurve.NONE) put("speedCurve", clip.speedCurve.name)
         if (clip.label != 0) put("label", clip.label)
         if (clip.matte != Matte()) put("matte", matte(clip.matte))
+        if (clip.audio != AudioFx()) put("audio", audioFx(clip.audio))
         if (clip.pin.isNotEmpty()) put("pin", clip.pin.map { listOf(it.localUs, it.dx, it.dy) })
         clip.media?.let {
             put(
@@ -272,6 +277,7 @@ object ProjectCodec {
         speedCurve = SpeedCurve.entries.firstOrNull { it.name == map["speedCurve"] } ?: SpeedCurve.NONE,
         label = map.int("label", 0).coerceIn(0, 6),
         matte = map["matte"]?.asMap()?.let(::readMatte) ?: Matte(),
+        audio = map["audio"]?.asMap()?.let(::readAudioFx) ?: AudioFx(),
         pin = readPin(map["pin"]),
         media = map["media"]?.asMap()?.let {
             MediaRef(
@@ -482,6 +488,24 @@ object ProjectCodec {
         "fill" to m.fill.name, "fillColor" to m.fillColorArgb, "points" to m.points,
         "outline" to m.outline, "outlineColor" to m.outlineColorArgb,
     )
+
+    private fun audioFx(a: AudioFx) = mapOf(
+        "eq" to a.eq.name, "voice" to a.voice.name, "pan" to a.pan, "denoise" to a.denoise,
+        "ducks" to a.ducks, "duck" to a.duckPercent,
+        "viz" to a.visualizer.name, "vizColor" to a.visualizerArgb, "vizY" to a.visualizerYPermille,
+    )
+
+    private fun readAudioFx(map: Map<String, Any?>): AudioFx = AudioFx(
+        eq = enumOr(map["eq"], EqPreset.FLAT),
+        voice = enumOr(map["voice"], VoiceFx.NONE),
+        pan = map.int("pan", 0),
+        denoise = map.int("denoise", 0),
+        ducks = (map["ducks"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toLong() },
+        duckPercent = map.int("duck", 0),
+        visualizer = enumOr(map["viz"], VisualizerStyle.NONE),
+        visualizerArgb = map.long("vizColor", 0xFFFFFFFF),
+        visualizerYPermille = map.int("vizY", 820),
+    ).clamped()
 
     private fun readMatte(map: Map<String, Any?>): Matte {
         val d = Matte()

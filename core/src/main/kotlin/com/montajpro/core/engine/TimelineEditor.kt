@@ -1,8 +1,10 @@
 package com.montajpro.core.engine
 
+import com.montajpro.core.audio.SoundAnalysis
 import com.montajpro.core.graphics.GraphicSpec
 import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.model.AudioFx
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ClipSpeed
@@ -1020,6 +1022,128 @@ class TimelineEditor(private val newId: () -> String) {
         edit(project, clipId) {
             it.copy(fadeInUs = fadeInUs.coerceAtLeast(0), fadeOutUs = fadeOutUs.coerceAtLeast(0)).clampFades()
         }
+
+    /** Tone, voice effect, left and right, noise reduction and ducking of a clip's sound. */
+    fun setAudioFx(project: Project, clipId: String, audio: AudioFx): EditResult {
+        val (_, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (clip.media == null || clip.isStill) return reject(RejectReason.WRONG_KIND)
+        return edit(project, clipId) { it.copy(audio = audio.clamped()) }
+    }
+
+    /**
+     * Takes the stretches [cuts] (in source time) out of a clip and closes the gaps, so the clip becomes
+     * several clips one after another. Used to remove silences and filler words.
+     */
+    fun cutOutRanges(project: Project, clipId: String, cuts: List<Pair<Long, Long>>): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (clip.media == null || clip.isStill) return reject(RejectReason.WRONG_KIND)
+        val parts = SoundAnalysis.keep(clip.sourceInUs, clip.sourceOutUs, cuts, MIN_CLIP_US)
+        if (parts.isEmpty()) return reject(RejectReason.TOO_SHORT)
+        if (parts.size == 1 && parts[0] == clip.sourceInUs to clip.sourceOutUs) return reject(RejectReason.NO_CHANGE)
+        var start = clip.startUs
+        val pieces = parts.mapIndexed { i, (a, b) ->
+            val piece = clip.copy(
+                id = if (i == 0) clip.id else newId(),
+                startUs = start,
+                sourceInUs = a,
+                sourceOutUs = b,
+                speedCurve = SpeedCurve.NONE,
+                fadeInUs = if (i == 0) clip.fadeInUs else SMOOTH_CUT_US,
+                fadeOutUs = if (i == parts.lastIndex) clip.fadeOutUs else SMOOTH_CUT_US,
+                transition = if (i == 0) clip.transition else TransitionSpec(),
+                motion = clip.motion.copy(
+                    enter = if (i == 0) clip.motion.enter else EdgeMotion.NONE,
+                    exit = if (i == parts.lastIndex) clip.motion.exit else EdgeMotion.NONE,
+                ),
+                audio = clip.audio.copy(ducks = emptyList()),
+            ).clampFades()
+            start += piece.durationUs
+            piece
+        }
+        val clips = track.clips.toMutableList()
+        val index = clips.indexOfFirst { it.id == clipId }
+        clips.removeAt(index)
+        clips.addAll(index, pieces)
+        return success(project.withTrack(track.copy(clips = arrange(track, clips))), clip.id)
+    }
+
+    /**
+     * Makes every music clip quieter by [percent] wherever someone talks. [speech] gives, for each clip
+     * that carries speech, where in its source the talking is.
+     */
+    fun duckMusic(project: Project, speech: Map<String, List<Pair<Long, Long>>>, percent: Int): EditResult {
+        val talk = mutableListOf<Pair<Long, Long>>()
+        for ((clipId, ranges) in speech) {
+            val (track, clip) = project.findClip(clipId) ?: continue
+            if (track.muted || track.type == TrackType.MUSIC) continue
+            for ((a, b) in ranges) {
+                val s = a.coerceIn(clip.sourceInUs, clip.sourceOutUs)
+                val e = b.coerceIn(clip.sourceInUs, clip.sourceOutUs)
+                if (e <= s) continue
+                talk += clip.startUs + ClipSpeed.onTimeline(s - clip.sourceInUs, clip.speedPercent) to
+                    clip.startUs + ClipSpeed.onTimeline(e - clip.sourceInUs, clip.speedPercent)
+            }
+        }
+        val merged = talk.sortedBy { it.first }.fold(mutableListOf<Pair<Long, Long>>()) { acc, r ->
+            val last = acc.lastOrNull()
+            if (last != null && r.first <= last.second + 300_000) acc[acc.size - 1] = last.first to maxOf(last.second, r.second)
+            else acc += r
+            acc
+        }
+        var changed = false
+        val tracks = project.tracks.map { track ->
+            if (track.type != TrackType.MUSIC || track.locked) return@map track
+            track.copy(
+                clips = track.clips.map { clip ->
+                    val ducks = merged.mapNotNull { (a, b) ->
+                        val s = (a - clip.startUs).coerceIn(0, clip.durationUs)
+                        val e = (b - clip.startUs).coerceIn(0, clip.durationUs)
+                        if (e > s) listOf(s, e) else null
+                    }.flatten()
+                    val audio = clip.audio.copy(ducks = ducks, duckPercent = if (ducks.isEmpty()) 0 else percent).clamped()
+                    if (audio != clip.audio) changed = true
+                    clip.copy(audio = audio)
+                },
+            )
+        }
+        if (!changed) return reject(RejectReason.NO_CHANGE)
+        return success(project.copy(tracks = tracks), null)
+    }
+
+    /**
+     * Makes a music clip end with the film: cut short with a fade when it is longer, repeated when it
+     * is shorter, with the last copy cut and faded.
+     */
+    fun fitMusicToFilm(project: Project, clipId: String, fadeUs: Long = 2_000_000): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (!track.type.isAudio || clip.media == null) return reject(RejectReason.WRONG_KIND)
+        val filmEnd = project.durationUs
+        val need = filmEnd - clip.startUs
+        if (need < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        val others = track.clips.filter { it.id != clipId && it.startUs >= clip.startUs && it.startUs < filmEnd }
+        if (others.isNotEmpty()) return reject(RejectReason.NO_CHANGE)
+        val copies = mutableListOf<Clip>()
+        var start = clip.startUs
+        var first = true
+        while (start < filmEnd) {
+            val left = filmEnd - start
+            val full = clip.copy(id = if (first) clip.id else newId(), startUs = start, fadeOutUs = 0)
+            val piece = if (full.durationUs <= left) full else {
+                full.copy(sourceOutUs = full.sourceInUs + ClipSpeed.inSource(left, full.speedPercent))
+            }
+            if (piece.durationUs < MIN_CLIP_US) break
+            copies += piece.copy(fadeInUs = if (first) clip.fadeInUs else SMOOTH_CUT_US)
+            start += piece.durationUs
+            first = false
+            if (copies.size > 200) break
+        }
+        if (copies.isEmpty()) return reject(RejectReason.TOO_SHORT)
+        copies[copies.lastIndex] = copies.last().copy(fadeOutUs = fadeUs).clampFades()
+        val clips = track.clips.filter { it.id != clipId } + copies
+        return success(project.withTrack(track.copy(clips = arrange(track, clips))), clip.id)
+    }
 
     fun rotate(project: Project, clipId: String): EditResult =
         edit(project, clipId) { it.copy(rotationDegrees = (it.rotationDegrees + 90) % 360) }

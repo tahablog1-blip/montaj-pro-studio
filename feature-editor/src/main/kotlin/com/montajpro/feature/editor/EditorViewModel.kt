@@ -126,6 +126,7 @@ class EditorViewModel @Inject constructor(
     private val reverser: com.montajpro.media.ReverseVideo,
     private val scenes: com.montajpro.media.SceneDetector,
     private val overlayFrames: com.montajpro.rendering.OverlayFrames,
+    private val audioExtractor: com.montajpro.media.AudioExtractor,
     @ApplicationContext private val context: Context,
 ) : ViewModel(), TimelineActions, StudioActions {
 
@@ -860,6 +861,123 @@ class EditorViewModel @Inject constructor(
         val id = state.value.selectedClipId ?: return
         commit(editor.setFades(current, id, fadeInUs, fadeOutUs), "fades-$id")
     }
+
+    // region Sound tools
+
+    fun setAudioFx(fx: com.montajpro.core.model.AudioFx) {
+        val current = project ?: return
+        val id = state.value.selectedClipId ?: return
+        commit(editor.setAudioFx(current, id, fx), "audiofx-$id")
+    }
+
+    /** The loudness of a file, read once and kept; null when the file has no sound. */
+    private suspend fun peaksOf(uri: String): ByteArray? {
+        waveforms.value[uri]?.let { return it }
+        note(R.string.sound_wait_waveform)
+        val peaks = waveformExtractor.peaks(uri) ?: return null
+        mutableWaveforms.update { it + (uri to peaks) }
+        return peaks
+    }
+
+    /** Cuts the quiet stretches out of the selected clip. */
+    fun removeSilence() {
+        val clip = selectedClipOrNull() ?: return
+        val uri = clip.media?.uri ?: return
+        viewModelScope.launch {
+            val peaks = peaksOf(uri) ?: return@launch note(R.string.sound_silence_none)
+            val cuts = com.montajpro.core.audio.SoundAnalysis.silences(peaks, clip.sourceInUs, clip.sourceOutUs)
+            val current = project ?: return@launch
+            if (cuts.isEmpty()) return@launch note(R.string.sound_silence_none)
+            val result = editor.cutOutRanges(current, clip.id, cuts)
+            commit(result)
+            if (result is EditResult.Success) note(R.string.sound_silence_done, cuts.size)
+        }
+    }
+
+    /** Sets the selected clip's volume so its loud parts sit at the same level as the others. */
+    fun levelSound() {
+        val clip = selectedClipOrNull() ?: return
+        val uri = clip.media?.uri ?: return
+        viewModelScope.launch {
+            val peaks = peaksOf(uri) ?: return@launch
+            val volume = com.montajpro.core.audio.SoundAnalysis.levelVolume(peaks, clip.sourceInUs, clip.sourceOutUs)
+                ?: return@launch note(R.string.sound_silence_none)
+            val current = project ?: return@launch
+            val result = editor.setVolume(current, clip.id, volume)
+            commit(result, "volume-${clip.id}")
+            note(R.string.sound_level_done, volume)
+        }
+    }
+
+    /** Lowers every music clip while someone speaks on the other tracks. */
+    fun duckMusic() {
+        val start = project ?: return
+        viewModelScope.launch {
+            val speech = mutableMapOf<String, List<Pair<Long, Long>>>()
+            for (track in start.tracks) {
+                if (track.muted || track.type == TrackType.MUSIC) continue
+                for (clip in track.clips) {
+                    val media = clip.media ?: continue
+                    if (media.kind == com.montajpro.core.model.MediaKind.IMAGE || clip.volumePercent == 0) continue
+                    val peaks = peaksOf(media.uri) ?: continue
+                    val talk = com.montajpro.core.audio.SoundAnalysis.speech(peaks)
+                    if (talk.isNotEmpty()) speech[clip.id] = talk
+                }
+            }
+            val current = project ?: return@launch
+            if (speech.isEmpty() || current.tracks.none { it.type == TrackType.MUSIC && it.clips.isNotEmpty() }) {
+                return@launch note(R.string.sound_duck_none)
+            }
+            val result = editor.duckMusic(current, speech, DUCK_PERCENT)
+            commit(result, select = false)
+            note(if (result is EditResult.Success) R.string.sound_duck_done else R.string.sound_duck_none)
+        }
+    }
+
+    /** Makes the selected music clip end with the film. */
+    fun fitMusic() {
+        val current = project ?: return
+        val id = state.value.selectedClipId ?: return
+        val result = editor.fitMusicToFilm(current, id)
+        commit(result)
+        if (result is EditResult.Success) note(R.string.sound_fit_done)
+    }
+
+    /** Saves the sound of the selected clip, as cut, to the Music folder. */
+    fun extractAudio() {
+        val clip = selectedClipOrNull() ?: return
+        val uri = clip.media?.uri ?: return
+        viewModelScope.launch {
+            val file = java.io.File(context.cacheDir, "sound-${clip.id}.m4a")
+            val ok = audioExtractor.extract(Uri.parse(uri), clip.sourceInUs, clip.sourceOutUs, file)
+            if (!ok) return@launch note(R.string.sound_extract_failed)
+            try {
+                val name = "MontajPro_${System.currentTimeMillis()}.m4a"
+                gallery.saveAudio(file, name)
+                note(R.string.sound_extract_done)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not save the sound", e)
+                note(R.string.sound_extract_failed)
+            } finally {
+                file.delete()
+            }
+        }
+    }
+
+    /** Stars or unstars the selected clip's sound file. */
+    fun toggleMusicFavorite() {
+        val uri = selectedClipOrNull()?.media?.uri ?: return
+        viewModelScope.launch {
+            settingsRepository.update { it.toggleFavorite(com.montajpro.core.domain.AppSettings.musicKey(uri)) }
+        }
+    }
+
+    private fun selectedClipOrNull(): Clip? =
+        state.value.selectedClipId?.let { project?.findClip(it)?.second }
+
+    // endregion
 
     /** A voice recording just made in the app goes on the voice track at the playhead. */
     fun addRecording(file: java.io.File) {
@@ -1597,5 +1715,6 @@ class EditorViewModel @Inject constructor(
         const val MAX_SRT_CHARS = 512 * 1024
         const val SNAP_POSITION = 12
         const val SNAP_DEGREES = 4
+        const val DUCK_PERCENT = 70
     }
 }

@@ -700,6 +700,17 @@ private fun Controls(
                 onFades = viewModel::setFades,
                 onGestureEnd = viewModel::onGestureEnd,
                 onClose = viewModel::closePanel,
+                tools = com.montajpro.feature.audio.SoundTools(
+                    onFx = viewModel::setAudioFx,
+                    onRemoveSilence = viewModel::removeSilence,
+                    onLevel = viewModel::levelSound,
+                    onDuck = viewModel::duckMusic,
+                    onFit = if (selection.first.type == com.montajpro.core.model.TrackType.MUSIC) viewModel::fitMusic else null,
+                    onExtract = viewModel::extractAudio,
+                    onFavorite = selection.second.media?.uri?.let { { viewModel.toggleMusicFavorite() } },
+                    favorite = selection.second.media?.uri
+                        ?.let { com.montajpro.core.domain.AppSettings.musicKey(it) in state.favorites } == true,
+                ),
             )
 
             state.panel == EditorPanel.SPEED && selection != null -> SpeedPanel(

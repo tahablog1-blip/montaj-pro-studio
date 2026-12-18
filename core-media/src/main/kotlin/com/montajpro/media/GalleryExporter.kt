@@ -27,6 +27,15 @@ class GalleryExporter @Inject constructor(@ApplicationContext private val contex
         }
     }
 
+    /** Sound taken out of a video goes under Music/MontajPro. */
+    suspend fun saveAudio(file: File, displayName: String): Uri = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            saveScoped(file, displayName, MIME_M4A, MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), Environment.DIRECTORY_MUSIC)
+        } else {
+            saveLegacy(file, displayName, MIME_M4A, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MUSIC)
+        }
+    }
+
     /** A GIF is a picture to the gallery, so it goes with the pictures. */
     suspend fun saveGif(file: File, displayName: String): Uri = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -109,5 +118,6 @@ class GalleryExporter @Inject constructor(@ApplicationContext private val contex
         const val MIME_MP4 = "video/mp4"
         const val MIME_PNG = "image/png"
         const val MIME_GIF = "image/gif"
+        const val MIME_M4A = "audio/mp4"
     }
 }

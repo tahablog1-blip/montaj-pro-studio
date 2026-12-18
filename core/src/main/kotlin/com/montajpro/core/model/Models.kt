@@ -143,6 +143,8 @@ data class Clip(
     val label: Int = 0,
     /** Speeds up and slows down inside the clip, around [speedPercent]. */
     val speedCurve: SpeedCurve = SpeedCurve.NONE,
+    /** Tone, voice effect, left and right, noise reduction and ducking of the clip's sound. */
+    val audio: AudioFx = AudioFx(),
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 

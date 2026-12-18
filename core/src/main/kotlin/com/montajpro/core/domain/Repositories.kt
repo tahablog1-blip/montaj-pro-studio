@@ -81,6 +81,9 @@ data class AppSettings(
 
     companion object {
         const val MAX_FOLDER_NAME = 40
+
+        /** The favorites key of a sound file, so starred music shows first in the picker. */
+        fun musicKey(uri: String) = "music:$uri"
     }
 }
 

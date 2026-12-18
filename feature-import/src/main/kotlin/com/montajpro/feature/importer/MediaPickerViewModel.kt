@@ -65,6 +65,8 @@ data class PickerUiState(
     val documents: List<MediaRef> = emptyList(),
     val checking: Set<String> = emptySet(),
     val message: PickerMessage? = null,
+    /** Sound files the user starred, by uri. */
+    val starred: Set<String> = emptySet(),
 ) {
     val tabs: List<PickerTab>
         get() = PickerTab.entries.filter { it.kind == null || it.kind in request.kinds }
@@ -75,8 +77,28 @@ class MediaPickerViewModel @Inject constructor(
     private val library: MediaLibrary,
     private val probe: MediaProbe,
     val thumbnails: ThumbnailLoader,
+    private val settings: com.montajpro.core.domain.SettingsRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
+
+    init {
+        viewModelScope.launch {
+            settings.settings.collect { latest ->
+                val starred = latest.favorites.filter { it.startsWith(MUSIC_PREFIX) }.map { it.removePrefix(MUSIC_PREFIX) }.toSet()
+                if (starred != state.value.starred) {
+                    mutableState.update { it.copy(starred = starred) }
+                    applyFilters()
+                }
+            }
+        }
+    }
+
+    /** Stars or unstars a sound file. */
+    fun toggleStar(uri: String) {
+        viewModelScope.launch {
+            settings.update { it.toggleFavorite(com.montajpro.core.domain.AppSettings.musicKey(uri)) }
+        }
+    }
 
     private val mutableState = MutableStateFlow(PickerUiState())
     val state: StateFlow<PickerUiState> = mutableState.asStateFlow()
@@ -153,7 +175,13 @@ class MediaPickerViewModel @Inject constructor(
                 LibrarySort.LONGEST -> filtered.sortedByDescending { it.durationUs }
                 LibrarySort.LARGEST -> filtered.sortedByDescending { it.sizeBytes }
             }
-            current.copy(items = sorted)
+            val ordered = if (current.tab == PickerTab.AUDIO && current.starred.isNotEmpty()) {
+                val (starred, rest) = sorted.partition { it.uri in current.starred }
+                starred + rest
+            } else {
+                sorted
+            }
+            current.copy(items = ordered)
         }
     }
 
@@ -221,3 +249,5 @@ class MediaPickerViewModel @Inject constructor(
 
     fun dismissMessage() = mutableState.update { it.copy(message = null) }
 }
+
+private const val MUSIC_PREFIX = "music:"

@@ -46,6 +46,9 @@ class WaveformExtractor(private val context: Context) {
         }
     }
 
+    /** Same as [peaks], for a caller off the main thread that cannot suspend, such as a frame drawer. */
+    fun peaksBlocking(uri: String): ByteArray? = kotlinx.coroutines.runBlocking { peaks(uri) }
+
     private suspend fun decode(uri: Uri): ByteArray? {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null

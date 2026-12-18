@@ -21,6 +21,7 @@ import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
+import com.montajpro.audio.AudioFxProcessor
 import com.montajpro.audio.ExactLengthProcessor
 import com.montajpro.audio.VolumeEnvelopeProcessor
 import com.montajpro.core.export.FrameSize
@@ -41,6 +42,8 @@ class CompositionFactory(
     private val graphicRenderer: GraphicRenderer,
     /** Without it, videos and pictures over the main video are left out. */
     private val overlayFrames: OverlayFrames? = null,
+    /** Reads a file's loudness for sound bars; without it, sound bars are left out. */
+    private val peaks: ((String) -> ByteArray?)? = null,
 ) {
 
     /**
@@ -84,6 +87,7 @@ class CompositionFactory(
         if (plan.graphics.isNotEmpty()) {
             overlays.add(GraphicTrackOverlay(plan.graphics, plan.match, graphicRenderer))
         }
+        if (plan.visualizers.isNotEmpty() && peaks != null) overlays.add(VisualizerOverlay(plan.visualizers, peaks))
         // Captions last: they stay readable over a graphic.
         if (plan.texts.isNotEmpty()) overlays.add(TextTrackOverlay(plan.texts, textRenderer))
         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays.toList()))
@@ -135,7 +139,7 @@ class CompositionFactory(
         GradeLuts.effectFor(segment.color)?.let(videoEffects::add)
         val audible = keepAudio && !isImage && media.hasAudio
         val audioProcessors: List<AudioProcessor> = if (audible) {
-            listOfNotNull(
+            AudioFxProcessor.forClip(segment.audio) + listOfNotNull(
                 VolumeEnvelopeProcessor.createIfNeeded(
                     segment.durationUs,
                     segment.volumePercent,
@@ -200,7 +204,7 @@ class CompositionFactory(
             .setClippingConfiguration(clipping(segment.inUs, segment.outUs))
             .build()
         val length = segment.outUs - segment.inUs
-        val processors: List<AudioProcessor> = listOfNotNull(
+        val processors: List<AudioProcessor> = AudioFxProcessor.forClip(segment.audio) + listOfNotNull(
             VolumeEnvelopeProcessor.createIfNeeded(
                 length,
                 segment.volumePercent,

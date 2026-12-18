@@ -227,7 +227,7 @@ fun MediaPickerScreen(
                             }
                         }
                         Filters(state, viewModel)
-                        LibraryContent(state, viewModel.thumbnails, viewModel::toggle) { preview = it }
+                        LibraryContent(state, viewModel.thumbnails, viewModel::toggle, viewModel::toggleStar) { preview = it }
                     }
                 }
             }
@@ -336,6 +336,7 @@ private fun LibraryContent(
     state: PickerUiState,
     thumbnails: ThumbnailLoader,
     onToggle: (String) -> Unit,
+    onStar: (String) -> Unit,
     onPreview: (PreviewTarget) -> Unit,
 ) {
     when {
@@ -356,7 +357,10 @@ private fun LibraryContent(
 
         state.tab == PickerTab.AUDIO -> LazyColumn(Modifier.fillMaxSize()) {
             items(state.items, key = { it.uri }) { item ->
-                AudioRow(item.toTarget(), state.order(item.uri), item.uri in state.checking, onToggle, onPreview)
+                AudioRow(
+                    item.toTarget(), state.order(item.uri), item.uri in state.checking, onToggle, onPreview,
+                    starred = item.uri in state.starred, onStar = onStar,
+                )
             }
         }
 
@@ -476,6 +480,8 @@ private fun AudioRow(
     checking: Boolean,
     onToggle: (String) -> Unit,
     onPreview: (PreviewTarget) -> Unit,
+    starred: Boolean = false,
+    onStar: ((String) -> Unit)? = null,
 ) {
     Row(
         Modifier
@@ -495,6 +501,13 @@ private fun AudioRow(
                 target.sizeBytes?.let(::formatBytes),
             ).joinToString(" · ")
             Text(ltr(details), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+        }
+        if (onStar != null) {
+            MpIconButton(
+                if (starred) MpIcons.StarFull else MpIcons.Star,
+                stringResource(R.string.sound_favorite),
+                { onStar(target.uri) },
+            )
         }
         MpIconButton(MpIcons.Play, stringResource(R.string.picker_preview), { onPreview(target) })
     }

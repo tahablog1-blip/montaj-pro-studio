@@ -3,6 +3,7 @@ package com.montajpro.core.render
 import com.montajpro.core.graphics.GraphicSpec
 import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.model.AspectRatio
+import com.montajpro.core.model.AudioFx
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ClipSpeed
@@ -44,6 +45,20 @@ data class RenderPlan(
      * segments that change nothing; empty when the film has none.
      */
     val adjustments: List<VideoSegment> = emptyList(),
+    /** Sound pictures drawn over everything but the captions. */
+    val visualizers: List<VisualizerCue> = emptyList(),
+)
+
+/** Sound bars for the stretch [startUs]..[endUs], read from [uri]'s sound starting at [inUs]. */
+data class VisualizerCue(
+    val uri: String,
+    val startUs: Long,
+    val endUs: Long,
+    val inUs: Long,
+    val speedPercent: Int,
+    val style: com.montajpro.core.model.VisualizerStyle,
+    val argb: Long,
+    val yPermille: Int,
 )
 
 /** A video or picture shown over the main video, placed by its transform. */
@@ -86,6 +101,7 @@ data class VideoSegment(
     val keepPitch: Boolean = true,
     val matte: Matte = Matte(),
     val speedCurve: SpeedCurve = SpeedCurve.NONE,
+    val audio: AudioFx = AudioFx(),
 ) {
     /** The length the segment takes in the film, after its speed. */
     val durationUs: Long get() = ClipSpeed.onTimeline(outUs - inUs, speedPercent, speedCurve, outUs - inUs)
@@ -103,6 +119,7 @@ data class AudioSegment(
     val volumePercent: Int,
     val fadeInUs: Long,
     val fadeOutUs: Long,
+    val audio: AudioFx = AudioFx(),
 )
 
 data class AudioLane(val type: TrackType, val segments: List<AudioSegment>)
@@ -171,6 +188,7 @@ object RenderPlanner {
                 keepPitch = clip.keepPitch,
                 speedCurve = if (media.kind == MediaKind.IMAGE) SpeedCurve.NONE else clip.speedCurve,
                 matte = clip.matte,
+                audio = clip.audio,
             )
         }
 
@@ -215,8 +233,23 @@ object RenderPlanner {
                 )
             }
 
+        val visualizers = project.tracks
+            .filter { (it.type.isAudio || it.type == TrackType.VIDEO) && !it.muted }
+            .flatMap { it.clips }
+            .filter {
+                it.startUs < duration && it.media != null &&
+                    it.audio.visualizer != com.montajpro.core.model.VisualizerStyle.NONE
+            }
+            .map {
+                VisualizerCue(
+                    it.media!!.uri, it.startUs, minOf(it.endUs, duration), it.sourceInUs, it.speedPercent,
+                    it.audio.visualizer, it.audio.visualizerArgb, it.audio.visualizerYPermille,
+                )
+            }
+
         return RenderPlan(
             duration, project.aspect, video, audioLanes, texts,
+            visualizers = visualizers,
             tactics = tactics,
             overlays = overlays,
             adjustments = adjustmentSegments(project, video, duration),
@@ -295,6 +328,7 @@ object RenderPlanner {
                 fadeInUs = clip.fadeInUs,
                 // A fade-out cut off by the end of the film still has to reach silence.
                 fadeOutUs = minOf(clip.fadeOutUs, audible),
+                audio = clip.audio,
             )
             cursor = clip.startUs + audible
         }
