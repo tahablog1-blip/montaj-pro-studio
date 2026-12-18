@@ -121,6 +121,7 @@ class EditorViewModel @Inject constructor(
     compositions: CompositionFactory,
     coachKeys: com.montajpro.ai.CoachKeys,
     objectTracking: com.montajpro.ai.ObjectTrackingEngine,
+    smartCamera: com.montajpro.ai.SmartCameraEngine,
     private val templates: com.montajpro.core.domain.TemplateLibrary,
     private val gallery: com.montajpro.media.GalleryExporter,
     private val reverser: com.montajpro.media.ReverseVideo,
@@ -176,6 +177,15 @@ class EditorViewModel @Inject constructor(
         commit = { commit(it) },
         addPicked = ::addPicked,
         seek = { preview.seekTo(it) },
+    )
+    val camera = CameraController(
+        viewModelScope,
+        smartCamera,
+        editor,
+        project = { project },
+        selected = { selectedClipOrNull() },
+        peaks = ::peaksOf,
+        apply = ::applyProject,
     )
     private val requestedWaveforms = mutableSetOf<String>()
 
@@ -1205,6 +1215,7 @@ class EditorViewModel @Inject constructor(
         if (panel == EditorPanel.BEAT) beat.refresh()
         if (panel == EditorPanel.PIN || panel == EditorPanel.MATTE) pin.refresh()
         if (panel == EditorPanel.AI) ai.refresh()
+        if (panel == EditorPanel.CAMERA) camera.refresh()
         mutableState.update { it.copy(panel = panel) }
     }
 

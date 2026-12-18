@@ -649,6 +649,7 @@ private fun tipFor(panel: EditorPanel): Int? = when (panel) {
     EditorPanel.BRAND -> R.string.tip_brand
     EditorPanel.COVER -> R.string.tip_cover
     EditorPanel.AI -> R.string.tip_ai
+    EditorPanel.CAMERA -> R.string.tip_camera
 }
 
 @Composable
@@ -786,6 +787,10 @@ private fun Controls(
             state.panel == EditorPanel.AI -> {
                 val ai by viewModel.ai.state.collectAsStateWithLifecycle()
                 AiPanel(ai, viewModel.ai, viewModel::closePanel)
+            }
+            state.panel == EditorPanel.CAMERA -> {
+                val camera by viewModel.camera.state.collectAsStateWithLifecycle()
+                CameraPanel(camera, viewModel.camera, viewModel::closePanel)
             }
 
             state.panel == EditorPanel.GRAPHIC && selection?.second?.graphic != null -> {

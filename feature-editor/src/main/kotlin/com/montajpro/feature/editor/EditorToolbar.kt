@@ -75,6 +75,7 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("text", MpIcons.Text, R.string.tool_text) { vm.newText() },
     Tool("auto-captions", MpIcons.Text, R.string.tool_auto_captions) { vm.openPanel(EditorPanel.CAPTIONS) },
     Tool("ai", MpIcons.Ai, R.string.tool_ai) { vm.openPanel(EditorPanel.AI) },
+    Tool("auto-camera", MpIcons.Camera, R.string.tool_camera) { vm.openPanel(EditorPanel.CAMERA) },
     Tool("effects", MpIcons.Effects, R.string.tool_effects) { vm.openLook(LookTab.EFFECTS) },
     Tool("filters", MpIcons.Filters, R.string.tool_filters) { vm.openLook(LookTab.FILTERS) },
     Tool("motion", MpIcons.Motion, R.string.tool_motion) { vm.openLook(LookTab.MOTION) },

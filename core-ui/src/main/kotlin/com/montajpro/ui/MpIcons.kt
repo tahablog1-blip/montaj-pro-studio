@@ -165,6 +165,14 @@ object MpIcons {
     val Scenes by icon("M3 5h18v14H3zM9 5v14M15 5v14M5 3l2 4M17 17l2 4")
     val Pip by icon("M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z")
     val SplitScreen by icon("M18 4v5H6V4h12m0-2H6c-1.1 0-2 .9-2 2v5c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 13v5H6v-5h12m0-2H6c-1.1 0-2 .9-2 2v5c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-5c0-1.1-.9-2-2-2z")
+    /** A camera body with a lens: the automatic camera. */
+    val Camera by icon("M4 7h4l2-2h4l2 2h4v12H4zM12 13m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0")
+    /** A frame held level between two steadying marks. */
+    val Steady by icon("M6 7h12v10H6zM2 12h2M20 12h2M3 9l1 3-1 3M21 9l-1 3 1 3")
+    /** A wide frame turned into a tall one. */
+    val Vertical by icon("M8 3h8v18H8zM2 9h4v6H2M22 9h-4v6h4")
+    /** A star over a short strip: the best moments kept. */
+    val Highlights by icon("M3 15h18v5H3zM12 3l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z")
     val Grid by icon("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z")
     val Brand by icon("M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM9 12l2 2 4-4")
     val Cover by icon("M5 3h14v18H5zM8 15h8M9.5 18h5M8 11l2.5-3 2 2 1.5-1.5 2 2.5")

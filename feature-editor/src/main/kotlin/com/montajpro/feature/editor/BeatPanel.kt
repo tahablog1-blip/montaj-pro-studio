@@ -26,6 +26,7 @@ import com.montajpro.core.model.US_PER_SECOND
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -63,7 +64,12 @@ class BeatController(
 
     fun every(n: Int) = mutable.update { it.copy(every = n) }
 
-    fun run() {
+    fun run() = cut(dress = false)
+
+    /** Cuts to the beat, then gives every clip a moving look and a transition. */
+    fun montage() = cut(dress = true)
+
+    private fun cut(dress: Boolean) {
         val current = project() ?: return
         if (job?.isActive == true) return
         val music = musicClip(current)
@@ -90,7 +96,8 @@ class BeatController(
                 val beats = grid.beatsUs.map { music.startUs + music.offsetOf(from + it) }
                 val latest = project() ?: current
                 val out = BeatCut(editor).apply(latest, beats, mutable.value.every)
-                if (out.changed > 0) apply(out.project)
+                val done = if (dress) dressMontage(editor, out.project).first else out.project
+                if (out.changed > 0 || dress) apply(done)
                 mutable.update { it.copy(running = false, bpm = grid.bpm.toInt(), changed = out.changed) }
             } catch (e: CancellationException) {
                 mutable.update { it.copy(running = false) }
@@ -140,6 +147,12 @@ fun BeatPanel(state: BeatState, controller: BeatController, onClose: () -> Unit)
                 controller::run,
                 Modifier.fillMaxWidth().testTag("beat-run"),
                 icon = MpIcons.Music,
+            )
+            MpIconAction(
+                MpIcons.Sparkle,
+                stringResource(R.string.beat_montage),
+                controller::montage,
+                Modifier.testTag("beat-montage"),
             )
         }
         state.changed?.let { changed ->
