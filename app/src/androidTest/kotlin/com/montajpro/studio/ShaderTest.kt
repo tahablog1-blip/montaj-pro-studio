@@ -38,6 +38,7 @@ private const val HEIGHT = 320
 
 /** A pixel counts as changed when its channels differ by more than this in total. */
 private const val NOTICEABLE = 12
+private val GRAIN_ONLY = setOf(VisualEffect.SKIN_SMOOTH, VisualEffect.DENOISE)
 
 /**
  * Every shader compiled and run by this device's own OpenGL driver, on a picture with edges,
@@ -59,12 +60,12 @@ class ShaderTest {
         assertTrue("A plain copy changed ${changed(picture, copy)} of the picture", changed(picture, copy) < 0.01)
         drawn += "ORIGINAL" to copy
 
-        fun expectChange(name: String, atLeast: Double, vararg attempts: List<ThumbnailPass>) {
+        fun expectChange(name: String, atLeast: Double, vararg attempts: List<ThumbnailPass>, from: Bitmap = picture) {
             var best = 0.0
             var shown: Bitmap? = null
             for (passes in attempts) {
-                val result = render(passes) ?: continue
-                val amount = changed(picture, result)
+                val result = render(passes, from) ?: continue
+                val amount = changed(from, result)
                 if (shown == null || amount > best) {
                     best = amount
                     shown = result
@@ -78,7 +79,9 @@ class ShaderTest {
         VisualEffect.entries.forEach { effect ->
             // Some effects move with time and are at rest at particular moments.
             val moments = listOf(0.6f, 0.13f, 1.37f).map { passes(ClipEffect(effect, intensity = 100), it) }
-            expectChange(effect.name, 0.005, *moments.toTypedArray())
+            // Smoothing keeps clean edges and flat colour as they are, so it is shown grainy skin.
+            val from = if (effect in GRAIN_ONLY) grainySkin else picture
+            expectChange(effect.name, 0.005, *moments.toTypedArray(), from = from)
         }
 
         // A setting the device's driver does not pass on would leave the effect as it was.
@@ -139,7 +142,25 @@ class ShaderTest {
         assertTrue(failures.joinToString("; "), failures.isEmpty())
     }
 
-    private fun render(passes: List<ThumbnailPass>): Bitmap? = runBlocking { thumbnailer.render(picture, passes) }
+    private fun render(passes: List<ThumbnailPass>, from: Bitmap = picture): Bitmap? =
+        runBlocking { thumbnailer.render(from, passes) }
+
+    /** Skin-coloured picture with grain in it, which smoothing and denoising should calm. */
+    private val grainySkin: Bitmap by lazy {
+        val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        val random = java.util.Random(7)
+        for (y in 0 until HEIGHT) {
+            for (x in 0 until WIDTH) {
+                val grain = random.nextInt(41) - 20
+                bitmap.setPixel(
+                    x,
+                    y,
+                    Color.rgb((224 + grain).coerceIn(0, 255), (172 + grain).coerceIn(0, 255), (140 + grain).coerceIn(0, 255)),
+                )
+            }
+        }
+        bitmap
+    }
 
     private fun passes(effect: ClipEffect, seconds: Float): List<ThumbnailPass> = listOf(
         ThumbnailPass(Shaders.effect(effect.type), ShaderUniforms.effect(effect, WIDTH, HEIGHT, seconds)),
