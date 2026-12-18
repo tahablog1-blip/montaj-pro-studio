@@ -10,8 +10,8 @@ internal object MoreEffects {
 
     private const val ROUND_BOX = """
 // Distance from a box with rounded corners, negative inside, in pixels.
-float roundBox(vec2 p, vec2 half, float radius) {
-  vec2 d = abs(p) - half + radius;
+float roundBox(vec2 p, vec2 extent, float radius) {
+  vec2 d = abs(p) - extent + radius;
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
 }
 """

@@ -362,6 +362,18 @@ class LookMathTest {
         assertEquals(TransitionKind.entries.size, changes.toSet().size)
     }
 
+    @Test fun `no shader names anything with a word the phone keeps for itself`() {
+        // Words reserved in the shading language of phones; a shader using one does not compile there.
+        val reserved = Regex("\\b(half|input|output|sample|filter|fixed|long|short|double|unsigned|common|partition|active|cast|union|enum|class|template|inline|volatile|interface|namespace|using|superp|external|static|public|goto|this|packed|hvec2|hvec3|hvec4|fvec2|fvec3|fvec4|sizeof|asm|noinline|typedef|switch|default|case)\\b")
+        val sources = VisualEffect.entries.associateWith(Shaders::effect) +
+            TransitionKind.entries.associateWith(Shaders::transition)
+        for ((change, source) in sources) {
+            val code = source.lines().map { it.substringBefore("//") }.joinToString("\n")
+            val found = reserved.find(code)
+            assertTrue("$change uses '${found?.value}'", found == null)
+        }
+    }
+
     @Test fun `every change but none has a category`() {
         assertEquals(listOf(TransitionKind.NONE), TransitionKind.entries.filter { it.category == null })
     }
