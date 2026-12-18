@@ -33,9 +33,12 @@ internal fun frameOf(aspect: AspectRatio, short: Int): Pair<Int, Int> = if (aspe
 
 /** Measures Quran text with the engine that will draw it, against the room an ayah has. */
 class TextVerseFitter(private val renderer: TextRenderer) : VerseFitter {
-    override fun fits(text: String, style: TextStyleSpec, aspect: AspectRatio): Boolean {
+    override fun fits(text: String, style: TextStyleSpec, aspect: AspectRatio): Boolean =
+        fitsIn(text, style, aspect, ROOM_PERCENT)
+
+    override fun fitsIn(text: String, style: TextStyleSpec, aspect: AspectRatio, roomPercent: Int): Boolean {
         val (width, height) = frameOf(aspect, MEASURE_SHORT_SIDE)
-        return renderer.measure(text, style, width, height).height <= height * ROOM_PERCENT / 100f
+        return renderer.measure(text, style, width, height).height <= height * roomPercent / 100f
     }
 
     private companion object {

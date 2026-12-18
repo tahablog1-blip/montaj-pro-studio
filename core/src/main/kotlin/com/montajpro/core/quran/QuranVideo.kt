@@ -32,6 +32,10 @@ fun audioNeeded(surah: Int, from: Int, to: Int, basmala: Boolean): List<Int> {
 /** Whether a piece of Quran text set in [style] fits the room an ayah has in a frame of [aspect]. */
 fun interface VerseFitter {
     fun fits(text: String, style: TextStyleSpec, aspect: AspectRatio): Boolean
+
+    /** Whether [text] fits in [roomPercent] of the frame's height; a fitter that cannot tell asks [fits]. */
+    fun fitsIn(text: String, style: TextStyleSpec, aspect: AspectRatio, roomPercent: Int): Boolean =
+        fits(text, style, aspect)
 }
 
 data class QuranRequest(
@@ -50,6 +54,8 @@ data class QuranRequest(
     val surahName: Boolean = true,
     val reciterName: Boolean = true,
     val ayahNumbers: Boolean = true,
+    /** The meaning of each ayah, by its number in the surah, written small under it; empty for none. */
+    val meanings: Map<Int, String> = emptyMap(),
     /** The language of the two names written around the ayat; the ayat are always Arabic. */
     val arabic: Boolean = true,
 )
@@ -80,6 +86,9 @@ class QuranVideoBuilder(
             val voiced = editor.addAudio(project, line.audio, TrackType.VOICE, cursor)
             project = (voiced as? EditResult.Success)?.project ?: error("The recitation cannot be placed: $voiced")
             project = write(project, request, line, cursor)
+            request.meanings[line.ref.ayah]?.takeIf { line.ref.ayah > 0 && it.isNotBlank() }?.let {
+                project = explain(project, request, it, cursor, line.audio.durationUs)
+            }
             cursor += line.audio.durationUs
         }
         if (request.surahName) {
@@ -135,12 +144,41 @@ class QuranVideoBuilder(
 
     /** The whole ayah at the largest size that fits, or else pages of it at one comfortable size. */
     private fun pages(words: String, mark: String, request: QuranRequest): Pair<List<String>, TextStyleSpec> {
+        val explained = request.meanings.isNotEmpty()
+        fun styleOf(size: Int) = QuranStyles.verse(request.font, request.look, size, explained)
+        fun fits(text: String, style: TextStyleSpec) =
+            if (explained) fitter.fitsIn(text, style, request.aspect, VERSE_ROOM_WITH_MEANING)
+            else fitter.fits(text, style, request.aspect)
         for (size in SIZES) {
-            val style = QuranStyles.verse(request.font, request.look, size)
-            if (fitter.fits(words + mark, style, request.aspect)) return listOf(words) to style
+            val style = styleOf(size)
+            if (fits(words + mark, style)) return listOf(words) to style
         }
-        val style = QuranStyles.verse(request.font, request.look, PAGE_SIZE)
-        return VersePages.split(words) { fitter.fits(it + mark, style, request.aspect) } to style
+        val style = styleOf(PAGE_SIZE)
+        return VersePages.split(words) { fits(it + mark, style) } to style
+    }
+
+    /** The meaning of an ayah under it, in pages if it is long, for as long as the ayah is recited. */
+    private fun explain(project: Project, request: QuranRequest, meaning: String, startUs: Long, lengthUs: Long): Project {
+        val words = meaning.replace(Regex("\\s+"), " ").trim()
+        fun styleOf(size: Int) = QuranStyles.meaning(request.look, request.aspect, size)
+        fun fits(text: String, style: TextStyleSpec) = fitter.fitsIn(text, style, request.aspect, MEANING_ROOM)
+        val whole = MEANING_SIZES.firstOrNull { fits(words, styleOf(it)) }
+        val style = styleOf(whole ?: MEANING_SIZES.last())
+        val pages = if (whole != null) listOf(words) else VersePages.split(words) { fits(it, style) }
+        var result = project
+        var cursor = startUs
+        for ((index, length) in VersePages.timings(pages, lengthUs).withIndex()) {
+            if (length < MIN_CLIP_US) { cursor += length; continue }
+            val added = editor.addText(result, pages[index], cursor, style, length) as? EditResult.Success
+            if (added != null) {
+                val id = checkNotNull(added.selectedClipId)
+                val fade = minOf(FADE_US, length / 3)
+                val motion = MotionSpec(enter = EdgeMotion.FADE, enterUs = fade, exit = EdgeMotion.FADE, exitUs = fade)
+                result = (editor.setMotion(added.project, id, motion) as? EditResult.Success)?.project ?: added.project
+            }
+            cursor += length
+        }
+        return result
     }
 
     /** A line that stays for the whole video; a very long video gets it in several clips. */
@@ -206,6 +244,9 @@ class QuranVideoBuilder(
         const val PICTURE_US = 4 * US_PER_SECOND
         const val SHORTEST_SHARE_US = 2 * US_PER_SECOND
         const val MAX_BACKGROUND_CLIPS = 400
+        val MEANING_SIZES = listOf(40, 34, 30)
+        const val VERSE_ROOM_WITH_MEANING = 34
+        const val MEANING_ROOM = 20
     }
 }
 
@@ -221,7 +262,7 @@ object QuranStyles {
     const val VERSE_SIZE = 88
     private const val VERSE_WIDTH_PERCENT = 86
 
-    fun verse(font: String, look: QuranLook, size: Int = VERSE_SIZE): TextStyleSpec = TextStyleSpec(
+    fun verse(font: String, look: QuranLook, size: Int = VERSE_SIZE, withMeaning: Boolean = false): TextStyleSpec = TextStyleSpec(
         font = QuranFonts.byId(font).id,
         sizePermille = (size * QuranFonts.byId(font).scale).toInt(),
         colorArgb = look.textArgb,
@@ -230,7 +271,19 @@ object QuranStyles {
         shadowBlurPermille = 160,
         lineSpacingPercent = QuranFonts.byId(font).lineSpacingPercent,
         maxWidthPercent = VERSE_WIDTH_PERCENT,
-        posYPermille = 500,
+        posYPermille = if (withMeaning) 400 else 500,
+    )
+
+    /** The meaning written small under the ayah, between it and the reciter's name. */
+    fun meaning(look: QuranLook, aspect: AspectRatio, size: Int = 40): TextStyleSpec = TextStyleSpec(
+        font = "cairo",
+        sizePermille = size,
+        colorArgb = look.textArgb,
+        bold = false,
+        shadow = look.shadow,
+        shadowBlurPermille = 160,
+        maxWidthPercent = 88,
+        posYPermille = if (aspect.w >= aspect.h) 740 else 715,
     )
 
     fun header(look: QuranLook, aspect: AspectRatio): TextStyleSpec = TextStyleSpec(

@@ -1242,6 +1242,16 @@ STRINGS = {
     "quran_surah_name": ("اسم السورة", "Surah name"),
     "quran_reciter_name": ("اسم القارئ", "Reciter name"),
     "quran_ayah_numbers": ("أرقام الآيات", "Ayah numbers"),
+    "quran_meaning": ("معاني الآيات تحت الآية", "Meanings under each ayah"),
+    "quran_meaning_none": ("بدون", "None"),
+    "quran_meaning_note": (
+        "تُنزَّل المعاني مرة واحدة لكل سورة من خادم alquran.cloud، وتُكتب بخط صغير تحت الآية بخط Cairo. هي تفسير أو ترجمة للمعنى، وليست القرآن نفسه.",
+        "The meanings are downloaded once per surah from the alquran.cloud server and written small under the ayah. They explain or translate the meaning; they are not the Quran itself.",
+    ),
+    "quran_meaning_failed": (
+        "تعذّر تنزيل معاني الآيات الآن. حاول لاحقاً، أو اختر «بدون» لإنشاء الفيديو من غيرها.",
+        "The meanings could not be downloaded now. Try later, or choose None to make the video without them.",
+    ),
     "quran_pick_media": ("اختر صورة أو فيديو", "Choose a picture or video"),
     "quran_media_chosen": ("المختار: %1$d", "Chosen: %1$d"),
     "quran_media_note": (

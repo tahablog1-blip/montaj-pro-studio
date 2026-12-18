@@ -19,6 +19,7 @@ import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
 import com.montajpro.core.quran.MAX_AYAT_PER_VIDEO
+import com.montajpro.core.quran.MeaningBook
 import com.montajpro.core.quran.QuranFonts
 import com.montajpro.core.quran.QuranLook
 import com.montajpro.core.quran.QuranRequest
@@ -31,10 +32,13 @@ import com.montajpro.core.quran.VersePages
 import com.montajpro.core.quran.audioNeeded
 import com.montajpro.core.quran.ayahTail
 import com.montajpro.core.quran.ayahNumber
+import com.montajpro.core.quran.meaningBook
+import com.montajpro.core.quran.meaningsOf
 import com.montajpro.core.quran.needsBasmala
 import com.montajpro.core.quran.quranLook
 import com.montajpro.core.quran.reciterById
 import com.montajpro.media.ThumbnailLoader
+import com.montajpro.media.quran.MeaningStore
 import com.montajpro.media.quran.RecitationStore
 import com.montajpro.media.stock.StockException
 import com.montajpro.media.stock.StockFailure
@@ -65,9 +69,12 @@ data class QuranForm(
     val surahName: Boolean = true,
     val reciterName: Boolean = true,
     val ayahNumbers: Boolean = true,
+    /** The book whose meanings are written under each ayah; null for none. */
+    val meaningId: String? = null,
 ) {
     val reciter: Reciter get() = reciterById(reciterId)
     val look: QuranLook get() = quranLook(lookId)
+    val meaning: MeaningBook? get() = meaningBook(meaningId)
     val basmalaOffered: Boolean get() = needsBasmala(surah, from, true)
 }
 
@@ -83,13 +90,17 @@ sealed interface QuranStep {
     data class Created(val projectId: String) : QuranStep
 }
 
-enum class QuranProblem { NO_MEDIA, OFFLINE, STORAGE, SERVER, FAILED }
+enum class QuranProblem { NO_MEDIA, OFFLINE, STORAGE, SERVER, MEANINGS, FAILED }
+
+/** The meanings chosen for under the ayat could not be had; the recitation itself was fine. */
+private class MeaningsUnavailable(cause: StockException) : Exception(cause)
 
 @HiltViewModel
 class QuranViewModel @Inject constructor(
     private val saved: SavedStateHandle,
     @ApplicationContext private val context: Context,
     private val store: RecitationStore,
+    private val meanings: MeaningStore,
     private val repository: ProjectRepository,
     private val editor: TimelineEditor,
     private val renderer: TextRenderer,
@@ -211,6 +222,10 @@ class QuranViewModel @Inject constructor(
                 QuranStep.Created(build(name, arabic, asked, own))
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: MeaningsUnavailable) {
+                Log.w(TAG, "The meanings could not be had", e)
+                problem = QuranProblem.MEANINGS
+                QuranStep.Editing
             } catch (e: StockException) {
                 Log.w(TAG, "The recitation could not be had", e)
                 problem = when (e.failure) {
@@ -232,6 +247,14 @@ class QuranViewModel @Inject constructor(
         val reciter = asked.reciter
         val numbers = audioNeeded(asked.surah, asked.from, asked.to, asked.basmala)
         store.fetchAll(reciter, numbers) { done, total -> step = QuranStep.Downloading(done, total) }
+        val explained = asked.meaning?.let { book ->
+            val all = try {
+                meanings.surah(book, asked.surah)
+            } catch (e: StockException) {
+                throw MeaningsUnavailable(e)
+            }
+            meaningsOf(all, asked.from, asked.to)
+        }.orEmpty()
         step = QuranStep.Building
 
         val surah = SURAHS[asked.surah - 1]
@@ -258,6 +281,7 @@ class QuranViewModel @Inject constructor(
                 surahName = asked.surahName,
                 reciterName = asked.reciterName,
                 ayahNumbers = asked.ayahNumbers,
+                meanings = explained,
                 arabic = arabic,
             )
             CreateQuranVideo(repository, editor, TextVerseFitter(renderer))(name, QuranText.bundled, request).id
@@ -360,6 +384,7 @@ class QuranViewModel @Inject constructor(
             surahName = saved.get<Boolean>(SURAH_NAME) ?: first.surahName,
             reciterName = saved.get<Boolean>(RECITER_NAME) ?: first.reciterName,
             ayahNumbers = saved.get<Boolean>(NUMBERS) ?: first.ayahNumbers,
+            meaningId = saved.get<String>(MEANING)?.takeIf { meaningBook(it) != null },
         )
     }
 
@@ -375,6 +400,7 @@ class QuranViewModel @Inject constructor(
         saved[SURAH_NAME] = form.surahName
         saved[RECITER_NAME] = form.reciterName
         saved[NUMBERS] = form.ayahNumbers
+        saved[MEANING] = form.meaningId
     }
 
     private companion object {
@@ -399,5 +425,6 @@ class QuranViewModel @Inject constructor(
         const val SURAH_NAME = "surahName"
         const val RECITER_NAME = "reciterName"
         const val NUMBERS = "numbers"
+        const val MEANING = "meaning"
     }
 }

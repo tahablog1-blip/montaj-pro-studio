@@ -69,12 +69,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.quran.MAX_AYAT_PER_VIDEO
+import com.montajpro.core.quran.MEANING_BOOKS
 import com.montajpro.core.quran.QURAN_LOOKS
 import com.montajpro.core.quran.QuranFonts
 import com.montajpro.core.quran.QuranLook
 import com.montajpro.core.quran.RECITERS
 import com.montajpro.core.quran.SURAHS
 import com.montajpro.core.quran.SurahInfo
+import com.montajpro.core.quran.meaningBook
 import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
@@ -89,6 +91,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val SHAPES = listOf(AspectRatio.R9_16, AspectRatio.R1_1, AspectRatio.R16_9)
+
+private const val NO_MEANING = ""
 
 @Composable
 internal fun inArabic(): Boolean = LocalConfiguration.current.locales[0].language == "ar"
@@ -165,6 +169,25 @@ fun QuranScreen(
                                     onSelect = { viewModel.change(form.copy(aspect = it)) },
                                     tag = { "quran-aspect-${it.name}" },
                                 )
+                            }
+                            Section(R.string.quran_meaning) {
+                                MpChoiceRow(
+                                    options = listOf(NO_MEANING) + MEANING_BOOKS.map { it.id },
+                                    selected = form.meaningId ?: NO_MEANING,
+                                    label = { id ->
+                                        meaningBook(id)?.let { if (arabic) it.nameAr else it.nameEn }
+                                            ?: stringResource(R.string.quran_meaning_none)
+                                    },
+                                    onSelect = { viewModel.change(form.copy(meaningId = it.takeIf { id -> id != NO_MEANING })) },
+                                    tag = { "quran-meaning-${it.ifEmpty { "none" }}" },
+                                )
+                                if (form.meaningId != null) {
+                                    Text(
+                                        stringResource(R.string.quran_meaning_note),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MpColors.Muted,
+                                    )
+                                }
                             }
                             Switches(viewModel)
                             Credits()
@@ -452,6 +475,7 @@ private fun Bottom(viewModel: QuranViewModel, create: () -> Unit) {
                         QuranProblem.OFFLINE -> R.string.quran_offline
                         QuranProblem.STORAGE -> R.string.quran_storage
                         QuranProblem.SERVER -> R.string.quran_server
+                        QuranProblem.MEANINGS -> R.string.quran_meaning_failed
                         QuranProblem.FAILED -> R.string.quran_failed
                     },
                 ),

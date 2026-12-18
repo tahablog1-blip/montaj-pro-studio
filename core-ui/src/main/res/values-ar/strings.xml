@@ -1179,6 +1179,10 @@
     <string name="quran_surah_name">اسم السورة</string>
     <string name="quran_reciter_name">اسم القارئ</string>
     <string name="quran_ayah_numbers">أرقام الآيات</string>
+    <string name="quran_meaning">معاني الآيات تحت الآية</string>
+    <string name="quran_meaning_none">بدون</string>
+    <string name="quran_meaning_note">تُنزَّل المعاني مرة واحدة لكل سورة من خادم alquran.cloud، وتُكتب بخط صغير تحت الآية بخط Cairo. هي تفسير أو ترجمة للمعنى، وليست القرآن نفسه.</string>
+    <string name="quran_meaning_failed">تعذّر تنزيل معاني الآيات الآن. حاول لاحقاً، أو اختر «بدون» لإنشاء الفيديو من غيرها.</string>
     <string name="quran_pick_media">اختر صورة أو فيديو</string>
     <string name="quran_media_chosen">المختار: %1$d</string>
     <string name="quran_media_note">اختر مشاهد تليق بالقرآن. يُكتم صوت الفيديو وتُعتَّم الصورة لتظهر الآيات.</string>

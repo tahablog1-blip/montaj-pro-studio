@@ -175,6 +175,39 @@ class QuranTest {
     }
 
     @Test
+    fun eachMeaningSitsUnderItsAyahForAsLongAsItIsRecited() {
+        val meanings = mapOf(1 to "قل يا محمد هو الله الواحد", 2 to "الذي يقصده الخلق في حوائجهم")
+        val seconds = mapOf(1 to 5L, 6222 to 3L, 6223 to 4L, 6224 to 2L, 6225 to 6L)
+        val project = build(request(112, 1, 4, seconds = { seconds.getValue(it) }).copy(meanings = meanings))
+
+        val verses = project.verses()
+        val explained = project.tracks.flatMap { it.clips }
+            .filter { it.isText && it.verse == null && it.text in meanings.values }
+            .sortedBy { it.startUs }
+        assertEquals(meanings.values.toList(), explained.map { it.text })
+        assertEquals(verses[1].startUs, explained[0].startUs)
+        assertEquals(verses[1].endUs, explained[0].endUs)
+        assertEquals(verses[2].startUs, explained[1].startUs)
+        assertEquals(verses[2].endUs, explained[1].endUs)
+        assertTrue(explained.all { it.textStyle!!.posYPermille > verses[1].textStyle!!.posYPermille })
+        assertTrue(verses.all { it.textStyle!!.posYPermille == 400 })
+        assertNotNull(RenderPlanner.plan(project))
+    }
+
+    @Test
+    fun aLongMeaningIsPagedAndKeepsEveryWord() {
+        val long = List(80) { "كلمة$it" }.joinToString(" ")
+        val project = build(request(112, 1, 1, basmala = false, seconds = { 20 }).copy(meanings = mapOf(1 to long)), letters = 60)
+        val pages = project.tracks.flatMap { it.clips }
+            .filter { it.isText && it.verse == null && it.text!!.startsWith("كلمة") }
+            .sortedBy { it.startUs }
+        assertTrue(pages.size > 1)
+        assertEquals(long, pages.joinToString(" ") { it.text!! })
+        pages.zipWithNext().forEach { (a, b) -> assertEquals(a.endUs, b.startUs) }
+        assertEquals(20 * US_PER_SECOND, pages.last().endUs)
+    }
+
+    @Test
     fun aLongAyahBecomesPagesWhoseWordsAreTheAyah() {
         val project = build(request(2, 282, 282, seconds = { 120 }), letters = 60)
         val verses = project.verses()

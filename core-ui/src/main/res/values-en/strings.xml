@@ -1179,6 +1179,10 @@
     <string name="quran_surah_name">Surah name</string>
     <string name="quran_reciter_name">Reciter name</string>
     <string name="quran_ayah_numbers">Ayah numbers</string>
+    <string name="quran_meaning">Meanings under each ayah</string>
+    <string name="quran_meaning_none">None</string>
+    <string name="quran_meaning_note">The meanings are downloaded once per surah from the alquran.cloud server and written small under the ayah. They explain or translate the meaning; they are not the Quran itself.</string>
+    <string name="quran_meaning_failed">The meanings could not be downloaded now. Try later, or choose None to make the video without them.</string>
     <string name="quran_pick_media">Choose a picture or video</string>
     <string name="quran_media_chosen">Chosen: %1$d</string>
     <string name="quran_media_note">Choose footage fitting for the Quran. The video is muted and dimmed so the ayat stand out.</string>
