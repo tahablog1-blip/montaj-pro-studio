@@ -716,6 +716,7 @@ private fun Controls(
                     onDuck = viewModel::duckMusic,
                     onFit = if (selection.first.type == com.montajpro.core.model.TrackType.MUSIC) viewModel::fitMusic else null,
                     onExtract = viewModel::extractAudio,
+                    onSmoothCuts = viewModel::smoothSoundCuts,
                     onFavorite = selection.second.media?.uri?.let { { viewModel.toggleMusicFavorite() } },
                     favorite = selection.second.media?.uri
                         ?.let { com.montajpro.core.domain.AppSettings.musicKey(it) in state.favorites } == true,

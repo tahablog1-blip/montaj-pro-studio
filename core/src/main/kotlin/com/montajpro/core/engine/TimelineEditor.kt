@@ -66,6 +66,14 @@ const val CLIP_LABELS = 6
 /** Length of the fade that hides the click at a cut. */
 const val SMOOTH_CUT_US = 30_000L
 
+/** How long the sound fades on each side of a cut that [TimelineEditor.smoothSoundCuts] smooths. */
+const val CROSSFADE_CUT_US = 60_000L
+
+/** Two clips this close or closer are taken as meeting at one cut. */
+private const val CUT_TOUCH_US = 2_000L
+
+private val SOUND_TRACKS = setOf(TrackType.VIDEO, TrackType.MUSIC, TrackType.VOICE, TrackType.SFX)
+
 /** The longest video shown over the main one. */
 const val MAX_OVERLAY_US = 60_000_000L
 
@@ -1068,6 +1076,38 @@ class TimelineEditor(private val newId: () -> String) {
         edit(project, clipId) {
             it.copy(fadeInUs = fadeInUs.coerceAtLeast(0), fadeOutUs = fadeOutUs.coerceAtLeast(0)).clampFades()
         }
+
+    /**
+     * Fades the sound out and in again over a few hundredths of a second wherever two clips with sound
+     * meet on one track, so that a cut does not click. Clips already fading longer keep their fade.
+     */
+    fun smoothSoundCuts(project: Project, fadeUs: Long = CROSSFADE_CUT_US): EditResult {
+        var changed = 0
+        val tracks = project.tracks.map { track ->
+            if (track.locked || track.type !in SOUND_TRACKS) return@map track
+            val clips = track.clips.sortedBy { it.startUs }.toMutableList()
+            for (i in 0 until clips.size - 1) {
+                val left = clips[i]
+                val right = clips[i + 1]
+                if (!left.hasSound || !right.hasSound) continue
+                if (kotlin.math.abs(right.startUs - left.endUs) > CUT_TOUCH_US) continue
+                if (left.fadeOutUs < fadeUs) {
+                    clips[i] = left.copy(fadeOutUs = fadeUs).clampFades()
+                    changed++
+                }
+                if (right.fadeInUs < fadeUs) {
+                    clips[i + 1] = clips[i + 1].copy(fadeInUs = fadeUs).clampFades()
+                    changed++
+                }
+            }
+            track.copy(clips = clips)
+        }
+        if (changed == 0) return reject(RejectReason.NO_CHANGE)
+        return success(project.copy(tracks = tracks), null)
+    }
+
+    private val Clip.hasSound: Boolean
+        get() = media != null && !isStill && volumePercent > 0 && (media.kind == MediaKind.AUDIO || media.hasAudio)
 
     /** Tone, voice effect, left and right, noise reduction and ducking of a clip's sound. */
     fun setAudioFx(project: Project, clipId: String, audio: AudioFx): EditResult {

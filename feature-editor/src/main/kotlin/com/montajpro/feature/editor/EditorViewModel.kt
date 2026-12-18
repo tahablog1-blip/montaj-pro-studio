@@ -1042,6 +1042,18 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    /** Fades the sound briefly on both sides of every cut in the project, so no cut clicks. */
+    fun smoothSoundCuts() {
+        val current = project ?: return
+        val result = editor.smoothSoundCuts(current)
+        if (result is EditResult.Success) {
+            commit(result)
+            note(R.string.sound_smooth_cuts_done)
+        } else {
+            note(R.string.sound_smooth_cuts_none)
+        }
+    }
+
     /** Sets the selected clip's volume so its loud parts sit at the same level as the others. */
     fun levelSound() {
         val clip = selectedClipOrNull() ?: return

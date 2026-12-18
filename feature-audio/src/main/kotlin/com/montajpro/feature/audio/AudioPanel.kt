@@ -108,6 +108,8 @@ data class SoundTools(
     val onExtract: (() -> Unit)?,
     val onFavorite: (() -> Unit)?,
     val favorite: Boolean = false,
+    /** Fades the sound at every cut in the project, so cuts do not click. */
+    val onSmoothCuts: (() -> Unit)? = null,
 )
 
 @Composable
@@ -128,6 +130,9 @@ private fun SoundSection(fx: AudioFx, tools: SoundTools, onGestureEnd: () -> Uni
             }
             tools.onFit?.let {
                 MpIconAction(MpIcons.Music, stringResource(R.string.sound_fit), it, Modifier.testTag("sound-fit"))
+            }
+            tools.onSmoothCuts?.let {
+                MpIconAction(MpIcons.Wave, stringResource(R.string.sound_smooth_cuts), it, Modifier.testTag("sound-smooth-cuts"))
             }
             tools.onExtract?.let {
                 MpIconAction(MpIcons.Download, stringResource(R.string.sound_extract), it, Modifier.testTag("sound-extract"))

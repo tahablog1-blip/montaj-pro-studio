@@ -161,6 +161,9 @@
     <string name="sound_level">Level the sound</string>
     <string name="sound_duck">Lower music under speech</string>
     <string name="sound_fit">Fit music to the video</string>
+    <string name="sound_smooth_cuts">Smooth the sound at cuts</string>
+    <string name="sound_smooth_cuts_done">The sound now fades smoothly at every cut</string>
+    <string name="sound_smooth_cuts_none">Every cut is already smooth</string>
     <string name="sound_extract">Save the sound as a file</string>
     <string name="sound_favorite">Add to favorite music</string>
     <string name="sound_viz">Sound visualizer</string>

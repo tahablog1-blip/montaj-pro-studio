@@ -161,6 +161,9 @@
     <string name="sound_level">توحيد مستوى الصوت</string>
     <string name="sound_duck">خفض الموسيقى عند الكلام</string>
     <string name="sound_fit">ملاءمة الموسيقى لطول الفيديو</string>
+    <string name="sound_smooth_cuts">تنعيم الصوت عند القطع</string>
+    <string name="sound_smooth_cuts_done">صار الصوت يتلاشى بنعومة عند كل قطع</string>
+    <string name="sound_smooth_cuts_none">كل القطع ناعمة بالفعل</string>
     <string name="sound_extract">حفظ الصوت ملفاً منفصلاً</string>
     <string name="sound_favorite">إضافة إلى الموسيقى المفضلة</string>
     <string name="sound_viz">موجات الصوت المتحركة</string>

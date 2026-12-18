@@ -3,6 +3,7 @@ package com.montajpro.core
 import com.montajpro.core.audio.AudioFxDsp
 import com.montajpro.core.audio.SoundAnalysis
 import com.montajpro.core.codec.ProjectCodec
+import com.montajpro.core.engine.CROSSFADE_CUT_US
 import com.montajpro.core.engine.EditResult
 import com.montajpro.core.model.AudioFx
 import com.montajpro.core.model.EqPreset
@@ -85,6 +86,20 @@ class AudioFxTest {
         assertEquals(2, clips.size)
         assertEquals(2 * S, cut.project.durationUs)
         assertContiguous(cut.project)
+    }
+
+    @Test
+    fun `smoothing the cuts fades the sound on both sides of each one and leaves the ends alone`() {
+        var p = editor.appendToMain(Project("p", "t"), listOf(video("a", 3), video("b", 3), video("c", 3))).ok()
+        p = editor.addAudio(p, audio("song", 30), TrackType.MUSIC, 0).ok()
+        val smooth = (editor.smoothSoundCuts(p) as EditResult.Success).project
+        val clips = smooth.mainTrack.clips
+        assertEquals(listOf(0L, CROSSFADE_CUT_US, CROSSFADE_CUT_US), clips.map { it.fadeInUs })
+        assertEquals(listOf(CROSSFADE_CUT_US, CROSSFADE_CUT_US, 0L), clips.map { it.fadeOutUs })
+        val song = smooth.tracks.single { it.type == TrackType.MUSIC }.clips.single()
+        assertEquals(0L, song.fadeInUs)
+        assertEquals(0L, song.fadeOutUs)
+        assertTrue(editor.smoothSoundCuts(smooth) is EditResult.Rejected)
     }
 
     @Test
