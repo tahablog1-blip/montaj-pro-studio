@@ -13,12 +13,14 @@ import com.montajpro.core.model.US_PER_SECOND
 import com.montajpro.core.model.VerseRef
 import com.montajpro.core.quran.MAX_AYAT_PER_VIDEO
 import com.montajpro.core.quran.QURAN_LOOKS
+import com.montajpro.core.quran.OwnRecitation
 import com.montajpro.core.quran.QuranFonts
 import com.montajpro.core.quran.QuranStyles
 import com.montajpro.core.quran.QuranRequest
 import com.montajpro.core.quran.QuranText
 import com.montajpro.core.quran.QuranVideoBuilder
 import com.montajpro.core.quran.RECITERS
+import com.montajpro.core.quran.RecitationSync
 import com.montajpro.core.quran.SURAHS
 import com.montajpro.core.quran.TOTAL_AYAT
 import com.montajpro.core.quran.VerseFitter
@@ -205,6 +207,35 @@ class QuranTest {
         assertEquals(long, pages.joinToString(" ") { it.text!! })
         pages.zipWithNext().forEach { (a, b) -> assertEquals(a.endUs, b.startUs) }
         assertEquals(20 * US_PER_SECOND, pages.last().endUs)
+    }
+
+    @Test
+    fun anOwnRecordingIsCutAtThePausesNearestToTheWords() {
+        // Four lines of sound with pauses after 3 s, 7 s and 9 s; 12 s in all.
+        val peaks = ByteArray(12 * 25) { 50 }
+        for (pause in listOf(3, 7, 9)) for (i in pause * 25 - 10 until pause * 25 + 5) peaks[i] = 1
+        val starts = RecitationSync.starts(listOf(30, 40, 20, 30), 12 * US_PER_SECOND, peaks)
+        assertEquals(4, starts.size)
+        assertEquals(0L, starts[0])
+        listOf(3, 7, 9).forEachIndexed { i, second ->
+            assertTrue("start ${i + 1} at ${starts[i + 1]}", kotlin.math.abs(starts[i + 1] - second * US_PER_SECOND) < 400_000)
+        }
+        val blind = RecitationSync.starts(listOf(10, 10), 10 * US_PER_SECOND, null)
+        assertEquals(listOf(0L, 5 * US_PER_SECOND), blind)
+    }
+
+    @Test
+    fun anOwnRecordingPlaysOnceAndEachAyahShowsInItsPart() {
+        val audio = MediaRef("file:///a/me.m4a", "me.m4a", MediaKind.AUDIO, 12 * US_PER_SECOND, hasAudio = true)
+        val starts = listOf(0L, 2 * US_PER_SECOND, 5 * US_PER_SECOND, 8 * US_PER_SECOND, 10 * US_PER_SECOND)
+        val project = build(request(112, 1, 4).copy(own = OwnRecitation(audio, starts)))
+        assertEquals(1, project.voice().size)
+        assertEquals(12 * US_PER_SECOND, project.voice().single().endUs)
+        val verses = project.verses()
+        assertEquals(starts, verses.map { it.startUs })
+        assertEquals(starts.drop(1) + 12 * US_PER_SECOND, verses.map { it.endUs })
+        val plain = project.tracks.flatMap { it.clips }.filter { it.isText && it.verse == null }
+        assertEquals(setOf("سورة الإخلاص"), plain.map { it.text }.toSet())
     }
 
     @Test

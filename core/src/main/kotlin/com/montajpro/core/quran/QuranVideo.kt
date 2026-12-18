@@ -58,6 +58,8 @@ data class QuranRequest(
     val meanings: Map<Int, String> = emptyMap(),
     /** The language of the two names written around the ayat; the ayat are always Arabic. */
     val arabic: Boolean = true,
+    /** The user's own recording in place of [audio]; then the reciter's name is not written. */
+    val own: OwnRecitation? = null,
 )
 
 /**
@@ -70,7 +72,7 @@ class QuranVideoBuilder(
     private val text: QuranText,
     private val fitter: VerseFitter,
 ) {
-    private data class Line(val ref: VerseRef, val words: String, val audio: MediaRef)
+    private data class Line(val ref: VerseRef, val words: String, val audio: MediaRef?, val lengthUs: Long)
 
     fun build(empty: Project, request: QuranRequest): Project {
         val info = SURAHS[request.surah - 1]
@@ -79,23 +81,29 @@ class QuranVideoBuilder(
         require(request.background.isNotEmpty()) { "No background" }
 
         val lines = lines(request)
-        val spoken = lines.sumOf { it.audio.durationUs }
+        val spoken = lines.sumOf { it.lengthUs }
         var project = background(empty.copy(aspect = request.aspect), request, spoken + TAIL_US)
+        request.own?.let { own ->
+            val voiced = editor.addAudio(project, own.audio, TrackType.VOICE, 0)
+            project = (voiced as? EditResult.Success)?.project ?: error("The recitation cannot be placed: $voiced")
+        }
         var cursor = 0L
         for (line in lines) {
-            val voiced = editor.addAudio(project, line.audio, TrackType.VOICE, cursor)
-            project = (voiced as? EditResult.Success)?.project ?: error("The recitation cannot be placed: $voiced")
+            line.audio?.let { audio ->
+                val voiced = editor.addAudio(project, audio, TrackType.VOICE, cursor)
+                project = (voiced as? EditResult.Success)?.project ?: error("The recitation cannot be placed: $voiced")
+            }
             project = write(project, request, line, cursor)
             request.meanings[line.ref.ayah]?.takeIf { line.ref.ayah > 0 && it.isNotBlank() }?.let {
-                project = explain(project, request, it, cursor, line.audio.durationUs)
+                project = explain(project, request, it, cursor, line.lengthUs)
             }
-            cursor += line.audio.durationUs
+            cursor += line.lengthUs
         }
         if (request.surahName) {
             val name = if (request.arabic) "سورة ${info.arabic}" else "Surah ${info.english}"
             project = caption(project, name, QuranStyles.header(request.look, request.aspect), project.durationUs)
         }
-        if (request.reciterName) {
+        if (request.reciterName && request.own == null) {
             val name = if (request.arabic) "القارئ: ${request.reciter.name.ar}" else request.reciter.name.en
             project = caption(project, name, QuranStyles.reciter(request.look, request.aspect), project.durationUs)
         }
@@ -103,16 +111,30 @@ class QuranVideoBuilder(
     }
 
     private fun lines(request: QuranRequest): List<Line> {
-        fun audio(number: Int) = requireNotNull(request.audio[number]) { "Ayah $number has no recitation" }
         val opening = if (needsBasmala(request.surah, request.from, request.basmala)) {
-            val words = checkNotNull(text.basmala(request.surah))
-            listOf(Line(VerseRef(request.surah, 0), words, audio(1)))
+            listOf(VerseRef(request.surah, 0) to checkNotNull(text.basmala(request.surah)))
         } else {
             emptyList()
         }
-        return opening + (request.from..request.to).map {
-            Line(VerseRef(request.surah, it), text.ayah(request.surah, it), audio(ayahNumber(request.surah, it)))
+        val all = opening + (request.from..request.to).map { VerseRef(request.surah, it) to text.ayah(request.surah, it) }
+        val own = request.own
+        if (own != null) {
+            require(own.startsUs.size == all.size && own.startsUs.first() == 0L) { "The recording is not divided into the ayat" }
+            val ends = own.startsUs.drop(1) + own.audio.durationUs
+            require(own.startsUs.zip(ends).all { (a, b) -> b > a }) { "The parts of the recording are out of order" }
+            return all.mapIndexed { i, (ref, words) -> Line(ref, words, null, ends[i] - own.startsUs[i]) }
         }
+        return all.map { (ref, words) ->
+            val number = if (ref.ayah == 0) 1 else ayahNumber(request.surah, ref.ayah)
+            val audio = requireNotNull(request.audio[number]) { "Ayah $number has no recitation" }
+            Line(ref, words, audio, audio.durationUs)
+        }
+    }
+
+    /** The lines the video will show, as [RecitationSync] weighs them, for an own recording. */
+    fun weights(request: QuranRequest): List<Int> {
+        val opening = if (needsBasmala(request.surah, request.from, request.basmala)) listOfNotNull(text.basmala(request.surah)) else emptyList()
+        return (opening + (request.from..request.to).map { text.ayah(request.surah, it) }).map { VersePages.weight(it) }
     }
 
     /** Puts the pages of one ayah on screen for as long as it is recited. */
@@ -122,7 +144,7 @@ class QuranVideoBuilder(
         val (pages, style) = pages(line.words, mark, request)
         var result = project
         var cursor = startUs
-        for ((index, length) in VersePages.timings(pages, line.audio.durationUs).withIndex()) {
+        for ((index, length) in VersePages.timings(pages, line.lengthUs).withIndex()) {
             val words = pages[index] + if (index == pages.lastIndex) mark else ""
             val added = editor.addText(result, words, cursor, style, length) as? EditResult.Success
                 ?: error("An ayah cannot be placed")
