@@ -84,6 +84,11 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("record", MpIcons.Mic, R.string.tool_record) { vm.openPanel(EditorPanel.RECORD) },
     Tool("split", MpIcons.Split, R.string.tool_split) { vm.split() },
     Tool("aspect", MpIcons.Aspect, R.string.tool_aspect) { vm.openPanel(EditorPanel.PROJECT) },
+    Tool("goto", MpIcons.Clock, R.string.tool_goto) { vm.openGoTo() },
+    Tool("history", MpIcons.History, R.string.tool_history) { vm.openPanel(EditorPanel.HISTORY) },
+    Tool("save-frame", MpIcons.Image, R.string.tool_save_frame) { vm.saveFrame() },
+    Tool("smooth-cuts", MpIcons.Wave, R.string.tool_smooth_cuts) { vm.smoothCuts() },
+    Tool("safe-zones", MpIcons.SafeArea, R.string.tool_safe_zones, selected = vm.state.value.safeZones) { vm.toggleSafeZones() },
 )
 
 private fun clipTools(
@@ -132,6 +137,17 @@ private fun clipTools(
                 Tool("rotate", MpIcons.Rotate, R.string.tool_rotate, free) { vm.rotate() },
                 Tool("mirror", MpIcons.Mirror, R.string.tool_mirror, free) { vm.mirror() },
                 Tool("fill", MpIcons.Fullscreen, R.string.tool_fill, free, clip.fillFrame) { vm.toggleFill() },
+                Tool("copy-look", MpIcons.CopyStyle, R.string.tool_copy_look, free) { vm.copyLook() },
+                Tool("paste-look", MpIcons.PasteStyle, R.string.tool_paste_look, free && vm.state.value.hasCopiedLook) {
+                    vm.openPanel(EditorPanel.PASTE)
+                },
+                Tool(
+                    "detach-audio",
+                    MpIcons.Unlink,
+                    R.string.tool_detach_audio,
+                    free && clip.media?.kind == MediaKind.VIDEO && clip.media?.hasAudio == true && clip.volumePercent > 0,
+                ) { vm.detachAudio() },
+                Tool("label", MpIcons.Tag, R.string.tool_label, free, clip.label != 0) { vm.openPanel(EditorPanel.LABEL) },
             )
         }
 

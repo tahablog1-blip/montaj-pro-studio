@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.montajpro.core.domain.AppSettings
 import com.montajpro.core.domain.AppTheme
@@ -53,10 +54,20 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
                 audioBitrate = preferences[AUDIO_BITRATE] ?: export.audioBitrate,
                 sampleRate = preferences[SAMPLE_RATE] ?: export.sampleRate,
                 format = named(preferences[FORMAT], export.format),
+                targetMegabytes = preferences[TARGET_MB] ?: export.targetMegabytes,
+                partSeconds = preferences[PART_SECONDS] ?: export.partSeconds,
             ),
+            safeZones = preferences[SAFE_ZONES] ?: defaults.safeZones,
             rippleEdit = preferences[RIPPLE] ?: defaults.rippleEdit,
             snapping = preferences[SNAPPING] ?: defaults.snapping,
             theme = named(preferences[THEME], defaults.theme),
+            favorites = preferences[FAVORITES] ?: emptySet(),
+            starredProjects = preferences[STARRED] ?: emptySet(),
+            projectFolders = (preferences[FOLDERS] ?: emptySet()).mapNotNull { entry ->
+                val split = entry.indexOf(FOLDER_SEPARATOR)
+                if (split <= 0) null else entry.substring(0, split) to entry.substring(split + 1)
+            }.toMap(),
+            seenTips = preferences[TIPS] ?: emptySet(),
         )
     }
 
@@ -69,9 +80,16 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         preferences[AUDIO_BITRATE] = settings.export.audioBitrate
         preferences[SAMPLE_RATE] = settings.export.sampleRate
         preferences[FORMAT] = settings.export.format.name
+        preferences[TARGET_MB] = settings.export.targetMegabytes
+        preferences[PART_SECONDS] = settings.export.partSeconds
+        preferences[SAFE_ZONES] = settings.safeZones
         preferences[RIPPLE] = settings.rippleEdit
         preferences[SNAPPING] = settings.snapping
         preferences[THEME] = settings.theme.name
+        preferences[FAVORITES] = settings.favorites
+        preferences[STARRED] = settings.starredProjects
+        preferences[FOLDERS] = settings.projectFolders.map { (id, folder) -> "$id$FOLDER_SEPARATOR$folder" }.toSet()
+        preferences[TIPS] = settings.seenTips
     }
 
     private inline fun <reified T : Enum<T>> named(name: String?, fallback: T): T =
@@ -86,8 +104,16 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         val AUDIO_BITRATE = intPreferencesKey("export_audio_bitrate")
         val SAMPLE_RATE = intPreferencesKey("export_sample_rate")
         val FORMAT = stringPreferencesKey("export_format")
+        val TARGET_MB = intPreferencesKey("export_target_mb")
+        val PART_SECONDS = intPreferencesKey("export_part_seconds")
+        val SAFE_ZONES = booleanPreferencesKey("safe_zones")
         val RIPPLE = booleanPreferencesKey("ripple_edit")
         val SNAPPING = booleanPreferencesKey("snapping")
         val THEME = stringPreferencesKey("theme")
+        val FAVORITES = stringSetPreferencesKey("favorites")
+        val STARRED = stringSetPreferencesKey("starred_projects")
+        val FOLDERS = stringSetPreferencesKey("project_folders")
+        val TIPS = stringSetPreferencesKey("seen_tips")
+        const val FOLDER_SEPARATOR = '\u0001'
     }
 }

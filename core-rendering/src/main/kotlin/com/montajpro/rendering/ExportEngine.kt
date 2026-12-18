@@ -64,7 +64,7 @@ class ExportEngine(private val context: Context, private val compositions: Compo
     ): ExportOutcome = withContext(Dispatchers.Main) {
         val composition = compositions.create(plan, size, settings.frameRate, settings.sampleRate)
         val finished = CompletableDeferred<ExportResult>()
-        val videoBitrate = ExportMath.videoBitrate(size, settings.frameRate, settings.codec, settings.quality)
+        val videoBitrate = ExportMath.chosenBitrate(size, settings, plan.durationUs)
         val encoders = DefaultEncoderFactory.Builder(context)
             .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(videoBitrate).build())
             .setRequestedAudioEncoderSettings(AudioEncoderSettings.Builder().setBitrate(settings.audioBitrate).build())
@@ -112,6 +112,48 @@ class ExportEngine(private val context: Context, private val compositions: Compo
             sizeBytes = output.length(),
         )
     }
+
+    /** Copies the stretch [fromUs] until [toUs] of a finished video into [output]. */
+    suspend fun cut(input: File, fromUs: Long, toUs: Long, output: File, settings: ExportSettings): Unit =
+        withContext(Dispatchers.Main) {
+            val item = androidx.media3.common.MediaItem.Builder()
+                .setUri(android.net.Uri.fromFile(input))
+                .setClippingConfiguration(
+                    androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionUs(fromUs)
+                        .setEndPositionUs(toUs)
+                        .build(),
+                )
+                .build()
+            val finished = CompletableDeferred<Unit>()
+            val transformer = Transformer.Builder(context)
+                .setVideoMimeType(settings.codec.mimeType)
+                .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                .addListener(
+                    object : Transformer.Listener {
+                        override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                            finished.complete(Unit)
+                        }
+
+                        override fun onError(
+                            composition: Composition,
+                            exportResult: ExportResult,
+                            exportException: ExportException,
+                        ) {
+                            finished.completeExceptionally(exportException)
+                        }
+                    },
+                )
+                .build()
+            transformer.start(androidx.media3.transformer.EditedMediaItem.Builder(item).build(), output.absolutePath)
+            try {
+                finished.await()
+            } catch (e: CancellationException) {
+                transformer.cancel()
+                output.delete()
+                throw e
+            }
+        }
 
     private companion object {
         const val POLL_MS = 300L

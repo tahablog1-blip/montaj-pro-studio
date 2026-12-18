@@ -149,7 +149,8 @@ fun EditorScreen(
             // Orientation is judged without the keyboard: otherwise opening it on a short screen
             // would switch layouts and recreate the very text field that asked for it.
             else -> BoxWithConstraints(Modifier.systemBarsPadding()) {
-                val wide = maxWidth > maxHeight
+                // Tablets get the side-by-side layout in both orientations.
+                val wide = maxWidth > maxHeight || maxWidth >= 720.dp
                 BoxWithConstraints(Modifier.imePadding()) {
                     val short = maxHeight < 640.dp
                     val writing = state.panel == EditorPanel.TEXT
@@ -250,6 +251,8 @@ fun EditorScreen(
             loadFrame = viewModel::frameUnderPlayhead,
         )
     }
+
+    if (state.goToOpen) GoToDialog(viewModel::goTo, viewModel::closeGoTo)
 
     state.pickTarget?.let { target ->
         val request = when (target) {
@@ -500,6 +503,9 @@ private fun PreviewArea(
                         onClick = viewModel::togglePlay,
                     ),
             )
+            if (viewModel.state.collectAsStateWithLifecycle().value.safeZones) {
+                SafeZonesOverlay(Modifier.aspectRatio(ratioWidth.toFloat() / ratioHeight))
+            }
             if (caption != null) {
                 StageCaption(
                     project,
@@ -616,6 +622,24 @@ private fun Transport(viewModel: EditorViewModel, timeline: TimelineState) {
     }
 }
 
+/** The one-time hint shown the first time each tool opens. */
+private fun tipFor(panel: EditorPanel): Int? = when (panel) {
+    EditorPanel.NONE, EditorPanel.PROJECT -> null
+    EditorPanel.TEXT -> R.string.tip_text
+    EditorPanel.VOLUME -> R.string.tip_volume
+    EditorPanel.SPEED -> R.string.tip_speed
+    EditorPanel.LOOK -> R.string.tip_look
+    EditorPanel.GRAPHIC -> R.string.tip_graphic
+    EditorPanel.CAPTIONS -> R.string.tip_captions
+    EditorPanel.RECORD -> R.string.tip_record
+    EditorPanel.BEAT -> R.string.tip_beat
+    EditorPanel.MATTE -> R.string.tip_matte
+    EditorPanel.PIN -> R.string.tip_pin
+    EditorPanel.HISTORY -> R.string.tip_history
+    EditorPanel.LABEL -> R.string.tip_label
+    EditorPanel.PASTE -> R.string.tip_paste
+}
+
 @Composable
 private fun Controls(
     project: Project,
@@ -629,6 +653,15 @@ private fun Controls(
 ) {
     val selection = state.selectedClipId?.let(project::findClip)
     Column(modifier.background(MpColors.Background)) {
+        val tip = tipFor(state.panel)
+        val seen = state.seenTips
+        if (tip != null && seen != null && state.panel.name !in seen) {
+            MpBanner(
+                message = stringResource(tip),
+                onDismiss = { viewModel.markTipSeen(state.panel.name) },
+                modifier = Modifier.padding(horizontal = MpDimens.SpaceM).testTag("editor-tip"),
+            )
+        }
         when {
             state.panel == EditorPanel.TEXT && state.textDraft != null -> {
                 val draft = state.textDraft
@@ -676,6 +709,16 @@ private fun Controls(
             )
 
             state.panel == EditorPanel.PROJECT -> ProjectPanel(project, viewModel)
+
+            state.panel == EditorPanel.HISTORY -> {
+                val (count, present) = viewModel.historySteps()
+                HistoryPanel(count, present, viewModel::jumpToStep, viewModel::closePanel)
+            }
+
+            state.panel == EditorPanel.LABEL && selection != null ->
+                LabelPanel(selection.second.label, viewModel::setLabel, viewModel::closePanel)
+
+            state.panel == EditorPanel.PASTE -> PasteLookPanel(viewModel::pasteLook, viewModel::closePanel)
 
             state.panel == EditorPanel.RECORD -> RecordPanel(viewModel::addRecording, viewModel::closePanel)
 
@@ -760,6 +803,7 @@ private fun Look(state: EditorUiState, clip: Clip, project: Project, viewModel: 
         actions = viewModel.lookActions,
         onTab = viewModel::setLookTab,
         onClose = viewModel::closePanel,
+        favorites = state.favorites,
     )
 }
 

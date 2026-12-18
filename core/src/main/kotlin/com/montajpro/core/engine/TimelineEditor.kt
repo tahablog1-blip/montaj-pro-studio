@@ -55,6 +55,12 @@ enum class RejectReason {
     SCRIPTURE,
 }
 
+/** Colour marks a clip can carry on the timeline, 1 to this. */
+const val CLIP_LABELS = 6
+
+/** Length of the fade that hides the click at a cut. */
+const val SMOOTH_CUT_US = 30_000L
+
 /** The parts of a clip's look that can be copied to all clips. */
 enum class LookPart { EFFECTS, COLOR, MOTION, TRANSITION }
 
@@ -681,6 +687,119 @@ class TimelineEditor(private val newId: () -> String) {
     }
 
     // endregion
+
+    /**
+     * Gives the clips in [targetIds] the chosen parts of the look of [source], a clip copied
+     * earlier, maybe from another project. Only video-track clips take a look.
+     */
+    fun pasteLook(project: Project, source: Clip, targetIds: Collection<String>, parts: Set<LookPart>): EditResult {
+        val main = project.mainTrack
+        if (main.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (parts.isEmpty()) return reject(RejectReason.NO_CHANGE)
+        val ids = targetIds.toSet()
+        if (main.clips.none { it.id in ids }) return reject(RejectReason.NOT_FOUND)
+        val clips = main.clips.mapIndexed { index, clip ->
+            if (clip.id !in ids) return@mapIndexed clip
+            val offset = clip.sourceInUs - source.sourceInUs
+            var changed = clip
+            if (LookPart.EFFECTS in parts) changed = changed.copy(effects = source.effects.map { it.shifted(offset) })
+            if (LookPart.COLOR in parts) changed = changed.copy(color = source.color)
+            if (LookPart.MOTION in parts) {
+                changed = changed.copy(
+                    motion = source.motion,
+                    transform = source.transform,
+                    transformKeys = source.transformKeys.mapValues { Keyframes.shift(it.value, offset) },
+                )
+            }
+            if (LookPart.TRANSITION in parts && index > 0) changed = changed.copy(transition = source.transition)
+            changed
+        }
+        if (clips == main.clips) return reject(RejectReason.NO_CHANGE)
+        return success(project.withTrack(main.copy(clips = clips)), targetIds.firstOrNull())
+    }
+
+    /** Puts colour mark [label] (0 removes it) on every clip in [clipIds] on unlocked tracks. */
+    fun setLabel(project: Project, clipIds: Collection<String>, label: Int): EditResult {
+        val ids = clipIds.toSet()
+        val value = label.coerceIn(0, CLIP_LABELS)
+        val tracks = project.tracks.map { track ->
+            if (track.locked) track else track.copy(clips = track.clips.map { if (it.id in ids) it.copy(label = value) else it })
+        }
+        if (tracks == project.tracks) return reject(RejectReason.NO_CHANGE)
+        return success(project.copy(tracks = tracks), clipIds.firstOrNull())
+    }
+
+    /** Deletes every clip in [clipIds] at once; locked tracks keep theirs. */
+    fun deleteMany(project: Project, clipIds: Collection<String>): EditResult {
+        val ids = clipIds.toSet()
+        val tracks = project.tracks.map { track ->
+            if (track.locked) track else track.copy(clips = arrange(track, track.clips.filter { it.id !in ids }))
+        }
+        if (tracks == project.tracks) return reject(RejectReason.NO_CHANGE)
+        return success(project.copy(tracks = tracks).withoutEmptyExtraTracks(), null)
+    }
+
+    /** Moves every clip in [clipIds] that sits on a free track by [deltaUs], keeping them apart. */
+    fun moveMany(project: Project, clipIds: Collection<String>, deltaUs: Long): EditResult {
+        if (deltaUs == 0L) return reject(RejectReason.NO_CHANGE)
+        val ids = clipIds.toSet()
+        var result = project
+        val moving = project.tracks.filter { it.id != MAIN_TRACK_ID && !it.locked }.flatMap { t -> t.clips.filter { it.id in ids } }
+        if (moving.isEmpty()) return reject(RejectReason.WRONG_KIND)
+        val shift = if (deltaUs < 0) maxOf(deltaUs, -moving.minOf { it.startUs }) else deltaUs
+        if (shift == 0L) return reject(RejectReason.NO_CHANGE)
+        val tracks = result.tracks.map { track ->
+            if (track.id == MAIN_TRACK_ID || track.locked) return@map track
+            val moved = track.clips.map { if (it.id in ids) it.copy(startUs = it.startUs + shift) else it }.sortedBy { it.startUs }
+            val clash = moved.zipWithNext().any { (a, b) -> overlaps(a, b) }
+            if (clash) return reject(RejectReason.NO_CHANGE) else track.copy(clips = moved)
+        }
+        result = result.copy(tracks = tracks)
+        return success(result, clipIds.firstOrNull())
+    }
+
+    /**
+     * Gives the sound of a video-track clip its own clip on a voice track, at the same place,
+     * and silences the video, so the two can be trimmed and moved apart.
+     */
+    fun detachAudio(project: Project, clipId: String): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.id != MAIN_TRACK_ID) return reject(RejectReason.WRONG_KIND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        val media = clip.media ?: return reject(RejectReason.WRONG_KIND)
+        if (media.kind != MediaKind.VIDEO || !media.hasAudio || clip.volumePercent == 0) return reject(RejectReason.WRONG_KIND)
+        if (clip.speedPercent != ClipSpeed.NORMAL) return reject(RejectReason.WRONG_KIND)
+        val sound = Clip(
+            id = newId(),
+            startUs = clip.startUs,
+            sourceInUs = clip.sourceInUs,
+            sourceOutUs = clip.sourceOutUs,
+            media = media,
+            volumePercent = clip.volumePercent,
+            fadeInUs = clip.fadeInUs,
+            fadeOutUs = clip.fadeOutUs,
+        )
+        val silent = project.withClipReplaced(track, clip.copy(volumePercent = 0, fadeInUs = 0, fadeOutUs = 0))
+        return placeOnFreeTrack(silent, sound, TrackType.VOICE)
+    }
+
+    /**
+     * Adds a very short fade in and out of the sound of every video-track clip that has none,
+     * so that cuts do not click.
+     */
+    fun smoothAudioCuts(project: Project, fadeUs: Long = SMOOTH_CUT_US): EditResult {
+        val main = project.mainTrack
+        if (main.locked) return reject(RejectReason.TRACK_LOCKED)
+        val clips = main.clips.map { clip ->
+            if (clip.media?.hasAudio != true) return@map clip
+            clip.copy(
+                fadeInUs = if (clip.fadeInUs == 0L) fadeUs else clip.fadeInUs,
+                fadeOutUs = if (clip.fadeOutUs == 0L) fadeUs else clip.fadeOutUs,
+            ).clampFades()
+        }
+        if (clips == main.clips) return reject(RejectReason.NO_CHANGE)
+        return success(project.withTrack(main.copy(clips = clips)), null)
+    }
 
     // region properties
 

@@ -101,6 +101,23 @@ class ExportWorker @AssistedInject constructor(
 
                 FileFormat.MP4 -> gallery.saveVideo(output, name)
             }
+            // A long video is also saved in parts, for a WhatsApp status and the like.
+            var parts = 1
+            if (format != FileFormat.GIF && settings.partSeconds > 0) {
+                val ranges = ExportMath.parts(outcome.durationMs * 1000, settings.partSeconds * 1_000_000L)
+                if (ranges.size > 1) {
+                    ranges.forEachIndexed { index, range ->
+                        val piece = File(folder, "$id-${index + 1}.mp4")
+                        try {
+                            engine.cut(output, range.first, range.last + 1, piece, settings)
+                            gallery.saveVideo(piece, partName(name, index + 1, format.extension))
+                        } finally {
+                            piece.delete()
+                        }
+                    }
+                    parts = ranges.size
+                }
+            }
             Result.success(
                 workDataOf(
                     ExportKeys.URI to uri.toString(),
@@ -109,6 +126,7 @@ class ExportWorker @AssistedInject constructor(
                     ExportKeys.HEIGHT to height,
                     ExportKeys.DURATION_MS to durationMs,
                     ExportKeys.SIZE_BYTES to (if (format == FileFormat.GIF) gif.length() else outcome.sizeBytes),
+                    ExportKeys.PARTS to parts,
                 ),
             )
         } catch (e: CancellationException) {
@@ -178,6 +196,9 @@ class ExportWorker @AssistedInject constructor(
             )
             .build()
     }
+
+    private fun partName(name: String, part: Int, extension: String): String =
+        name.removeSuffix(".$extension") + "-part$part.mp4"
 
     private fun fileName(projectName: String, extension: String): String {
         val safe = projectName.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().take(60).ifEmpty { "video" }

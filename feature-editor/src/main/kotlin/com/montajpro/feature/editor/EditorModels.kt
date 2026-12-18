@@ -18,7 +18,7 @@ sealed interface PickTarget {
     data class Replace(val clipId: String, val audioOnly: Boolean) : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN }
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(
@@ -76,4 +76,14 @@ data class EditorUiState(
     val revision: Int = 0,
     /** Shorter side, in pixels, of the preview's frame. */
     val previewShortSide: Int = PreviewQuality.BALANCED.shortSide,
+    /** Shows where the apps' buttons and captions cover the picture. */
+    val safeZones: Boolean = false,
+    /** Starred effects, filters and transitions. */
+    val favorites: Set<String> = emptySet(),
+    /** Tools whose first-use tip was already shown. */
+    val seenTips: Set<String>? = null,
+    /** True once a clip's look has been copied and can be pasted on others. */
+    val hasCopiedLook: Boolean = false,
+    /** True while the box that asks for a time to go to is open. */
+    val goToOpen: Boolean = false,
 )

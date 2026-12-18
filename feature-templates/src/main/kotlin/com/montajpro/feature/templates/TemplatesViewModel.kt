@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.montajpro.core.domain.SettingsRepository
 import com.montajpro.core.domain.TemplateLibrary
 import com.montajpro.core.templates.MontageTemplate
 import com.montajpro.rendering.TextRenderer
@@ -17,7 +18,10 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -28,6 +32,7 @@ enum class TemplatesMessage { IMPORTED, SAVED_FILE, DELETED, BAD_FILE, FILE_ERRO
 class TemplatesViewModel @Inject constructor(
     private val renderer: TextRenderer,
     private val library: TemplateLibrary,
+    private val settingsRepository: SettingsRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val stills = ConcurrentHashMap<String, ImageBitmap>()
@@ -37,6 +42,15 @@ class TemplatesViewModel @Inject constructor(
 
     /** The user's own templates, newest first. */
     val mine: StateFlow<List<MontageTemplate>> = library.templates
+
+    /** Starred templates, by id. */
+    val favorites: StateFlow<Set<String>> = settingsRepository.settings
+        .map { settings -> settings.favorites.filter { it.startsWith(FAVORITE_PREFIX) }.map { it.removePrefix(FAVORITE_PREFIX) }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    fun toggleFavorite(id: String) {
+        viewModelScope.launch { settingsRepository.update { it.toggleFavorite(FAVORITE_PREFIX + id) } }
+    }
 
     private val mutableMessage = MutableStateFlow<TemplatesMessage?>(null)
     val message: StateFlow<TemplatesMessage?> = mutableMessage
@@ -118,6 +132,7 @@ class TemplatesViewModel @Inject constructor(
 
     private companion object {
         const val STILL_SHORT_SIDE = 270
+        const val FAVORITE_PREFIX = "template:"
         const val MOST_FILE_BYTES = 2_000_000
         const val TAG = "Templates"
     }

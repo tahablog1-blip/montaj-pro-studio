@@ -144,6 +144,16 @@ object MpIcons {
     val Permission by icon("M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5")
     val Curve by icon("M4 20C8 20 9 4 20 4M4 4v16h16")
     val Edit by icon("M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3")
+    val Clock by icon("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2")
+    val Tag by icon("M3 12V4h8l10 10-8 8zM7.5 8.5h.01")
+    val Unlink by icon("M9 15l-2 2a3 3 0 0 1-4-4l3-3a3 3 0 0 1 4 0M15 9l2-2a3 3 0 0 1 4 4l-3 3a3 3 0 0 1-4 0M4 4l16 16")
+    val SafeArea by icon("M3 4h18v16H3zM6 7h12v10H6z")
+    val History by icon("M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4M9 16h6")
+    val Wave by icon("M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2")
+    val Folder2 by icon("M3 6h7l2 2h9v11H3zM12 12v5M9.5 14.5h5")
+    val Star by icon("M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z")
+    val StarFull by icon("M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z", filled = true)
+    val Backup by icon("M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5M12 12v8M9 15l3-3 3 3")
 
     private fun icon(path: String, mirror: Boolean = false, filled: Boolean = false): Lazy<ImageVector> = lazy {
         ImageVector.Builder(

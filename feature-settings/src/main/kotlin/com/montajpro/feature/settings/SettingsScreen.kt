@@ -173,6 +173,7 @@ private fun MainPage(viewModel: SettingsViewModel, open: (Page) -> Unit) {
             label = {
                 stringResource(
                     when (it) {
+                        PreviewQuality.LIGHT -> R.string.preview_light
                         PreviewQuality.PERFORMANCE -> R.string.preview_performance
                         PreviewQuality.BALANCED -> R.string.preview_balanced
                         PreviewQuality.HIGH -> R.string.preview_high

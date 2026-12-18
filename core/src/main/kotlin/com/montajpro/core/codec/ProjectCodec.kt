@@ -162,6 +162,7 @@ object ProjectCodec {
         if (clip.fillFrame) put("fill", true)
         if (clip.speedPercent != ClipSpeed.NORMAL) put("speed", clip.speedPercent)
         if (!clip.keepPitch) put("keepPitch", false)
+        if (clip.label != 0) put("label", clip.label)
         if (clip.matte != Matte()) put("matte", matte(clip.matte))
         if (clip.pin.isNotEmpty()) put("pin", clip.pin.map { listOf(it.localUs, it.dx, it.dy) })
         clip.media?.let {
@@ -263,6 +264,7 @@ object ProjectCodec {
         fillFrame = map["fill"] == true,
         speedPercent = ClipSpeed.clamp(map.int("speed", ClipSpeed.NORMAL)),
         keepPitch = map["keepPitch"] != false,
+        label = map.int("label", 0).coerceIn(0, 6),
         matte = map["matte"]?.asMap()?.let(::readMatte) ?: Matte(),
         pin = readPin(map["pin"]),
         media = map["media"]?.asMap()?.let {

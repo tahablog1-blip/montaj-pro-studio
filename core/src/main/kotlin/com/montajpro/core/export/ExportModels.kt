@@ -45,7 +45,17 @@ data class ExportSettings(
     val audioBitrate: Int = 192_000,
     val sampleRate: Int = 48_000,
     val format: FileFormat = FileFormat.MP4,
+    /** When above zero, the picture quality is set so the file comes out near this many megabytes. */
+    val targetMegabytes: Int = 0,
+    /** When above zero, the finished video is also saved in parts of at most this many seconds. */
+    val partSeconds: Int = 0,
 )
+
+/** Sizes offered for "file size", in megabytes. */
+val TARGET_SIZES_MB = listOf(0, 8, 16, 25, 50, 100)
+
+/** Lengths offered for splitting, in seconds; 60 suits a WhatsApp status. */
+val PART_LENGTHS_S = listOf(0, 15, 30, 60, 90)
 
 data class FrameSize(val width: Int, val height: Int)
 
@@ -105,6 +115,29 @@ object ExportMath {
         if (codec == VideoCodecChoice.H265) bitrate = bitrate * 65 / 100
         return bitrate.coerceIn(500_000, 100_000_000).toInt()
     }
+
+    /**
+     * The video bitrate for [settings]: the quality's own, or, with a target size, the one that
+     * fills that size after the sound and the container, never more than the quality's own.
+     */
+    fun chosenBitrate(size: FrameSize, settings: ExportSettings, durationUs: Long): Int {
+        val own = videoBitrate(size, settings.frameRate, settings.codec, settings.quality)
+        if (settings.targetMegabytes <= 0 || durationUs <= 0) return own
+        val seconds = durationUs.toDouble() / US_PER_SECOND
+        val bits = settings.targetMegabytes * 1_000_000.0 * 8 * 0.96
+        val video = (bits / seconds - settings.audioBitrate).toLong()
+        return video.coerceIn(MIN_TARGET_BITRATE.toLong(), own.toLong()).toInt()
+    }
+
+    /** Where each part starts and ends, splitting [durationUs] into even parts of at most [partUs]. */
+    fun parts(durationUs: Long, partUs: Long): List<LongRange> {
+        if (partUs <= 0 || durationUs <= partUs) return listOf(0L until durationUs)
+        val count = ((durationUs + partUs - 1) / partUs).toInt()
+        val each = (durationUs + count - 1) / count
+        return (0 until count).map { i -> (i * each) until minOf(durationUs, (i + 1) * each) }
+    }
+
+    private const val MIN_TARGET_BITRATE = 250_000
 
     fun estimateBytes(durationUs: Long, videoBitrate: Int, audioBitrate: Int): Long {
         val bitsPerSecond = videoBitrate.toLong() + audioBitrate

@@ -41,7 +41,7 @@ interface ProjectRepository {
     suspend fun restoreLatestBackup(id: String): Project?
 }
 
-enum class PreviewQuality(val shortSide: Int) { PERFORMANCE(360), BALANCED(540), HIGH(720) }
+enum class PreviewQuality(val shortSide: Int) { LIGHT(240), PERFORMANCE(360), BALANCED(540), HIGH(720) }
 
 /** How the browsing screens look. Editing screens stay dark whatever is chosen here. */
 enum class AppTheme { DARK, LIGHT, SYSTEM }
@@ -52,7 +52,37 @@ data class AppSettings(
     val rippleEdit: Boolean = false,
     val snapping: Boolean = true,
     val theme: AppTheme = AppTheme.DARK,
-)
+    /** Lines over the preview that show where TikTok and Shorts buttons cover the picture. */
+    val safeZones: Boolean = false,
+    /** Effects, filters, transitions and templates the user starred, as "kind:name" keys. */
+    val favorites: Set<String> = emptySet(),
+    /** Projects starred on the home screen, by id. */
+    val starredProjects: Set<String> = emptySet(),
+    /** Folder name of each project that was put in one, by project id. */
+    val projectFolders: Map<String, String> = emptyMap(),
+    /** Tools whose first-use tip was already shown. */
+    val seenTips: Set<String> = emptySet(),
+) {
+    fun isFavorite(key: String) = key in favorites
+
+    fun toggleFavorite(key: String) = copy(favorites = if (key in favorites) favorites - key else favorites + key)
+
+    fun toggleStar(projectId: String) =
+        copy(starredProjects = if (projectId in starredProjects) starredProjects - projectId else starredProjects + projectId)
+
+    /** Puts a project in [folder], or takes it out of any folder when [folder] is blank. */
+    fun moveToFolder(projectId: String, folder: String): AppSettings {
+        val name = folder.trim().take(MAX_FOLDER_NAME)
+        return copy(projectFolders = if (name.isEmpty()) projectFolders - projectId else projectFolders + (projectId to name))
+    }
+
+    /** Folder names in use, sorted. */
+    val folders: List<String> get() = projectFolders.values.toSortedSet().toList()
+
+    companion object {
+        const val MAX_FOLDER_NAME = 40
+    }
+}
 
 /** Stacks of effects the user saved by name, newest last. */
 interface PresetRepository {

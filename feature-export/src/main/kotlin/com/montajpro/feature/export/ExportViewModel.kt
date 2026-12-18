@@ -47,6 +47,8 @@ sealed interface ExportJob {
         val durationMs: Long,
         val sizeBytes: Long,
         val mime: String = "video/mp4",
+        /** How many parts were saved beside the whole video; 1 when it was not split. */
+        val parts: Int = 1,
     ) : ExportJob
 
     data class Failed(val reason: String) : ExportJob
@@ -169,7 +171,7 @@ class ExportViewModel @Inject constructor(
             EncoderSupport.isSupported(codec, ExportMath.frameSize(project, resolution), frameRate)
 
         val size = ExportMath.frameSize(project, settings.resolution)
-        val videoBitrate = ExportMath.videoBitrate(size, settings.frameRate, settings.codec, settings.quality)
+        val videoBitrate = ExportMath.chosenBitrate(size, settings, project.durationUs)
         return ExportUiState(
             loading = false,
             projectName = stored.name,
@@ -211,6 +213,7 @@ class ExportViewModel @Inject constructor(
                 durationMs = data.getLong(ExportKeys.DURATION_MS, 0),
                 sizeBytes = data.getLong(ExportKeys.SIZE_BYTES, 0),
                 mime = data.getString(ExportKeys.MIME) ?: "video/mp4",
+                parts = data.getInt(ExportKeys.PARTS, 1),
             )
 
             WorkInfo.State.FAILED -> ExportJob.Failed(data.getString(ExportKeys.ERROR).orEmpty())

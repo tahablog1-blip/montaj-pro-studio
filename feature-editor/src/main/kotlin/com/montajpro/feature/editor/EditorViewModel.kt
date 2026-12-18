@@ -118,6 +118,7 @@ class EditorViewModel @Inject constructor(
     coachKeys: com.montajpro.ai.CoachKeys,
     objectTracking: com.montajpro.ai.ObjectTrackingEngine,
     private val templates: com.montajpro.core.domain.TemplateLibrary,
+    private val gallery: com.montajpro.media.GalleryExporter,
     @ApplicationContext private val context: Context,
 ) : ViewModel(), TimelineActions, StudioActions {
 
@@ -187,6 +188,10 @@ class EditorViewModel @Inject constructor(
                         snapping = latest.snapping,
                         exportResolution = latest.export.resolution,
                         previewShortSide = latest.previewQuality.shortSide,
+                        safeZones = latest.safeZones,
+                        favorites = latest.favorites,
+                        seenTips = latest.seenTips,
+                        hasCopiedLook = LookClipboard.clip != null,
                     )
                 }
                 refreshPreview()
@@ -566,6 +571,113 @@ class EditorViewModel @Inject constructor(
 
     /** Crops the clip to the film's shape, or shows all of it with bars beside it. */
     fun toggleFill() = onTarget { p, c -> editor.setFill(p, c.id, !c.fillFrame) }
+
+    // region editor tools
+
+    /** Keeps the selected clip's look, to be put on other clips, even in another project. */
+    fun copyLook() {
+        val current = project ?: return
+        val clip = targetClip(current) ?: return
+        if (current.mainTrack.clips.none { it.id == clip.id }) {
+            mutableState.update { it.copy(message = EditorMessage.NoClipForLook) }
+            return
+        }
+        LookClipboard.clip = clip
+        mutableState.update { it.copy(hasCopiedLook = true) }
+        note(R.string.editor_look_copied)
+    }
+
+    /** Puts the copied look's chosen [parts] on the selected clip, or on every clip when [all]. */
+    fun pasteLook(parts: Set<LookPart>, all: Boolean) {
+        val current = project ?: return
+        val source = LookClipboard.clip ?: return
+        val targets = if (all) {
+            current.mainTrack.clips.map { it.id }
+        } else {
+            listOfNotNull(targetClip(current)?.id)
+        }
+        preview.pause()
+        commit(editor.pasteLook(current, source, targets, parts), select = false)
+        closePanel()
+    }
+
+    /** Colour mark [label] on the selected clip; 0 removes it. */
+    fun setLabel(label: Int) {
+        onTarget { p, c -> editor.setLabel(p, listOf(c.id), label) }
+        closePanel()
+    }
+
+    fun detachAudio() {
+        onTarget { p, c -> editor.detachAudio(p, c.id) }
+    }
+
+    fun smoothCuts() {
+        val current = project ?: return
+        preview.pause()
+        val result = editor.smoothAudioCuts(current)
+        commit(result, select = false)
+        if (result is EditResult.Success) note(R.string.editor_cuts_smoothed)
+    }
+
+    /** Number of steps kept and where the project stands among them. */
+    fun historySteps(): Pair<Int, Int> {
+        val current = history ?: return 0 to 0
+        return current.steps.size to current.presentIndex
+    }
+
+    fun jumpToStep(index: Int) {
+        preview.pause()
+        history = history?.jumpTo(index)
+        mutableState.update { it.copy(revision = it.revision + 1) }
+        publish()
+    }
+
+    /** Moves the playhead to a time typed by the person; false when it cannot be read. */
+    fun goTo(text: String): Boolean {
+        val current = project ?: return false
+        val us = TimeFormat.parse(text) ?: return false
+        preview.pause()
+        preview.seekTo(us.coerceIn(0L, current.durationUs))
+        return true
+    }
+
+    fun openGoTo() {
+        preview.pause()
+        mutableState.update { it.copy(goToOpen = true) }
+    }
+
+    fun closeGoTo() = mutableState.update { it.copy(goToOpen = false) }
+
+    fun toggleSafeZones() {
+        viewModelScope.launch { settingsRepository.update { it.copy(safeZones = !it.safeZones) } }
+    }
+
+    /** Saves the frame under the playhead to the gallery, at the size of its source. */
+    fun saveFrame() {
+        val current = project ?: return
+        val position = preview.positionUs.value
+        val clip = current.mainTrack.clips.firstOrNull { position >= it.startUs && position < it.endUs }
+        val media = clip?.media
+        if (clip == null || media == null) {
+            note(R.string.editor_frame_none)
+            return
+        }
+        preview.pause()
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bitmap = FrameGrabber.grab(context, media, clip.sourceAt(position - clip.startUs))
+                        ?: return@runCatching false
+                    gallery.savePng(bitmap, "montaj-frame-${System.currentTimeMillis()}.png")
+                    bitmap.recycle()
+                    true
+                }.getOrDefault(false)
+            }
+            note(if (saved) R.string.editor_frame_saved else R.string.editor_frame_failed)
+        }
+    }
+
+    // endregion
 
     /** Moves the selected main clip one place; the accessible alternative to dragging. */
     fun shift(by: Int) = onTarget { p, c ->
@@ -983,7 +1095,17 @@ class EditorViewModel @Inject constructor(
     fun setLookTab(tab: LookTab) = mutableState.update { it.copy(lookTab = tab) }
 
     /** What the look panel does to the selected clip. */
+    /** Records that a tool's first-use hint was read, so it is not shown again. */
+    fun markTipSeen(name: String) {
+        mutableState.update { it.copy(seenTips = (it.seenTips ?: emptySet()) + name) }
+        viewModelScope.launch { settingsRepository.update { it.copy(seenTips = it.seenTips + name) } }
+    }
+
     val lookActions: LookActions = object : LookActions {
+        override fun toggleFavorite(key: String) {
+            viewModelScope.launch { settingsRepository.update { it.toggleFavorite(key) } }
+        }
+
         override fun toggleEffect(effect: VisualEffect) = onLook { project, clip ->
             val present = clip.effects.any { it.type == effect }
             editor.setEffect(project, clip.id, effect, if (present) null else DEFAULT_EFFECT_INTENSITY)

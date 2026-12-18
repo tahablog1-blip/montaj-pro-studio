@@ -29,5 +29,35 @@ object TimeFormat {
         return target * US_PER_SECOND / frameRate
     }
 
+    /**
+     * Reads what a person types in "go to time": `90`, `1:30`, `1:02:03`, `1:30.5`.
+     * Arabic-Indic digits and `٫` are accepted too. Returns null when it is not a time.
+     */
+    fun parse(text: String): Long? {
+        val clean = buildString {
+            for (c in text.trim()) append(
+                when (c) {
+                    in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+                    in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
+                    '\u066B', ',' -> '.'
+                    '\u061B', '\uFF1A' -> ':'
+                    else -> c
+                },
+            )
+        }
+        if (clean.isEmpty()) return null
+        val parts = clean.split(':')
+        if (parts.size > 3 || parts.any { it.isEmpty() }) return null
+        val last = parts.last()
+        val seconds = last.toDoubleOrNull() ?: return null
+        if (seconds < 0 || last.startsWith("+") || last.startsWith("-")) return null
+        val whole = parts.dropLast(1).map { part -> part.toLongOrNull()?.takeIf { it >= 0 && part.all(Char::isDigit) } ?: return null }
+        if (parts.size > 1 && seconds >= 60) return null
+        if (parts.size == 3 && whole[1] >= 60) return null
+        var total = 0L
+        for (w in whole) total = total * 60 + w
+        return total * 60 * US_PER_SECOND + Math.round(seconds * US_PER_SECOND)
+    }
+
     private fun two(value: Long) = value.toString().padStart(2, '0')
 }

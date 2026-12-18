@@ -133,6 +133,8 @@ data class Clip(
     val matte: Matte = Matte(),
     /** For a text or graphic: how it moves to follow something in the video. */
     val pin: List<PinPoint> = emptyList(),
+    /** A colour mark on the timeline that only helps the person sort clips: 0 is none. */
+    val label: Int = 0,
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 

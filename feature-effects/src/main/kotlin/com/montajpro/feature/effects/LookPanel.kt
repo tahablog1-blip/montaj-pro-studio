@@ -1,6 +1,9 @@
 package com.montajpro.feature.effects
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -8,7 +11,6 @@ import android.graphics.Paint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -124,7 +126,14 @@ interface LookActions {
     fun dragTransition(transition: TransitionSpec)
     fun applyToAll(tab: LookTab)
     fun gestureEnd()
+
+    /** Stars or unstars one effect, filter or transition, named by a "kind:NAME" key. */
+    fun toggleFavorite(key: String) {}
 }
+
+/** The key under which a look tile is kept in the favorites. */
+fun favoriteKey(kind: String, name: String) = "$kind:$name"
+
 
 /** Strength and moment at which the effect previews are drawn. */
 private const val SAMPLE_INTENSITY = 85
@@ -151,6 +160,7 @@ fun LookPanel(
     onTab: (LookTab) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    favorites: Set<String> = emptySet(),
 ) {
     Column(modifier.fillMaxSize().padding(horizontal = MpDimens.SpaceM)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -208,11 +218,12 @@ fun LookPanel(
                     frame = frame,
                     thumbnailer = thumbnailer,
                     actions = actions,
+                    favorites = favorites,
                     modifier = body,
                 )
             }
 
-            LookTab.FILTERS -> Filters(clip, frame, thumbnailer, actions, body)
+            LookTab.FILTERS -> Filters(clip, frame, thumbnailer, actions, favorites, body)
             LookTab.COLOR -> Colors(clip, actions, body)
             LookTab.MOTION -> Column(body.verticalScroll(rememberScrollState())) {
                 MpChoiceRow(
@@ -237,7 +248,7 @@ fun LookPanel(
                 ApplyAll { actions.applyToAll(LookTab.MOTION) }
             }
 
-            LookTab.TRANSITION -> Transitions(clip, isFirstClip, frame, thumbnailer, actions, body)
+            LookTab.TRANSITION -> Transitions(clip, isFirstClip, frame, thumbnailer, actions, favorites, body)
         }
     }
 }
@@ -253,23 +264,29 @@ private fun Effects(
     frame: Bitmap?,
     thumbnailer: ShaderThumbnailer,
     actions: LookActions,
+    favorites: Set<String>,
     modifier: Modifier,
 ) {
     var category by rememberSaveable { mutableStateOf<EffectCategory?>(null) }
+    var starredOnly by rememberSaveable { mutableStateOf(false) }
     val applied = clip.effects.associateBy { it.type }
     // The strength slider follows the effect last touched, or else the first one the clip has.
     val adjusting = focused?.let(applied::get) ?: clip.effects.firstOrNull()
     val shown = VisualEffect.entries
         .filter { category == null || it.category == category }
+        .filter { !starredOnly || favoriteKey(KIND_EFFECT, it.name) in favorites }
         .sortedBy { it.category }
 
     Column(modifier) {
-        MpChoiceRow(
-            options = listOf<EffectCategory?>(null) + EffectCategory.entries,
-            selected = category,
-            label = { stringResource(it?.labelRes ?: R.string.fx_cat_all) },
-            onSelect = { category = it },
-        )
+        CategoryBar(starredOnly, { starredOnly = it }) {
+            MpChoiceRow(
+                options = listOf<EffectCategory?>(null) + EffectCategory.entries,
+                selected = category,
+                label = { stringResource(it?.labelRes ?: R.string.fx_cat_all) },
+                onSelect = { category = it },
+            )
+        }
+        if (starredOnly && shown.isEmpty()) Hint(stringResource(R.string.look_favorites_empty))
         LazyVerticalGrid(
             columns = GridCells.Adaptive(76.dp),
             modifier = Modifier.weight(1f).fillMaxWidth().testTag("effect-grid"),
@@ -283,12 +300,15 @@ private fun Effects(
                     val uniforms = ShaderUniforms.effect(sample, width, height, SAMPLE_SECONDS)
                     listOf(ThumbnailPass(Shaders.effect(effect), uniforms))
                 }
+                val key = favoriteKey(KIND_EFFECT, effect.name)
                 Tile(
                     tag = "effect-${effect.name}",
                     name = stringResource(effect.labelRes),
                     picture = picture,
                     selected = isApplied,
                     focused = adjusting?.type == effect,
+                    favorite = key in favorites,
+                    onLongClick = { actions.toggleFavorite(key) },
                     onClick = {
                         when {
                             !isApplied -> {
@@ -345,24 +365,30 @@ private fun Filters(
     frame: Bitmap?,
     thumbnailer: ShaderThumbnailer,
     actions: LookActions,
+    favorites: Set<String>,
     modifier: Modifier,
 ) {
     val color = clip.color
     var category by rememberSaveable { mutableStateOf<FilterCategory?>(null) }
+    var starredOnly by rememberSaveable { mutableStateOf(false) }
     // "None" stays first in every category, so that a filter can always be taken off.
-    val shown = remember(category) {
+    val shown = remember(category, starredOnly, favorites) {
         listOf(ColorFilter.NONE) + ColorFilter.entries
             .filter { it != ColorFilter.NONE && (category == null || it.category == category) }
+            .filter { !starredOnly || favoriteKey(KIND_FILTER, it.name) in favorites }
             .sortedBy { it.category }
     }
     Column(modifier) {
-        MpChoiceRow(
-            options = listOf<FilterCategory?>(null) + FilterCategory.entries,
-            selected = category,
-            label = { stringResource(it?.labelRes ?: R.string.fx_cat_all) },
-            onSelect = { category = it },
-            tag = { "filter-cat-${it?.name ?: "ALL"}" },
-        )
+        CategoryBar(starredOnly, { starredOnly = it }) {
+            MpChoiceRow(
+                options = listOf<FilterCategory?>(null) + FilterCategory.entries,
+                selected = category,
+                label = { stringResource(it?.labelRes ?: R.string.fx_cat_all) },
+                onSelect = { category = it },
+                tag = { "filter-cat-${it?.name ?: "ALL"}" },
+            )
+        }
+        if (starredOnly && shown.size == 1) Hint(stringResource(R.string.look_favorites_empty))
         LazyVerticalGrid(
             columns = GridCells.Adaptive(76.dp),
             modifier = Modifier.weight(1f).fillMaxWidth().testTag("filter-grid"),
@@ -378,12 +404,15 @@ private fun Filters(
                         listOf(ThumbnailPass(Shaders.color, uniforms))
                     }
                 }
+                val key = favoriteKey(KIND_FILTER, filter.name)
                 Tile(
                     tag = "filter-${filter.name}",
                     name = stringResource(filter.labelRes),
                     picture = picture,
                     selected = color.filter == filter,
                     focused = color.filter == filter,
+                    favorite = key in favorites,
+                    onLongClick = if (filter == ColorFilter.NONE) null else ({ actions.toggleFavorite(key) }),
                     onClick = { actions.chooseFilter(filter) },
                 )
             }
@@ -437,14 +466,17 @@ private fun Transitions(
     frame: Bitmap?,
     thumbnailer: ShaderThumbnailer,
     actions: LookActions,
+    favorites: Set<String>,
     modifier: Modifier,
 ) {
     val transition = clip.transition
     var category by rememberSaveable { mutableStateOf<TransitionCategory?>(null) }
+    var starredOnly by rememberSaveable { mutableStateOf(false) }
     // "None" stays first in every category, so that a change can always be taken off.
-    val shown = remember(category) {
+    val shown = remember(category, starredOnly, favorites) {
         listOf(TransitionKind.NONE) + TransitionKind.entries
             .filter { it != TransitionKind.NONE && (category == null || it.category == category) }
+            .filter { !starredOnly || favoriteKey(KIND_TRANSITION, it.name) in favorites }
             .sortedBy { it.category }
     }
     // A mixing change needs a picture to leave from: the same frame, turned violet.
@@ -454,13 +486,16 @@ private fun Transitions(
             Hint(stringResource(R.string.look_first_clip))
             return@Column
         }
-        MpChoiceRow(
-            options = listOf<TransitionCategory?>(null) + TransitionCategory.entries,
-            selected = category,
-            label = { stringResource(it?.labelRes ?: R.string.fx_cat_all) },
-            onSelect = { category = it },
-            tag = { "transition-cat-${it?.name ?: "ALL"}" },
-        )
+        CategoryBar(starredOnly, { starredOnly = it }) {
+            MpChoiceRow(
+                options = listOf<TransitionCategory?>(null) + TransitionCategory.entries,
+                selected = category,
+                label = { stringResource(it?.labelRes ?: R.string.fx_cat_all) },
+                onSelect = { category = it },
+                tag = { "transition-cat-${it?.name ?: "ALL"}" },
+            )
+        }
+        if (starredOnly && shown.size == 1) Hint(stringResource(R.string.look_favorites_empty))
         LazyVerticalGrid(
             columns = GridCells.Adaptive(76.dp),
             modifier = Modifier.weight(1f).fillMaxWidth().testTag("transition-grid"),
@@ -480,12 +515,15 @@ private fun Transitions(
                         listOf(ThumbnailPass(Shaders.transition(kind), uniforms))
                     }
                 }
+                val key = favoriteKey(KIND_TRANSITION, kind.name)
                 Tile(
                     tag = "transition-${kind.name}",
                     name = stringResource(kind.labelRes),
                     picture = picture,
                     selected = transition.kind == kind,
                     focused = transition.kind == kind,
+                    favorite = key in favorites,
+                    onLongClick = if (kind == TransitionKind.NONE) null else ({ actions.toggleFavorite(key) }),
                     onClick = { actions.chooseTransition(kind) },
                 )
             }
@@ -550,13 +588,25 @@ private fun Tile(
     selected: Boolean,
     focused: Boolean,
     onClick: () -> Unit,
+    favorite: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val applied = stringResource(R.string.look_effect_applied)
+    val haptics = LocalHapticFeedback.current
     Column(
         Modifier
             .width(76.dp)
             .clip(MaterialTheme.shapes.small)
-            .clickable(role = Role.Button, onClick = onClick)
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = onLongClick?.let { toggle ->
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        toggle()
+                    }
+                },
+            )
             .testTag(tag)
             .semantics(mergeDescendants = true) {
                 contentDescription = name
@@ -583,6 +633,14 @@ private fun Tile(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().padding(if (selected) 3.dp else 1.dp),
+                )
+            }
+            if (favorite) {
+                Icon(
+                    MpIcons.StarFull,
+                    contentDescription = null,
+                    tint = MpColors.Warning,
+                    modifier = Modifier.align(Alignment.TopStart).padding(3.dp).size(14.dp).testTag("$tag-favorite"),
                 )
             }
             if (selected) {
@@ -612,6 +670,25 @@ private fun Tile(
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+private const val KIND_EFFECT = "effect"
+private const val KIND_FILTER = "filter"
+private const val KIND_TRANSITION = "transition"
+
+/** A star that shows only the favorites, then the category choices. */
+@Composable
+private fun CategoryBar(starredOnly: Boolean, onStarredOnly: (Boolean) -> Unit, categories: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        MpIconButton(
+            if (starredOnly) MpIcons.StarFull else MpIcons.Star,
+            stringResource(R.string.look_favorites),
+            { onStarredOnly(!starredOnly) },
+            Modifier.testTag("look-favorites"),
+            tint = if (starredOnly) MpColors.Warning else MpColors.Muted,
+        )
+        Box(Modifier.weight(1f)) { categories() }
     }
 }
 

@@ -77,6 +77,7 @@ import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpThumbnail
 import com.montajpro.ui.R
+import com.montajpro.ui.clipLabelColor
 import com.montajpro.ui.kindRes
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -434,6 +435,10 @@ private fun ClipBlock(
                     x += step
                 }
             }
+        }
+
+        clipLabelColor(clip.label)?.let { mark ->
+            Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(4.dp).background(mark).testTag("clip-label-${clip.label}"))
         }
 
         // The label follows the visible part of the clip, clear of the track header.

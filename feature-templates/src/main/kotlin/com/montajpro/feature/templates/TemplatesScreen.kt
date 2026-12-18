@@ -91,6 +91,8 @@ fun TemplatesScreen(
     var category by rememberSaveable { mutableStateOf<TemplateCategory?>(null) }
     var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
     var savingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var starredOnly by rememberSaveable { mutableStateOf(false) }
+    val favorites by viewModel.favorites.collectAsState()
     val arabic = inArabic()
     val mine by viewModel.mine.collectAsState()
     val message by viewModel.message.collectAsState()
@@ -98,7 +100,7 @@ fun TemplatesScreen(
         null -> mine + TemplateCatalog.all
         TemplateCategory.MINE -> mine
         else -> TemplateCatalog.all.filter { it.category == category }
-    }
+    }.let { list -> if (starredOnly) list.filter { it.id in favorites } else list }
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(viewModel::importFrom)
@@ -142,14 +144,31 @@ fun TemplatesScreen(
                         modifier = Modifier.padding(horizontal = MpDimens.SpaceL).testTag("templates-message"),
                     )
                 }
-                MpChoiceRow(
-                    options = listOf<TemplateCategory?>(null) + TemplateCategory.entries,
-                    selected = category,
-                    label = { stringResource(categoryLabel(it)) },
-                    onSelect = { category = it },
-                    modifier = Modifier.padding(horizontal = MpDimens.SpaceL),
-                    tag = { "templates-category-${it?.name ?: "ALL"}" },
-                )
+                Row(Modifier.padding(start = MpDimens.SpaceL), verticalAlignment = Alignment.CenterVertically) {
+                    MpIconButton(
+                        if (starredOnly) MpIcons.StarFull else MpIcons.Star,
+                        stringResource(R.string.look_favorites),
+                        { starredOnly = !starredOnly },
+                        modifier = Modifier.testTag("templates-favorites"),
+                        tint = if (starredOnly) MpColors.Warning else MpColors.Muted,
+                    )
+                    MpChoiceRow(
+                        options = listOf<TemplateCategory?>(null) + TemplateCategory.entries,
+                        selected = category,
+                        label = { stringResource(categoryLabel(it)) },
+                        onSelect = { category = it },
+                        modifier = Modifier.weight(1f).padding(end = MpDimens.SpaceL),
+                        tag = { "templates-category-${it?.name ?: "ALL"}" },
+                    )
+                }
+                if (starredOnly && shown.isEmpty()) {
+                    Text(
+                        stringResource(R.string.templates_favorites_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MpColors.Muted,
+                        modifier = Modifier.padding(MpDimens.SpaceL).testTag("templates-favorites-empty"),
+                    )
+                }
                 if (category == TemplateCategory.MINE && mine.isEmpty()) {
                     Text(
                         stringResource(R.string.templates_mine_empty),
@@ -171,6 +190,7 @@ fun TemplatesScreen(
                             template = template,
                             arabic = arabic,
                             viewModel = viewModel,
+                            favorite = template.id in favorites,
                             onClick = { onOpen(template.id) },
                             onSave = if (own) {
                                 {
@@ -207,6 +227,7 @@ private fun TemplateCard(
     template: MontageTemplate,
     arabic: Boolean,
     viewModel: TemplatesViewModel,
+    favorite: Boolean,
     onClick: () -> Unit,
     onSave: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
@@ -230,6 +251,13 @@ private fun TemplateCard(
             still?.let {
                 Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             }
+            MpIconButton(
+                if (favorite) MpIcons.StarFull else MpIcons.Star,
+                stringResource(if (favorite) R.string.home_unstar else R.string.home_star),
+                { viewModel.toggleFavorite(template.id) },
+                modifier = Modifier.align(Alignment.TopStart).testTag("template-star-${template.id}"),
+                tint = if (favorite) MpColors.Warning else MpColors.Muted,
+            )
         }
         Column(Modifier.padding(MpDimens.SpaceM)) {
             Text(

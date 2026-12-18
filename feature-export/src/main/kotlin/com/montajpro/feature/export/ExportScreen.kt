@@ -52,7 +52,9 @@ import com.montajpro.core.export.DirectShare
 import com.montajpro.core.export.FRAME_RATES
 import com.montajpro.core.export.FileFormat
 import com.montajpro.core.export.GifLimits
+import com.montajpro.core.export.PART_LENGTHS_S
 import com.montajpro.core.export.PLATFORM_PRESETS
+import com.montajpro.core.export.TARGET_SIZES_MB
 import com.montajpro.core.export.Quality
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.export.SAMPLE_RATES
@@ -248,6 +250,30 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                     onSelect = { value -> viewModel.setSettings { it.copy(quality = value) } },
                 )
             }
+            Section(R.string.export_target_size) {
+                MpChoiceRow(
+                    options = TARGET_SIZES_MB,
+                    selected = settings.targetMegabytes,
+                    label = { if (it == 0) stringResource(R.string.export_size_free) else ltr("$it MB") },
+                    onSelect = { value -> viewModel.setSettings { it.copy(targetMegabytes = value) } },
+                    modifier = Modifier.testTag("export-target-size"),
+                )
+                if (settings.targetMegabytes > 0) Hint(stringResource(R.string.export_target_size_hint))
+            }
+            if (settings.format != FileFormat.GIF) {
+                Section(R.string.export_parts) {
+                    MpChoiceRow(
+                        options = PART_LENGTHS_S,
+                        selected = settings.partSeconds,
+                        label = {
+                            if (it == 0) stringResource(R.string.export_parts_none) else stringResource(R.string.export_parts_seconds, it)
+                        },
+                        onSelect = { value -> viewModel.setSettings { it.copy(partSeconds = value) } },
+                        modifier = Modifier.testTag("export-parts"),
+                    )
+                    if (settings.partSeconds > 0) Hint(stringResource(R.string.export_parts_hint))
+                }
+            }
             Section(R.string.export_audio_bitrate) {
                 MpChoiceRow(
                     options = AUDIO_BITRATES,
@@ -425,6 +451,7 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (job.parts > 1) Hint(stringResource(R.string.export_parts_saved, job.parts))
         if (credits.isNotEmpty()) Credits(credits)
         if (noApp) {
             MpBanner(stringResource(R.string.export_no_player), { noApp = false }, isError = true)
