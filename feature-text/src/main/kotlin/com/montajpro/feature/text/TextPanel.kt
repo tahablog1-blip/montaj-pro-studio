@@ -114,6 +114,8 @@ fun TextPanel(
     modifier: Modifier = Modifier,
     /** Quran text: it can be restyled and moved, but its words stay exactly as they are. */
     scripture: Boolean = false,
+    /** Gives every text this font and colour only, keeping each one's size and place. */
+    onApplyFontColorToAll: () -> Unit = {},
 ) {
     val isNew = clipId == null
     var value by remember(clipId) { mutableStateOf(text) }
@@ -217,6 +219,14 @@ fun TextPanel(
                                     onApplyToAll,
                                     Modifier.testTag("text-apply-all"),
                                 )
+                                if (!scripture) {
+                                    MpIconAction(
+                                        MpIcons.CopyStyle,
+                                        stringResource(R.string.text_apply_font_color_all),
+                                        onApplyFontColorToAll,
+                                        Modifier.testTag("text-apply-font-color"),
+                                    )
+                                }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
                                 MpActionButton(MpIcons.Import, stringResource(R.string.text_import_srt), onImportSubtitles)

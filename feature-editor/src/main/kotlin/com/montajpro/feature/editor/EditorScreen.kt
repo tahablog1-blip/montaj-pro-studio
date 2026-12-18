@@ -708,6 +708,7 @@ private fun Controls(
                     onStyleChange = viewModel::setDraftStyle,
                     onMotionChange = viewModel::setDraftMotion,
                     onApplyToAll = viewModel::applyCaptionStyleToAll,
+                    onApplyFontColorToAll = viewModel::applyFontAndColorToAll,
                     onAdd = viewModel::addDraftText,
                     onGestureEnd = viewModel::onGestureEnd,
                     onClose = viewModel::closePanel,
@@ -758,6 +759,9 @@ private fun Controls(
                     onFollow = viewModel.pin::run,
                     onStopFollow = viewModel.pin::cancel,
                     onUnfollow = viewModel.pin::remove,
+                    layer = selection.first.type == TrackType.OVERLAY,
+                    pictureAspect = selection.second.media
+                        ?.let { m -> if (m.width > 0 && m.height > 0) m.width.toFloat() / m.height else null } ?: 1f,
                 )
             }
 

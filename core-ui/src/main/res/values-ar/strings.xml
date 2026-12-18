@@ -622,6 +622,10 @@
     <string name="motion_bounce">ارتداد</string>
     <string name="motion_wipe">مسح</string>
     <string name="motion_words">كلمة كلمة</string>
+    <string name="motion_typewriter">آلة كاتبة</string>
+    <string name="tool_typewriter">آلة كاتبة بصوت</string>
+    <string name="sound_typing">صوت آلة كاتبة</string>
+    <string name="typewriter_added">يُكتب النص حرفاً حرفاً مع صوت المفاتيح.</string>
     <string name="loop_ken_burns_in">تقريب بطيء</string>
     <string name="loop_ken_burns_out">تبعيد بطيء</string>
     <string name="loop_pan_left">تحريك لليسار</string>
@@ -750,6 +754,7 @@
     <string name="text_color_value">سطوع اللون</string>
     <string name="text_color_swatch">%1$s %2$s</string>
     <string name="text_apply_all">تطبيق التنسيق والحركة على كل النصوص</string>
+    <string name="text_apply_font_color_all">تطبيق الخط واللون فقط على كل النصوص</string>
     <string name="text_applied_all">طُبّق على كل النصوص.</string>
     <string name="text_drag_hint">اسحب النص على المعاينة لنقله، وحرّك إصبعين لتكبيره وتدويره.</string>
     <string name="tool_football">استوديو الكرة</string>
@@ -1060,6 +1065,7 @@
     <string name="fb_t_title_neon">عنوان نيون</string>
     <string name="fb_t_title_ribbon">عنوان بشريط عربي</string>
     <string name="fb_t_title_stack">عنوان متدرج</string>
+    <string name="fb_t_title_top5">ترتيب أفضل خمسة</string>
     <string name="fb_t_transition_doors">أبواب الفريقين</string>
     <string name="fb_t_transition_logo">شعار سينمائي</string>
     <string name="fb_t_transition_circle">دائرة الشعار</string>
@@ -1944,6 +1950,12 @@
     <string name="tool_adjust_layer">طبقة تعديل</string>
     <string name="tool_grid_screen">شاشة رباعية</string>
     <string name="matte_mask_freehand">رسم حر</string>
+    <string name="matte_mask_heart">قلب</string>
+    <string name="matte_mask_star">نجمة</string>
+    <string name="matte_layer_title">الشكل والخلفية الخضراء</string>
+    <string name="matte_layer_shapes">أشكال جاهزة</string>
+    <string name="matte_layer_hint">ما يُزال من الصورة يظهر تحته الفيديو.</string>
+    <string name="tool_layer_matte">شكل وكروما</string>
     <string name="matte_freehand_hint">ارسم بإصبعك حول الجزء الذي تريد إبقاءه</string>
     <string name="matte_outline">حد متوهج حول الشخص</string>
     <string name="matte_outline_yellow">أصفر</string>
@@ -1984,6 +1996,9 @@
     <string name="fx_sky_swap">تغيير السماء</string>
     <string name="fx_beat_zoom">زوم على الإيقاع</string>
     <string name="fx_beat_flash">وميض الإيقاع</string>
+    <string name="fx_lens_fix">تصحيح العدسة الواسعة</string>
+    <string name="fx_phone_frame">إطار هاتف</string>
+    <string name="fx_tv_frame">إطار تلفاز</string>
     <string name="fx_cat_color">ألوان</string>
     <string name="tool_goto">الذهاب لوقت</string>
     <string name="tool_history">سجل التعديلات</string>

@@ -227,6 +227,9 @@ val VisualEffect.labelRes: Int
         VisualEffect.SKY_SWAP -> R.string.fx_sky_swap
         VisualEffect.BEAT_ZOOM -> R.string.fx_beat_zoom
         VisualEffect.BEAT_FLASH -> R.string.fx_beat_flash
+        VisualEffect.LENS_FIX -> R.string.fx_lens_fix
+        VisualEffect.PHONE_FRAME -> R.string.fx_phone_frame
+        VisualEffect.TV_FRAME -> R.string.fx_tv_frame
     }
 
 @get:StringRes
@@ -397,6 +400,7 @@ val EdgeMotion.labelRes: Int
         EdgeMotion.BOUNCE -> R.string.motion_bounce
         EdgeMotion.WIPE -> R.string.motion_wipe
         EdgeMotion.WORDS -> R.string.motion_words
+        EdgeMotion.TYPEWRITER -> R.string.motion_typewriter
     }
 
 @get:StringRes

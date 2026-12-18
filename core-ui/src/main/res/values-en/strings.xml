@@ -622,6 +622,10 @@
     <string name="motion_bounce">Bounce</string>
     <string name="motion_wipe">Wipe</string>
     <string name="motion_words">Word by word</string>
+    <string name="motion_typewriter">Typewriter</string>
+    <string name="tool_typewriter">Typewriter with sound</string>
+    <string name="sound_typing">Typewriter keys</string>
+    <string name="typewriter_added">The text now types in with the sound of the keys.</string>
     <string name="loop_ken_burns_in">Slow zoom in</string>
     <string name="loop_ken_burns_out">Slow zoom out</string>
     <string name="loop_pan_left">Pan left</string>
@@ -750,6 +754,7 @@
     <string name="text_color_value">Lightness</string>
     <string name="text_color_swatch">%1$s %2$s</string>
     <string name="text_apply_all">Give every caption this style and motion</string>
+    <string name="text_apply_font_color_all">Give every text this font and colour only</string>
     <string name="text_applied_all">Applied to every caption.</string>
     <string name="text_drag_hint">Drag the text on the preview to move it. Use two fingers to resize and turn it.</string>
     <string name="tool_football">Football</string>
@@ -1060,6 +1065,7 @@
     <string name="fb_t_title_neon">Neon title</string>
     <string name="fb_t_title_ribbon">Ribbon title</string>
     <string name="fb_t_title_stack">Stacked title</string>
+    <string name="fb_t_title_top5">Top five ranking</string>
     <string name="fb_t_transition_doors">Team doors</string>
     <string name="fb_t_transition_logo">Cinematic crest</string>
     <string name="fb_t_transition_circle">Crest circle</string>
@@ -1944,6 +1950,12 @@
     <string name="tool_adjust_layer">Adjustment layer</string>
     <string name="tool_grid_screen">Grid of four</string>
     <string name="matte_mask_freehand">Freehand</string>
+    <string name="matte_mask_heart">Heart</string>
+    <string name="matte_mask_star">Star</string>
+    <string name="matte_layer_title">Shape and green screen</string>
+    <string name="matte_layer_shapes">Ready shapes</string>
+    <string name="matte_layer_hint">What is removed shows the video under it.</string>
+    <string name="tool_layer_matte">Shape and key</string>
     <string name="matte_freehand_hint">Draw around the part to keep</string>
     <string name="matte_outline">Glow outline</string>
     <string name="matte_outline_yellow">Yellow</string>
@@ -1984,6 +1996,9 @@
     <string name="fx_sky_swap">Sky swap</string>
     <string name="fx_beat_zoom">Beat zoom</string>
     <string name="fx_beat_flash">Beat flash</string>
+    <string name="fx_lens_fix">Wide lens fix</string>
+    <string name="fx_phone_frame">Phone frame</string>
+    <string name="fx_tv_frame">TV frame</string>
     <string name="fx_cat_color">Colour</string>
     <string name="tool_goto">Go to time</string>
     <string name="tool_history">Edit history</string>

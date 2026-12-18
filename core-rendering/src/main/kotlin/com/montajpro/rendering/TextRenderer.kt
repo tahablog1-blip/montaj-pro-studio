@@ -21,6 +21,7 @@ import com.montajpro.core.model.TextAlignSpec
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.hasArabic
 import com.montajpro.core.motion.Pose
+import com.montajpro.core.motion.TypedLetters
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -100,7 +101,7 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
         val alpha = style.opacityPercent.coerceIn(0, 100) / 100f * pose.alpha.coerceIn(0f, 1f)
         if (textSize <= 0f || alpha <= 0f || pose.scale <= 0f || pose.wipe <= 0f) return
         val paint = paint(caption.text, style, textSize)
-        val layout = layout(marked(caption, pose.words), paint, style, width)
+        val layout = layout(marked(caption, pose.words, pose.letters), paint, style, width)
         val rightToLeft = layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT
 
         val checkpoint = canvas.save()
@@ -112,7 +113,7 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
         canvas.scale(pose.scale, pose.scale)
         if (style.curvePercent != 0) {
             if (alpha < 1f) canvas.saveLayerAlpha(null, (alpha * 255).toInt())
-            drawCurved(canvas, revealed(caption.text, pose.words).toString(), paint, style, textSize)
+            drawCurved(canvas, revealed(caption.text, pose.words, pose.letters).toString(), paint, style, textSize)
             drawSpeaker(canvas, style, textSize, -textSize * 1.2f)
             canvas.restoreToCount(checkpoint)
             return
@@ -266,8 +267,8 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
     }
 
     /** The revealed text with the spoken word in the karaoke colour. */
-    private fun marked(caption: DrawnText, fraction: Float): CharSequence {
-        val shown = revealed(caption.text, fraction)
+    private fun marked(caption: DrawnText, fraction: Float, letters: Float = 1f): CharSequence {
+        val shown = revealed(caption.text, fraction, letters)
         val color = caption.style.karaokeArgb
         if (caption.highlight < 0 || color ushr 24 == 0L) return shown
         val word = Karaoke.range(caption.text, caption.highlight) ?: return shown
@@ -292,7 +293,15 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
     }
 
     /** The text with the words that have not appeared yet made invisible, so nothing moves. */
-    private fun revealed(text: String, fraction: Float): CharSequence {
+    private fun revealed(text: String, fraction: Float, letters: Float = 1f): CharSequence {
+        if (letters < 1f) {
+            // Typed letter by letter; spaces count, so the pace stays even.
+            val typed = TypedLetters.count(text, letters)
+            if (typed >= text.length) return text
+            return SpannableString(text).apply {
+                setSpan(Hidden(), typed, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
         if (fraction >= 1f) return text
         val words = WORD.findAll(text).toList()
         val shown = ceil(words.size * fraction.coerceAtLeast(0f)).toInt()

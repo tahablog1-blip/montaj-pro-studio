@@ -197,6 +197,9 @@ private fun clipTools(
             Tool("split-screen", MpIcons.SplitScreen, R.string.tool_split_screen, free) { vm.splitScreen() },
             Tool("grid-screen", MpIcons.Grid, R.string.tool_grid_screen, free) { vm.gridScreen() },
             Tool("corner", MpIcons.Pip, R.string.overlay_corner, free) { vm.overlayToCorner() },
+            Tool("layer-matte", MpIcons.Mask, R.string.tool_layer_matte, free, clip.matte.isActive) {
+                vm.openPanel(EditorPanel.MATTE)
+            },
             Tool("to-library", MpIcons.Star, R.string.tool_to_library, clip.media != null) { vm.saveToLibrary() },
             Tool("rotate", MpIcons.Rotate, R.string.tool_rotate, free) { vm.rotate() },
             Tool("mirror", MpIcons.Mirror, R.string.tool_mirror, free) { vm.mirror() },
@@ -215,6 +218,7 @@ private fun clipTools(
         track.type == TrackType.TEXT -> listOf(
             Tool("edit-text", MpIcons.Text, R.string.tool_edit, free) { vm.editSelectedText() },
             Tool("motion", MpIcons.Motion, R.string.tool_motion, free) { vm.editSelectedText(TextTab.MOTION) },
+            Tool("typewriter", MpIcons.Pen, R.string.tool_typewriter, free && clip.verse == null) { vm.typewriter() },
             Tool("follow", MpIcons.Locate, R.string.tool_follow, free, clip.pin.isNotEmpty()) { vm.openPanel(EditorPanel.PIN) },
         ) + common
 

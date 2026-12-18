@@ -214,4 +214,61 @@ internal val TITLE_TEMPLATES: List<GraphicTemplate> = listOf(
             crest(TeamSide.AWAY, Box.centred(start + way * 185f, top - 90f, 108f))
         }
     },
+
+    // A ranking of five, shown from fifth to first so the best comes last.
+    GraphicTemplate(
+        "title.top5", GraphicCategory.TITLE, GraphicStyle.SPORTS_3D, EnterMotion.FADE, ExitMotion.FADE, HoldMotion.NONE,
+        FromSide.BOTTOM, Backdrop.NONE, 7000, 0.5f, 0.5f, emptySet(), titleTexts, emptyList(),
+        listOf("title", "rows"),
+    ) { topFive() },
 )
+
+/** The five names typed in the second line, split at commas; placeholders where fewer were typed. */
+internal fun rankedNames(typed: String?, rtl: Boolean): List<String> {
+    val names = typed.orEmpty().split('،', ',', '|', '\n').map { it.trim() }.filter { it.isNotEmpty() }.take(5)
+    return List(5) { i -> names.getOrNull(i) ?: if (rtl) "الاسم ${i + 1}" else "Name ${i + 1}" }
+}
+
+private fun Painter.topFive() {
+    val color = accent(Colors.GOLD)
+    val names = rankedNames(spec.texts[TextField.SUBTITLE], rtl)
+    val width = minOf(w - 160f, 980f)
+    val row = minOf(130f, (h - 340f) / 5.6f)
+    val top = cy - row * 2.5f + 40f
+    val way = if (rtl) -1f else 1f
+    val near = cx - way * width / 2
+    part("title", cx, top - row) {
+        val shown = easeOut(ramp(time, 0f, 0.5f))
+        text(
+            said(TextField.TITLE, if (rtl) "أفضل 5" else "TOP 5"), cx, top - row * 0.9f, row * 0.7f, textColor(),
+            maxWidth = width, shadow = softShadow(),
+        )
+        rect(Box.centred(cx, top - row * 0.35f, width * 0.4f * shown, 8f), color, radius = 4f)
+    }
+    part("rows", cx, cy) {
+        for (rank in 5 downTo 1) {
+            val i = rank - 1
+            // Fifth comes first; each one a beat after the one before, and first place
+            // lands by the middle of the graphic however short it is.
+            val beat = (duration * 0.5f / 5.5f).coerceIn(0.12f, 0.55f)
+            val begin = beat + (5 - rank) * beat
+            val p = easeOut(ramp(time, begin, begin + beat * 0.85f))
+            if (p <= 0f) continue
+            val y = top + row * i + row / 2
+            val box = Box.centred(cx, y, width, row * 0.82f)
+            group(dx = -way * (1f - p) * 120f, alpha = p) {
+                val first = rank == 1
+                rect(box, if (first) Colors.alpha(color, 0.92f) else Colors.alpha(panelColor(Colors.INK), 0.86f), radius = 18f, shadow = softShadow(0.7f))
+                val badge = Box.centred(near + way * row * 0.5f, y, row * 0.74f, row * 0.74f)
+                oval(badge.cx, badge.cy, badge.w / 2, color = if (first) Colors.WHITE else color)
+                text(ltr("$rank"), badge.cx, badge.cy + row * 0.02f, row * 0.48f, if (first) color else Colors.on(color))
+                val anchor = if (rtl) Anchor.RIGHT else Anchor.LEFT
+                text(
+                    names[i], near + way * row * 1.05f, y, row * 0.42f,
+                    if (first) Colors.on(color) else textOn(panelColor(Colors.INK)), anchor, width - row * 1.3f,
+                )
+                if (first) burst(badge.cx, badge.cy, 14, Colors.WHITE, row * 1.1f, from = begin + beat * 0.5f)
+            }
+        }
+    }
+}

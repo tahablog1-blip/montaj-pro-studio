@@ -23,6 +23,8 @@ data class Pose(
     val wipe: Float = 1f,
     /** How much of a caption's words have appeared, 0..1. */
     val words: Float = 1f,
+    /** How much of a caption's letters have been typed, 0..1. */
+    val letters: Float = 1f,
 ) {
     val isRest: Boolean
         get() = this == REST
@@ -105,6 +107,7 @@ object MotionMath {
 
             EdgeMotion.WIPE -> base.copy(wipe = base.wipe * raw)
             EdgeMotion.WORDS -> base.copy(words = base.words * raw)
+            EdgeMotion.TYPEWRITER -> base.copy(letters = base.letters * raw)
         }
     }
 

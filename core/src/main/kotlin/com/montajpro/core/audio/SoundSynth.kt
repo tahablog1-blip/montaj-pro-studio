@@ -122,6 +122,32 @@ object SoundSynth {
         }
     }
 
+    /**
+     * A typewriter: a key strike at each of [strokesUs], each one a little different, in a sound
+     * [lengthUs] long.
+     */
+    fun typing(strokesUs: List<Long>, lengthUs: Long, seed: Int = 11): ShortArray {
+        val n = (lengthUs * SAMPLE_RATE / 1_000_000L).toInt().coerceAtLeast(1)
+        val out = FloatArray(n)
+        val random = Random(seed)
+        val strike = (0.035 * SAMPLE_RATE).toInt()
+        for (at in strokesUs) {
+            val start = (at * SAMPLE_RATE / 1_000_000L).toInt()
+            val pitch = 2200.0 + random.nextDouble() * 900.0
+            val loud = 0.7f + random.nextFloat() * 0.3f
+            for (i in 0 until strike) {
+                val k = start + i
+                if (k !in 0 until n) break
+                val t = i.toDouble() / SAMPLE_RATE
+                val body = sin(2 * PI * pitch * t) * exp(-t * 160)
+                val noise = (random.nextFloat() * 2 - 1) * exp(-t * 90)
+                out[k] += (loud * (0.5 * body + 0.5 * noise)).toFloat()
+            }
+        }
+        fade(out, edgeSeconds = 0.002)
+        return toPcm(out)
+    }
+
     /** Scales to a safe loudness and turns into 16-bit samples. */
     private fun toPcm(out: FloatArray): ShortArray {
         var peak = 0f

@@ -16,6 +16,7 @@ import com.montajpro.core.model.EFFECT_SPEED_RANGE
 import com.montajpro.core.model.EdgeMotion
 import com.montajpro.core.model.EffectValue
 import com.montajpro.core.model.MAIN_TRACK_ID
+import com.montajpro.core.model.KeyMode
 import com.montajpro.core.model.MaskShape
 import com.montajpro.core.model.MAX_MOTION_US
 import com.montajpro.core.model.MAX_STILL_US
@@ -40,6 +41,7 @@ import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.VisualEffect
 import com.montajpro.core.motion.Keyframes
+import com.montajpro.core.motion.TypedLetters
 import com.montajpro.core.motion.shiftPinned
 import com.montajpro.core.motion.shifted
 import com.montajpro.core.quran.QuranFonts
@@ -76,6 +78,7 @@ private const val CUT_TOUCH_US = 2_000L
 
 /** The shortest stretch that [TimelineEditor.bleep] hides. */
 private const val MIN_BLEEP_US = MIN_CLIP_US
+private const val TYPING_TAIL_US = 100_000L
 
 private val SOUND_TRACKS = setOf(TrackType.VIDEO, TrackType.MUSIC, TrackType.VOICE, TrackType.SFX)
 
@@ -909,8 +912,18 @@ class TimelineEditor(private val newId: () -> String) {
         editPicture(project, clipId) { it.copy(color = color) }
 
     /** Green screen, background removal and a shape mask on a clip of the video track. */
-    fun setMatte(project: Project, clipId: String, matte: Matte): EditResult =
-        editPicture(project, clipId) { it.copy(matte = matte.clamped()) }
+    fun setMatte(project: Project, clipId: String, matte: Matte): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.type == TrackType.OVERLAY) {
+            // A picture in picture is drawn on its own: it takes a colour key and a shape, and what
+            // they remove shows the film under it, so there is nothing to fill and no person model.
+            if (clip.media == null) return reject(RejectReason.WRONG_KIND)
+            if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+            if (matte.key == KeyMode.PERSON) return reject(RejectReason.WRONG_KIND)
+            return edit(project, clipId) { it.copy(matte = matte.clamped()) }
+        }
+        return editPicture(project, clipId) { it.copy(matte = matte.clamped()) }
+    }
 
     /** The path a text or graphic follows to stay on something in the video; empty to stop following. */
     fun setPin(project: Project, clipId: String, pin: List<PinPoint>): EditResult {
@@ -975,6 +988,72 @@ class TimelineEditor(private val newId: () -> String) {
                 track
             } else {
                 track.copy(clips = track.clips.map { restyled(it, source) })
+            }
+        }
+        if (tracks == project.tracks) return reject(RejectReason.NO_CHANGE)
+        return success(project.copy(tracks = tracks), sourceClipId)
+    }
+
+    /**
+     * Types [clipId]'s text in letter by letter, at a quick typist's pace, and puts the sound of the
+     * keys, [typing], on a free sound track under it. Quran text keeps its own entrance.
+     */
+    fun typewriter(project: Project, clipId: String, typing: MediaRef?): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (!clip.isText || clip.text.isNullOrEmpty()) return reject(RejectReason.WRONG_KIND)
+        if (clip.verse != null) return reject(RejectReason.SCRIPTURE)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        val typingUs = minOf(TypedLetters.durationUs(clip.text), maxOf(MIN_MOTION_US, clip.durationUs - MIN_MOTION_US))
+        val typed = clip.copy(motion = clip.motion.copy(enter = EdgeMotion.TYPEWRITER, enterUs = typingUs))
+        var next = project.withClipReplaced(track, typed)
+        if (typing != null) {
+            val length = minOf(typing.durationUs, typingUs + TYPING_TAIL_US)
+            val sound = Clip(
+                id = newId(),
+                startUs = clip.startUs,
+                sourceInUs = 0,
+                sourceOutUs = length,
+                media = typing,
+                volumePercent = 60,
+            )
+            val placed = placeOnFreeTrack(next, sound, TrackType.SFX)
+            if (placed is EditResult.Success) next = placed.project
+        }
+        return success(next, clipId)
+    }
+
+    /**
+     * Gives every ordinary text the font and colours of [sourceClipId], and nothing else: each keeps
+     * its own size, place, background and motion. Quran text is left as it is.
+     */
+    fun applyFontAndColorToAll(project: Project, sourceClipId: String): EditResult {
+        val source = project.findClip(sourceClipId)?.second ?: return reject(RejectReason.NOT_FOUND)
+        if (!source.isText) return reject(RejectReason.WRONG_KIND)
+        val style = source.textStyle ?: return reject(RejectReason.NO_CHANGE)
+        val tracks = project.tracks.map { track ->
+            if (track.type != TrackType.TEXT || track.locked) {
+                track
+            } else {
+                track.copy(
+                    clips = track.clips.map { clip ->
+                        val own = clip.textStyle
+                        if (clip.verse != null || own == null) {
+                            clip
+                        } else {
+                            clip.copy(
+                                textStyle = own.copy(
+                                    font = style.font,
+                                    bold = style.bold,
+                                    colorArgb = style.colorArgb,
+                                    gradientArgb = style.gradientArgb,
+                                    gradientVertical = style.gradientVertical,
+                                    strokeColorArgb = style.strokeColorArgb,
+                                    strokePermille = style.strokePermille,
+                                ),
+                            )
+                        }
+                    },
+                )
             }
         }
         if (tracks == project.tracks) return reject(RejectReason.NO_CHANGE)

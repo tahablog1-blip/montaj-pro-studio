@@ -459,6 +459,29 @@ vec2 chroma(vec3 c) {
   return vec2(-0.1687 * c.r - 0.3313 * c.g + 0.5 * c.b, 0.5 * c.r - 0.4187 * c.g - 0.0813 * c.b);
 }
 
+// Distance from a heart with its point at the bottom and its top at about 1.1, negative inside.
+float heartDistance(vec2 p) {
+  p.x = abs(p.x);
+  if (p.y + p.x > 1.0) return length(p - vec2(0.25, 0.75)) - 0.35355339;
+  vec2 a = p - vec2(0.0, 1.0);
+  vec2 b = p - 0.5 * max(p.x + p.y, 0.0);
+  return sqrt(min(dot(a, a), dot(b, b))) * sign(p.x - p.y);
+}
+
+// Distance from a five-pointed star with a point at the top, one unit out, negative inside.
+float starDistance(vec2 p) {
+  vec2 k1 = vec2(0.809016994, -0.587785252);
+  vec2 k2 = vec2(-0.809016994, -0.587785252);
+  p.x = abs(p.x);
+  p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+  p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+  p.x = abs(p.x);
+  p.y -= 1.0;
+  vec2 ba = 0.45 * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
+  float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
+}
+
 // A point given in the mask's own turned frame, back in texture coordinates.
 vec2 maskToUv(vec2 r, vec2 scale) {
   float s = sin(uAngle);
@@ -499,7 +522,7 @@ void main() {
     float near = 1.0 - smoothstep(uTolerance, uTolerance + uSoftness + 0.2, d);
     c = mix(c, vec3(luma(c)), uSpill * near);
   }
-  if (uMaskKind > 3.5) {
+  if (uMaskKind > 3.5 && uMaskKind < 4.5) {
     vec2 scale = uResolution / min(uResolution.x, uResolution.y);
     float odd = 0.0;
     float near = 10.0;
@@ -533,8 +556,14 @@ void main() {
     } else if (uMaskKind < 2.5) {
       float edge = length(p / max(uHalf, vec2(0.001)));
       inside = 1.0 - smoothstep(1.0 - uFeather, 1.0 + uFeather + 0.001, edge);
-    } else {
+    } else if (uMaskKind < 3.5) {
       inside = 1.0 - smoothstep(-uFeather * 0.5, uFeather * 0.5 + 0.001, p.y);
+    } else {
+      vec2 q = p / max(uHalf, vec2(0.001));
+      float d = uMaskKind < 5.5
+        ? heartDistance(vec2(q.x * 0.604, (q.y + 1.0) * 0.552)) / 0.552
+        : starDistance(q);
+      inside = 1.0 - smoothstep(-uFeather * 0.5, uFeather * 0.5 + 0.001, d);
     }
     if (uInvert > 0.5) inside = 1.0 - inside;
     keep *= inside;

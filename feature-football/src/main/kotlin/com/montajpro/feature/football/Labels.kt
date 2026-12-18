@@ -77,6 +77,7 @@ internal fun templateName(id: String): Int = when (id) {
     "title.neon" -> R.string.fb_t_title_neon
     "title.ribbon" -> R.string.fb_t_title_ribbon
     "title.stack" -> R.string.fb_t_title_stack
+    "title.top5" -> R.string.fb_t_title_top5
     "transition.doors" -> R.string.fb_t_transition_doors
     "transition.logo" -> R.string.fb_t_transition_logo
     "transition.circle" -> R.string.fb_t_transition_circle

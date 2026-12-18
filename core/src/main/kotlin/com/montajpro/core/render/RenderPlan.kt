@@ -75,6 +75,8 @@ data class OverlayCue(
     val rotationDegrees: Int = 0,
     val fadeInUs: Long = 0,
     val fadeOutUs: Long = 0,
+    /** A colour key and a shape, in percent of the overlay's own picture. */
+    val matte: com.montajpro.core.model.Matte = com.montajpro.core.model.Matte(),
 )
 
 data class VideoSegment(
@@ -233,6 +235,7 @@ object RenderPlanner {
                 OverlayCue(
                     it.id, it.media!!, it.startUs, minOf(it.endUs, duration), it.sourceInUs,
                     it.transform, it.transformKeys, it.mirrored, it.rotationDegrees, it.fadeInUs, it.fadeOutUs,
+                    it.matte,
                 )
             }
 

@@ -27,6 +27,7 @@ import com.montajpro.core.graphics.TeamIdentity
 import com.montajpro.core.graphics.TextField
 import com.montajpro.core.graphics.TextNode
 import com.montajpro.core.graphics.formationLines
+import com.montajpro.core.graphics.rankedNames
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -249,5 +250,18 @@ class GraphicsTest {
         assertEquals(listOf(4, 3, 3), formationLines("9-9"))
         assertEquals(listOf(4, 3, 3), formationLines(""))
         assertEquals(listOf(4, 3, 3), formationLines("abc"))
+    }
+
+    @Test
+    fun `the top five ranking shows the typed names and keeps first place for last`() {
+        val design = GraphicCatalog.byId("title.top5")!!
+        val typed = GraphicSpec(template = design.id, texts = mapOf(TextField.TITLE to "أفضل الهدافين", TextField.SUBTITLE to "سالم، علي، فهد، ماجد، خالد"))
+        fun texts(fraction: Float) = flat(scene(typed, fraction = fraction).nodes).filterIsInstance<TextNode>().map { it.text }
+        val early = texts(0.2f)
+        assertTrue(early.contains("خالد"))
+        assertTrue(!early.contains("سالم"))
+        val late = texts(0.7f)
+        listOf("أفضل الهدافين", "سالم", "علي", "فهد", "ماجد", "خالد").forEach { assertTrue(it, late.contains(it)) }
+        assertEquals(listOf("A", "B", "Name 3", "Name 4", "Name 5"), rankedNames("A, B", rtl = false))
     }
 }

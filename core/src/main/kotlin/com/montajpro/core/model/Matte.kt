@@ -5,7 +5,12 @@ enum class KeyMode { NONE, COLOR, PERSON }
 
 /** The shape that keeps part of a clip and hides the rest. */
 /** FREEHAND is a closed outline the user draws with a finger, kept as [Matte.points]. */
-enum class MaskShape { NONE, RECTANGLE, ELLIPSE, LINE, FREEHAND }
+enum class MaskShape {
+    NONE, RECTANGLE, ELLIPSE, LINE, FREEHAND,
+
+    /** Shapes for a picture in picture; on the film they work like the others. */
+    HEART, STAR,
+}
 
 /** What shows where a clip's picture was removed. */
 enum class MatteFill {
@@ -18,7 +23,8 @@ enum class MatteFill {
 
 /**
  * Removing part of a main-track clip: a colour key (green or blue screen), the person cut out from
- * the background, and a shape mask. Positions and sizes are percent of the frame.
+ * the background, and a shape mask. Positions and sizes are percent of the frame. On a picture in
+ * picture they are percent of that picture, and what is removed shows the film under it.
  */
 data class Matte(
     val key: KeyMode = KeyMode.NONE,

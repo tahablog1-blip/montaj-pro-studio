@@ -248,6 +248,9 @@ enum class VisualEffect(
     SKY_SWAP(EffectCategory.WEATHER, setOf(COLOR)),
     BEAT_ZOOM(EffectCategory.MOVEMENT, setOf(SPEED)),
     BEAT_FLASH(EffectCategory.LIGHT, setOf(SPEED, COLOR)),
+    LENS_FIX(EffectCategory.MOVEMENT, setOf(SCALE)),
+    PHONE_FRAME(EffectCategory.FILM, setOf(SCALE, COLOR)),
+    TV_FRAME(EffectCategory.FILM, setOf(SCALE, COLOR)),
 }
 
 /**
@@ -563,6 +566,9 @@ enum class EdgeMotion(val textOnly: Boolean = false) {
     BOUNCE,
     WIPE(textOnly = true),
     WORDS(textOnly = true),
+
+    /** Letter by letter, as if typed. */
+    TYPEWRITER(textOnly = true),
 }
 
 /** Movement that lasts as long as the clip or caption does. */

@@ -83,6 +83,8 @@ object ShaderUniforms {
             MaskShape.ELLIPSE -> 2f
             MaskShape.LINE -> 3f
             MaskShape.FREEHAND -> if (m.points.size == FreehandMask.POINTS * 2) 4f else 0f
+            MaskShape.HEART -> 5f
+            MaskShape.STAR -> 6f
         }
         return mapOf(
             "uResolution" to size(width, height),

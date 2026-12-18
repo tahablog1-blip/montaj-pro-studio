@@ -8,6 +8,14 @@ import com.montajpro.core.model.VisualEffect
  */
 internal object MoreEffects {
 
+    private const val ROUND_BOX = """
+// Distance from a box with rounded corners, negative inside, in pixels.
+float roundBox(vec2 p, vec2 half, float radius) {
+  vec2 d = abs(p) - half + radius;
+  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
+}
+"""
+
     private const val TOOLS = """
 float noise(vec2 p) {
   vec2 i = floor(p);
@@ -758,6 +766,62 @@ float bayer(vec2 p) {
   float a = abs(mod(atan(q.y, q.x) + t * 0.35, slice) - slice * 0.5) + 1.2;
   vec3 result = pick(mirrored(unsquare(vec2(cos(a), sin(a)) * length(q) / uScale)));
 """,
+        )
+        VisualEffect.LENS_FIX -> look(
+            """
+  // A wide lens squeezes the edges towards the middle; drawing each point from nearer the
+  // centre spreads them out again. One unit is half the diagonal, so the corners stay inside.
+  vec2 q = (uv - 0.5) * 2.0 * uResolution / length(uResolution);
+  float r2 = dot(q, q);
+  float k = 0.32 * uIntensity * uScale;
+  vec2 from = q * (1.0 - k * r2) / (1.0 - k * 0.15);
+  vec2 back = from * length(uResolution) / uResolution * 0.5 + 0.5;
+  vec3 result = pick(clamp(back, 0.0, 1.0));
+""",
+        )
+        VisualEffect.PHONE_FRAME -> look(
+            """
+  vec2 p = (uv - 0.5) * uResolution;
+  float s = pixels();
+  vec2 body = 0.5 * uResolution - s * 0.05 * uScale;
+  vec2 screen = body - s * 0.035;
+  float outer = roundBox(p, body, s * 0.09);
+  float inner = roundBox(p, screen, s * 0.06);
+  vec2 inside = p / max(screen * 2.0, vec2(1.0)) + 0.5;
+  vec3 shown = pick(clamp(inside, 0.0, 1.0));
+  // The camera notch, at the top whichever way the phone is held.
+  vec2 notch = p - vec2(0.0, screen.y - s * 0.012);
+  float camera = roundBox(notch, vec2(s * 0.1, s * 0.022), s * 0.022);
+  vec3 phone = mix(vec3(0.05), shown, step(inner, 0.0));
+  phone = mix(phone, vec3(0.05), step(camera, 0.0));
+  phone = mix(phone, vec3(0.32), smoothstep(1.5, 0.0, abs(outer + 1.0)));
+  vec3 framed = mix(chosen(vec3(0.86, 0.87, 0.9)), phone, step(outer, 0.0));
+  vec3 result = mix(c, framed, uIntensity);
+""",
+            ROUND_BOX,
+        )
+        VisualEffect.TV_FRAME -> look(
+            """
+  vec2 p = (uv - 0.5) * uResolution;
+  float s = pixels();
+  vec2 body = 0.5 * uResolution - s * vec2(0.05, 0.09) * uScale;
+  body.y = max(body.y, s * 0.1);
+  vec2 screen = body - s * 0.05;
+  float outer = roundBox(p, body, s * 0.04);
+  float inner = roundBox(p, screen, s * 0.05);
+  vec2 inside = p / max(screen * 2.0, vec2(1.0)) + 0.5;
+  vec3 shown = pick(clamp(inside, 0.0, 1.0));
+  shown *= 0.9 + 0.1 * sin(inside.y * screen.y * 2.0);
+  shown += 0.08 * smoothstep(0.35, 0.0, abs(inside.x + inside.y - 0.55));
+  vec3 tv = mix(mix(vec3(0.09, 0.08, 0.07), vec3(0.16, 0.14, 0.12), uv.y), shown, step(inner, 0.0));
+  // Two short legs under the set.
+  vec2 leg = vec2(abs(p.x) - body.x * 0.6, p.y + body.y + s * 0.03);
+  float legs = step(abs(leg.x), s * 0.015) * step(abs(leg.y), s * 0.03);
+  vec3 wall = chosen(vec3(0.78, 0.72, 0.62));
+  vec3 framed = mix(mix(wall, vec3(0.08), legs), tv, step(outer, 0.0));
+  vec3 result = mix(c, framed, uIntensity);
+""",
+            ROUND_BOX,
         )
         VisualEffect.FISHEYE -> look(
             """

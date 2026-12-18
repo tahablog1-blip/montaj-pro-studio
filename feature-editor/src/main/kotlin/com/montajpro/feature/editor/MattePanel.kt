@@ -85,6 +85,10 @@ fun MattePanel(
     onFollow: () -> Unit = {},
     onStopFollow: () -> Unit = {},
     onUnfollow: () -> Unit = {},
+    /** A picture in picture: no person, no fill, and the shapes sit on the picture itself. */
+    layer: Boolean = false,
+    /** Width over height of that picture, so a circle comes out round. */
+    pictureAspect: Float = 1f,
 ) {
     fun pick(m: Matte) {
         onChange(m)
@@ -96,7 +100,7 @@ fun MattePanel(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.matte_title),
+                stringResource(if (layer) R.string.matte_layer_title else R.string.matte_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
@@ -106,8 +110,35 @@ fun MattePanel(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = MpDimens.SpaceL),
             verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
         ) {
-            Text(stringResource(R.string.matte_quick), style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+            if (layer) {
+                Text(stringResource(R.string.matte_layer_hint), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+                Text(stringResource(R.string.matte_layer_shapes), style = MaterialTheme.typography.labelLarge)
+                // A square box on the picture, as big as it can be, so a circle is round.
+                val (w, h) = if (pictureAspect >= 1f) (100 / pictureAspect).toInt() to 100 else 100 to (100 * pictureAspect).toInt()
+                Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                    listOf(
+                        Triple(MaskShape.ELLIPSE, MpIcons.Pip, R.string.matte_mask_ellipse),
+                        Triple(MaskShape.HEART, MpIcons.HeartFull, R.string.matte_mask_heart),
+                        Triple(MaskShape.STAR, MpIcons.StarFull, R.string.matte_mask_star),
+                    ).forEach { (shape, icon, label) ->
+                        MpIconAction(
+                            icon,
+                            stringResource(label),
+                            {
+                                pick(
+                                    matte.copy(
+                                        mask = shape, maskX = 50, maskY = 50, maskWidth = w, maskHeight = h,
+                                        maskAngle = 0, feather = 2, invert = false,
+                                    ),
+                                )
+                            },
+                            Modifier.testTag("matte-shape-${shape.name.lowercase()}"),
+                        )
+                    }
+                }
+            }
+            if (!layer) Text(stringResource(R.string.matte_quick), style = MaterialTheme.typography.labelLarge)
+            if (!layer) Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
                 MpIconAction(
                     MpIcons.Eye,
                     stringResource(R.string.matte_quick_face),
@@ -154,7 +185,7 @@ fun MattePanel(
 
             Text(stringResource(R.string.matte_key), style = MaterialTheme.typography.labelLarge)
             MpChoiceRow(
-                options = KeyChoice.entries,
+                options = if (layer) KeyChoice.entries - KeyChoice.PERSON else KeyChoice.entries,
                 selected = matte.keyChoice(),
                 label = { stringResource(it.label) },
                 onSelect = {
@@ -232,6 +263,8 @@ fun MattePanel(
                             MaskShape.ELLIPSE -> R.string.matte_mask_ellipse
                             MaskShape.LINE -> R.string.matte_mask_line
                             MaskShape.FREEHAND -> R.string.matte_mask_freehand
+                            MaskShape.HEART -> R.string.matte_mask_heart
+                            MaskShape.STAR -> R.string.matte_mask_star
                         },
                     )
                 },
@@ -266,7 +299,7 @@ fun MattePanel(
                 }
             }
 
-            if (matte.isActive) {
+            if (matte.isActive && !layer) {
                 Text(stringResource(R.string.matte_fill), style = MaterialTheme.typography.labelLarge)
                 MpChoiceRow(
                     options = FillChoice.entries,

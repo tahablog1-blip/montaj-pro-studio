@@ -1208,6 +1208,28 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    /** Types the selected text in letter by letter, with the sound of the keys under it. */
+    fun typewriter() {
+        val current = project ?: return
+        val id = state.value.selectedClipId ?: return
+        val clip = current.findClip(id)?.second ?: return
+        val text = clip.text?.takeIf { clip.isText && clip.verse == null } ?: return
+        viewModelScope.launch {
+            val typingUs = minOf(
+                com.montajpro.core.motion.TypedLetters.durationUs(text),
+                maxOf(com.montajpro.core.model.MIN_MOTION_US, clip.durationUs - com.montajpro.core.model.MIN_MOTION_US),
+            )
+            val sound = MadeSounds.typing(context, text, typingUs, context.getString(R.string.sound_typing))
+            val now = project ?: return@launch
+            val done = editor.typewriter(now, id, sound)
+            commit(done)
+            if (done is EditResult.Success) {
+                note(R.string.typewriter_added)
+                preview.playWhenShown(clip.startUs..clip.startUs + typingUs + 300_000L)
+            }
+        }
+    }
+
     // region My clips
 
     private val clipLibrary = ClipLibrary(context)
@@ -1516,6 +1538,12 @@ class EditorViewModel @Inject constructor(
         val current = project ?: return
         val id = state.value.textDraft?.clipId ?: return
         finishApplyToAll(editor.applyCaptionStyleToAll(current, id), captions = true)
+    }
+
+    fun applyFontAndColorToAll() {
+        val current = project ?: return
+        val id = state.value.textDraft?.clipId ?: return
+        finishApplyToAll(editor.applyFontAndColorToAll(current, id), captions = true)
     }
 
     /**
