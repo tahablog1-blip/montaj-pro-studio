@@ -215,6 +215,19 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                     tag = { "export-aspect-${it?.name ?: "project"}" },
                 )
                 if (state.aspect != null) Hint(stringResource(R.string.export_aspect_hint))
+                // Three shapes in one go sits with the shape it replaces, not under the main button.
+                if (settings.format != FileFormat.GIF && settings.partSeconds == 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceM)) {
+                        MpActionButton(
+                            MpIcons.Aspect,
+                            stringResource(R.string.export_series),
+                            { go(true) },
+                            Modifier.testTag("export-series"),
+                            enabled = state.durationUs > 0 && state.supported && !state.busyElsewhere,
+                        )
+                        Hint(stringResource(R.string.export_series_hint), Modifier.weight(1f))
+                    }
+                }
             }
             MpSection(stringResource(R.string.export_section_picture), icon = MpIcons.Video, tag = "export-section-picture") {
                 MpChoiceRow(
@@ -359,16 +372,6 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                     enabled = state.durationUs > 0 && state.supported && !state.busyElsewhere,
                     modifier = Modifier.fillMaxWidth().testTag("export-start"),
                 )
-                if (state.settings.format != FileFormat.GIF && state.settings.partSeconds == 0) {
-                    MpActionButton(
-                        MpIcons.Aspect,
-                        stringResource(R.string.export_series),
-                        { go(true) },
-                        Modifier.testTag("export-series"),
-                        enabled = state.durationUs > 0 && state.supported && !state.busyElsewhere,
-                    )
-                    Hint(stringResource(R.string.export_series_hint))
-                }
             }
         }
     }
@@ -410,8 +413,8 @@ private fun Credits(text: String) {
 }
 
 @Composable
-private fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+private fun Hint(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MpColors.Muted, modifier = modifier)
 }
 
 @Composable

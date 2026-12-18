@@ -2492,6 +2492,7 @@ STRINGS = {
     "export_section_picture": ('الصورة', 'Picture'),
     "export_section_size": ('الحجم والتقسيم', 'Size and parts'),
     "export_section_sound": ('الصوت', 'Sound'),
+    "choice_none": ('اختر', 'Choose'),
 }
 
 

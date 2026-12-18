@@ -2395,4 +2395,5 @@
     <string name="export_section_picture">الصورة</string>
     <string name="export_section_size">الحجم والتقسيم</string>
     <string name="export_section_sound">الصوت</string>
+    <string name="choice_none">اختر</string>
 </resources>

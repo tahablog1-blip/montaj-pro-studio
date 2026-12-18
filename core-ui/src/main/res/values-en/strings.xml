@@ -2395,4 +2395,5 @@
     <string name="export_section_picture">Picture</string>
     <string name="export_section_size">Size and parts</string>
     <string name="export_section_sound">Sound</string>
+    <string name="choice_none">Choose</string>
 </resources>

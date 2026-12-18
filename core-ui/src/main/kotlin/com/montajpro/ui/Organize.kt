@@ -107,7 +107,8 @@ fun <T> MpDropdown(
 ) {
     var open by remember { mutableStateOf(false) }
     val names = options.map { label(it) }
-    val current = options.indexOf(selected).takeIf { it >= 0 }?.let { names[it] } ?: "—"
+    val current = options.indexOf(selected).takeIf { it >= 0 }?.let { names[it] }
+        ?: androidx.compose.ui.res.stringResource(R.string.choice_none)
     val tags = tag?.let { t -> options.map(t) }.orEmpty()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs)) {
         if (title != null) Text(title, style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
@@ -132,6 +133,7 @@ fun <T> MpDropdown(
                 Text(
                     current,
                     style = MaterialTheme.typography.bodyLarge,
+                    color = if (options.contains(selected)) MpColors.OnSurface else MpColors.Muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
