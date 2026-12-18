@@ -26,6 +26,7 @@ import com.montajpro.core.model.TrackType
 import com.montajpro.core.tactics.RingStyle
 import com.montajpro.core.tactics.TacticKind
 import com.montajpro.studio.support.DeviceSetup
+import com.montajpro.studio.support.scrollToIfCan
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.studio.support.ExportedVideo
 import com.montajpro.studio.support.TestMedia
@@ -120,9 +121,9 @@ class TacticStudioTest {
         compose.waitForIdle()
     }
 
+    /** Presses a button or chip, or picks the choice from its menu. */
     private fun press(tag: String) {
-        app.awaitTag(tag)
-        compose.onNodeWithTag(tag).performScrollTo().performClick()
+        app.choose(tag)
         compose.waitForIdle()
     }
 

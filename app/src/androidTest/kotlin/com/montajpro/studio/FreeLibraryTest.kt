@@ -22,6 +22,7 @@ import com.montajpro.core.library.StockType
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.TrackType
 import com.montajpro.studio.support.DeviceSetup
+import com.montajpro.studio.support.scrollToIfCan
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.ui.R
 import dagger.hilt.android.EntryPointAccessors
@@ -245,12 +246,12 @@ class FreeLibraryTest {
     /** The later suggestions start outside the screen. */
     private fun suggest(name: String) {
         app.awaitTag("stock-suggest-$name")
-        compose.onNodeWithTag("stock-suggest-$name").performScrollTo().performClick()
+        compose.onNodeWithTag("stock-suggest-$name").scrollToIfCan().performClick()
         compose.waitForIdle()
     }
 
     private fun close() {
-        compose.onNodeWithTag("stock-details-close").performScrollTo().performClick()
+        compose.onNodeWithTag("stock-details-close").scrollToIfCan().performClick()
         compose.waitForIdle()
     }
 

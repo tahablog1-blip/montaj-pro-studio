@@ -57,6 +57,7 @@ import com.montajpro.rendering.DrawnText
 import com.montajpro.rendering.ExportEngine
 import com.montajpro.rendering.TextRenderer
 import com.montajpro.studio.support.DeviceSetup
+import com.montajpro.studio.support.scrollToIfCan
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.studio.support.ExportedVideo
 import com.montajpro.studio.support.captionPixels
@@ -280,7 +281,7 @@ class QuranFlowTest {
         settle(1_500)
         app.screenshot("quran-maker-end")
 
-        compose.onNodeWithTag("quran-surah").performScrollTo().performClick()
+        compose.onNodeWithTag("quran-surah").scrollToIfCan().performClick()
         app.awaitTag("surah-search")
         app.screenshot("quran-surahs")
         compose.onNodeWithTag("surah-search").performTextReplacement(IKHLAS_TYPED)

@@ -16,6 +16,7 @@ import com.montajpro.core.audio.CrowdMoment
 import com.montajpro.core.audio.CrowdReactions
 import com.montajpro.core.audio.MadeSound
 import com.montajpro.studio.support.DeviceSetup
+import com.montajpro.studio.support.scrollToIfCan
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.studio.support.TestMedia
 import com.montajpro.ui.MpChoiceTags
@@ -46,14 +47,14 @@ class PanelScrollTest {
             app.click("nav-settings")
             app.awaitTag("settings-general")
             // Export defaults start folded; opening them shows the menus, and a menu sets a value.
-            app.click("settings-export-header")
+            app.choose("settings-export-header")
             app.awaitTag("settings-export")
             app.choose("settings-fps-25")
             app.await("25 frames to be chosen") {
                 compose.onAllNodes(hasStateDescriptionContaining("25")).fetchSemanticsNodes().isNotEmpty()
             }
             app.choose("settings-fps-30")
-            app.click("settings-about-header")
+            app.choose("settings-about-header")
             app.awaitTag("settings-about")
             seeLast("settings-about")
         }
@@ -76,9 +77,9 @@ class PanelScrollTest {
         step("91-scroll-crowd-library") {
             open("stands", "crowd-panel")
             app.click("crowd-tab-library")
-            compose.onNodeWithTag("crowd-kind-${CrowdMoment.GOAL.name.lowercase()}").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNodeWithTag("crowd-kind-${CrowdMoment.GOAL.name.lowercase()}").scrollToIfCan().performSemanticsAction(SemanticsActions.OnClick)
             seeLast("crowd-sound-${CrowdReactions.of(CrowdMoment.GOAL).last().id}")
-            compose.onNodeWithTag("crowd-kind-${CrowdMoment.CHANT.name.lowercase()}").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNodeWithTag("crowd-kind-${CrowdMoment.CHANT.name.lowercase()}").scrollToIfCan().performSemanticsAction(SemanticsActions.OnClick)
             // The strip slides sideways, so the press goes to the button itself wherever it sits.
             app.await("the chant sounds") { app.exists("crowd-sound-${CrowdReactions.of(CrowdMoment.CHANT).first().id}") }
             seeLast("crowd-sound-${CrowdReactions.of(CrowdMoment.CHANT).last().id}")
@@ -112,7 +113,7 @@ class PanelScrollTest {
 
     private fun seeLast(tag: String) {
         app.awaitTag(tag)
-        compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(tag).scrollToIfCan().assertIsDisplayed()
     }
 
     private fun createProject() {

@@ -22,6 +22,7 @@ import com.montajpro.core.codec.ProjectCodec
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TrackType
 import com.montajpro.studio.support.DeviceSetup
+import com.montajpro.studio.support.scrollToIfCan
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.studio.support.ExportedVideo
 import com.montajpro.studio.support.TestMedia
@@ -151,7 +152,7 @@ class EditingScenarioTest {
         // As a person would: the button is pressed once the keyboard is there. Pressing it earlier
         // lets a slow device open the keyboard after it was asked to close.
         app.await("the keyboard to open") { app.keyboardVisible() }
-        compose.onNodeWithTag("text-add").performScrollTo().performClick()
+        compose.onNodeWithTag("text-add").scrollToIfCan().performClick()
         app.await("the keyboard to close") { !app.keyboardVisible() }
         app.awaitFilledPreview("after the keyboard closed")
         // The panel stays on the new caption, in the timeline's place, until it is closed.

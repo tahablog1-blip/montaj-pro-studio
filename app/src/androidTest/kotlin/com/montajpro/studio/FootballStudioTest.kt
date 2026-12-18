@@ -27,6 +27,7 @@ import com.montajpro.core.graphics.TextField
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.TrackType
 import com.montajpro.studio.support.DeviceSetup
+import com.montajpro.studio.support.scrollToIfCan
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.studio.support.ExportedVideo
 import com.montajpro.studio.support.TestMedia
@@ -174,10 +175,10 @@ class FootballStudioTest {
 
         // Styles are folded away until asked for.
         press("fb-filters")
-        compose.onNodeWithTag("fb-style-NEON").performScrollTo().performClick()
+        compose.onNodeWithTag("fb-style-NEON").scrollToIfCan().performClick()
         compose.waitForIdle()
         app.screenshot("football-filters")
-        compose.onNodeWithTag("fb-style-all").performScrollTo().performClick()
+        compose.onNodeWithTag("fb-style-all").scrollToIfCan().performClick()
         press("fb-filters")
         app.await("the styles to fold away") { !app.exists("fb-style-all") }
 

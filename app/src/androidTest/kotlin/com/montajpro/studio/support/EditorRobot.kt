@@ -106,11 +106,11 @@ class EditorRobot(private val rule: MontajRule) {
     fun choose(tag: String) {
         awaitChoice(tag)
         if (!exists(tag)) {
-            rule.onNode(menuHolding(tag)).performScrollTo().performClick()
+            rule.onNode(menuHolding(tag)).scrollToIfCan().performClick()
             awaitTag(tag)
             rule.onNodeWithTag(tag).performClick()
         } else {
-            rule.onNodeWithTag(tag).performScrollTo().performClick()
+            rule.onNodeWithTag(tag).scrollToIfCan().performClick()
         }
         rule.waitForIdle()
     }

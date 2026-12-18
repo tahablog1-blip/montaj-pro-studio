@@ -35,6 +35,7 @@ import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionKind
 import com.montajpro.core.model.VisualEffect
 import com.montajpro.studio.support.DeviceSetup
+import com.montajpro.studio.support.scrollToIfCan
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.studio.support.ExportedVideo
 import com.montajpro.studio.support.TestMedia
@@ -129,10 +130,7 @@ class LookAndTextTest {
         app.awaitPreview()
     }
 
-    private fun scrollAndClick(tag: String) {
-        app.awaitTag(tag)
-        compose.onNodeWithTag(tag).performScrollTo().performClick()
-    }
+    private fun scrollAndClick(tag: String) = app.choose(tag)
 
     private fun filterAndEffect() {
         app.click("clip-VIDEO-0")
@@ -286,7 +284,7 @@ class LookAndTextTest {
     }
 
     private fun textTab(name: String) {
-        compose.onNodeWithTag("text-tab-$name").performScrollTo().performClick()
+        compose.onNodeWithTag("text-tab-$name").scrollToIfCan().performClick()
         compose.waitForIdle()
     }
 
@@ -297,7 +295,7 @@ class LookAndTextTest {
         app.awaitTag("text-input")
         compose.onNodeWithTag("text-input").performTextInput(CAPTION)
         app.await("the keyboard to open") { app.keyboardVisible() }
-        compose.onNodeWithTag("text-add").performScrollTo().performClick()
+        compose.onNodeWithTag("text-add").scrollToIfCan().performClick()
         app.await("the keyboard to close") { !app.keyboardVisible() }
         awaitCaption("the new caption") { true }
 

@@ -26,6 +26,7 @@ import com.montajpro.core.model.TrackType
 import com.montajpro.core.tactics.TacticGeometry
 import com.montajpro.core.tactics.TacticKind
 import com.montajpro.studio.support.DeviceSetup
+import com.montajpro.studio.support.scrollToIfCan
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.studio.support.ExportedVideo
 import com.montajpro.studio.support.TestMedia
@@ -149,7 +150,7 @@ class PlayerTrackingTest {
 
     /** The ready-made analysis offers its plays and waits for a touch on the side to analyse. */
     private fun autoPanel() {
-        compose.onNodeWithTag("tactics-auto-card").performScrollTo().performClick()
+        compose.onNodeWithTag("tactics-auto-card").scrollToIfCan().performClick()
         app.awaitTag("tactics-follow")
         app.awaitChoice("tactics-auto-FULL")
         app.choose("tactics-auto-PRESS")
@@ -158,14 +159,14 @@ class PlayerTrackingTest {
         app.choose("tactics-mark-SPOTLIGHT")
         compose.waitForIdle()
         app.screenshot("auto-pick")
-        compose.onNodeWithTag("tactics-follow-cancel").performScrollTo().performClick()
+        compose.onNodeWithTag("tactics-follow-cancel").scrollToIfCan().performClick()
         app.awaitTag("tactics-tools")
         assertEquals("Something was added before a touch", 0, elements().size)
     }
 
     /** The AI reading opens, shows what it would send, and cannot run before a key is saved. */
     private fun coachPanel() {
-        compose.onNodeWithTag("coach-card").performScrollTo().performClick()
+        compose.onNodeWithTag("coach-card").scrollToIfCan().performClick()
         app.awaitTag("coach-notice")
         app.awaitTag("coach-key")
         app.choose("coach-provider-GROQ")
@@ -180,7 +181,7 @@ class PlayerTrackingTest {
     }
 
     private fun nobody() {
-        compose.onNodeWithTag("tactics-follow-new").performScrollTo().performClick()
+        compose.onNodeWithTag("tactics-follow-new").scrollToIfCan().performClick()
         app.awaitTag("tactics-follow")
         app.screenshot("track-pick")
         // While the finger is down a lens shows the picture under it, and the choice is made on lifting.
