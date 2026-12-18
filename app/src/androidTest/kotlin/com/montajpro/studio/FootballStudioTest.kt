@@ -175,12 +175,12 @@ class FootballStudioTest {
 
         // Styles are folded away until asked for.
         press("fb-filters")
-        compose.onNodeWithTag("fb-style-NEON").scrollToIfCan().performClick()
+        app.choose("fb-style-NEON")
         compose.waitForIdle()
         app.screenshot("football-filters")
-        compose.onNodeWithTag("fb-style-all").scrollToIfCan().performClick()
+        app.choose("fb-style-all")
         press("fb-filters")
-        app.await("the styles to fold away") { !app.exists("fb-style-all") }
+        app.await("the styles to fold away") { !app.exists("fb-style-menu") }
 
         press("fb-favorite-score.bar")
         tab("favorites")
