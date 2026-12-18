@@ -122,6 +122,9 @@ internal fun PropertiesPanel(viewModel: TacticStudioViewModel, state: StudioUiSt
                 tint = MpColors.Success,
             )
         }
+        QuickColors(element.spec.style.color, "tactics-quick-color", allowNone = false, onChoose = { color ->
+            if (color != null) viewModel.quickColor(color)
+        })
         MpChoiceRow(
             options = StudioTab.entries,
             selected = state.tab,

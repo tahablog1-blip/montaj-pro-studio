@@ -7,6 +7,7 @@ package com.montajpro.feature.tactics
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -67,7 +68,7 @@ import kotlinx.coroutines.launch
 private const val MESSAGE_MS = 4_000L
 
 /** Tall enough for the tool groups, a row of tools and the hint under them. */
-private val ToolsHeight = 196.dp
+private val ToolsHeight = 204.dp
 
 /**
  * The tactical analysis studio: the video, the drawing over it, and below or beside them either the
@@ -149,7 +150,8 @@ fun TacticStudioScreen(
                         }
                     }
                     val panel: @Composable (Modifier) -> Unit = { modifier ->
-                        Panel(viewModel, state, wide, modifier.background(MpColors.Background))
+                        val shape = if (wide) RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp) else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                        Panel(viewModel, state, wide, modifier.clip(shape).background(MpColors.Surface))
                     }
 
                     Column {
@@ -188,6 +190,10 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
             armed != null -> PlacingPanel(
                 tool = armed,
                 pointCount = state.points.size / 2,
+                repeat = state.repeat,
+                newColor = state.newColor,
+                onRepeat = viewModel::toggleRepeat,
+                onNewColor = viewModel::setNewColor,
                 onDone = viewModel::finishPoints,
                 onRemoveLast = viewModel::removeLastPoint,
                 onCancel = viewModel::disarm,
@@ -197,7 +203,7 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
             selected != null -> PropertiesPanel(viewModel, state, selected)
             else -> ToolPanel(
                 renderer = viewModel.renderer,
-                elementCount = state.elements.size,
+                recent = state.recent,
                 tall = wide,
                 onTool = viewModel::arm,
                 onFollow = { viewModel.startFollowing(null) },
@@ -205,7 +211,6 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
                 onAuto = { viewModel.startAuto() },
                 onCoach = viewModel::openCoach,
                 onTemplate = viewModel::addTemplate,
-                onList = { viewModel.openList(true) },
             )
         }
     }
@@ -235,6 +240,13 @@ private fun TopBar(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        MpIconButton(
+            MpIcons.Layers,
+            stringResource(R.string.tactics_elements, state.elements.size),
+            { viewModel.openList(!state.listOpen) },
+            Modifier.testTag("tactics-list"),
+            tint = if (state.listOpen) MpColors.VioletLight else MpColors.OnSurface,
+        )
         MpIconButton(
             MpIcons.Guides,
             stringResource(R.string.tactics_guides),

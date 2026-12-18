@@ -1307,6 +1307,13 @@
     <string name="tactics_group_measure">قياس</string>
     <string name="tactics_group_draw">رسم حر</string>
     <string name="tactics_group_templates">جاهز</string>
+    <string name="tactics_group_recent">الأخيرة</string>
+    <string name="tactics_recent_empty">ستظهر هنا آخر الأدوات التي استخدمتها.</string>
+    <string name="tactics_color_own">لون الأداة</string>
+    <string name="tactics_color_pick">لون</string>
+    <string name="tactics_repeat_on">التكرار مفعّل: تبقى الأداة مختارة</string>
+    <string name="tactics_repeat_off">تكرار الأداة لوضع عدة عناصر</string>
+    <string name="tactics_new_color">لون العناصر الجديدة</string>
     <string name="tactics_tool_ring_double">دائرة مزدوجة</string>
     <string name="tactics_tool_ring_spin">دائرة دوارة</string>
     <string name="tactics_tool_ring_disc">قرص مضيء</string>

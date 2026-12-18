@@ -1307,6 +1307,13 @@
     <string name="tactics_group_measure">Measure</string>
     <string name="tactics_group_draw">Draw</string>
     <string name="tactics_group_templates">Ready-made</string>
+    <string name="tactics_group_recent">Recent</string>
+    <string name="tactics_recent_empty">The tools you used last will show here.</string>
+    <string name="tactics_color_own">Tool\'s colour</string>
+    <string name="tactics_color_pick">Colour</string>
+    <string name="tactics_repeat_on">Repeat on: the tool stays chosen</string>
+    <string name="tactics_repeat_off">Repeat the tool to place several</string>
+    <string name="tactics_new_color">Colour of new elements</string>
     <string name="tactics_tool_ring_double">Double ring</string>
     <string name="tactics_tool_ring_spin">Spinning ring</string>
     <string name="tactics_tool_ring_disc">Glowing disc</string>

@@ -4,6 +4,12 @@ package com.montajpro.feature.tactics
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.util.LruCache
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,7 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,11 +65,8 @@ import com.montajpro.core.tactics.fewestPoints
 import com.montajpro.core.tactics.placement
 import com.montajpro.core.tactics.sanitised
 import com.montajpro.rendering.GraphicRenderer
-import com.montajpro.ui.MpActionButton
-import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
-import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -79,11 +81,31 @@ private const val THUMB_WIDTH = 220
 private const val THUMB_HEIGHT = 130
 private const val GRASS = 0xFF1E4A2B.toInt()
 
-/** The tools, each shown by what it draws. [tall] has room for them in rows. */
+private const val RECENT = "RECENT"
+private const val TEMPLATES = "TEMPLATES"
+
+/** The icon that stands for each group of tools on the dock. */
+private val TacticGroup.icon: ImageVector
+    get() = when (this) {
+        TacticGroup.PLAYERS -> MpIcons.Locate
+        TacticGroup.ARROWS -> MpIcons.RunArrow
+        TacticGroup.LINES -> MpIcons.Lines
+        TacticGroup.ZONES -> MpIcons.LinkZone
+        TacticGroup.TEXT -> MpIcons.Text
+        TacticGroup.MARKS -> MpIcons.Bookmark
+        TacticGroup.MEASURE -> MpIcons.LinkMeasure
+        TacticGroup.DRAW -> MpIcons.Pen
+    }
+
+/**
+ * The tools. A dock at the top holds the smart actions (following, the automatic analysis and the
+ * coach) and then one icon for each shelf of tools; under it, the shelf's tools, each shown by what it
+ * draws. [tall] has room for them in rows.
+ */
 @Composable
 internal fun ToolPanel(
     renderer: GraphicRenderer,
-    elementCount: Int,
+    recent: List<TacticTool>,
     tall: Boolean,
     onTool: (TacticTool, String) -> Unit,
     onFollow: () -> Unit,
@@ -91,45 +113,50 @@ internal fun ToolPanel(
     onAuto: () -> Unit,
     onCoach: () -> Unit,
     onTemplate: (TacticTemplate, String) -> Unit,
-    onList: () -> Unit,
 ) {
-    // No group stands for the ready-made drawings.
-    var group by rememberSaveable { mutableStateOf<TacticGroup?>(TacticGroup.PLAYERS) }
+    var shelf by rememberSaveable { mutableStateOf(TacticGroup.PLAYERS.name) }
     val labelText = stringResource(R.string.tactics_label_default)
     val metresText = stringResource(R.string.tactics_measure_metres)
     val templateWords = stringResource(R.string.tactics_template_words)
+    // Every picture is drawn once, off the main thread, so that changing shelf shows them at once.
+    LaunchedEffect(labelText, templateWords) {
+        withContext(Dispatchers.Default) {
+            TacticTool.entries.forEach { toolPicture(renderer, it, labelText) }
+            TacticTemplate.entries.forEach { templatePicture(renderer, it, templateWords) }
+        }
+    }
     Column(Modifier.fillMaxSize().testTag("tactics-tools")) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceS),
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = MpDimens.SpaceS, vertical = MpDimens.SpaceXs),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MpChoiceRow(
-                options = TacticGroup.entries + listOf<TacticGroup?>(null),
-                selected = group,
-                label = { stringResource(it?.labelRes ?: R.string.tactics_group_templates) },
-                onSelect = { group = it },
-                modifier = Modifier.weight(1f),
-                tag = { "tactics-group-${it?.name ?: "TEMPLATES"}" },
-            )
-            MpActionButton(
-                MpIcons.Layers,
-                stringResource(R.string.tactics_elements, elementCount),
-                onList,
-                Modifier.testTag("tactics-list"),
-            )
+            DockItem(MpIcons.PersonAdd, stringResource(R.string.tactics_follow_new), "tactics-follow-new", smart = true, onClick = onFollow)
+            DockItem(MpIcons.Team, stringResource(R.string.tactics_follow_team_card), "tactics-follow-team-card", smart = true, onClick = onFollowTeam)
+            DockItem(MpIcons.Ball, stringResource(R.string.tactics_auto_card), "tactics-auto-card", smart = true, onClick = onAuto)
+            DockItem(MpIcons.Sparkle, stringResource(R.string.coach_card), "coach-card", smart = true, onClick = onCoach)
+            Box(Modifier.padding(horizontal = MpDimens.SpaceXs).width(1.dp).height(40.dp).background(MpColors.Muted.copy(alpha = 0.35f)))
+            DockItem(MpIcons.Restore, stringResource(R.string.tactics_group_recent), "tactics-group-$RECENT", selected = shelf == RECENT) { shelf = RECENT }
+            TacticGroup.entries.forEach { group ->
+                DockItem(group.icon, stringResource(group.labelRes), "tactics-group-${group.name}", selected = shelf == group.name) {
+                    shelf = group.name
+                }
+            }
+            DockItem(MpIcons.Templates, stringResource(R.string.tactics_group_templates), "tactics-group-$TEMPLATES", selected = shelf == TEMPLATES) {
+                shelf = TEMPLATES
+            }
         }
-        val tools = TacticTool.entries.filter { it.group == group }
+        val tools = when (shelf) {
+            RECENT -> recent
+            TEMPLATES -> emptyList()
+            else -> TacticTool.entries.filter { it.group.name == shelf }
+        }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             val cards: @Composable () -> Unit = {
-                if (group == TacticGroup.PLAYERS) {
-                    FollowCard(R.string.tactics_follow_new, MpIcons.Tactics, "tactics-follow-new", onFollow)
-                    FollowCard(R.string.tactics_follow_team_card, MpIcons.Team, "tactics-follow-team-card", onFollowTeam)
-                }
-                if (group == TacticGroup.PLAYERS || group == null) {
-                    FollowCard(R.string.coach_card, MpIcons.Sparkle, "coach-card", onCoach)
-                    FollowCard(R.string.tactics_auto_card, MpIcons.Templates, "tactics-auto-card", onAuto)
-                }
-                if (group == null) {
+                if (shelf == TEMPLATES) {
                     // The plays that move come first.
                     TacticTemplate.entries.sortedBy { !it.moving }.forEach { template ->
                         TemplateCard(renderer, template, templateWords) { onTemplate(template, templateWords) }
@@ -140,7 +167,14 @@ internal fun ToolPanel(
                     ToolCard(renderer, tool, labelText, onClick = { onTool(tool, words) })
                 }
             }
-            if (tall) {
+            if (shelf == RECENT && recent.isEmpty()) {
+                Text(
+                    stringResource(R.string.tactics_recent_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MpColors.Muted,
+                    modifier = Modifier.padding(MpDimens.SpaceM).testTag("tactics-recent-empty"),
+                )
+            } else if (tall) {
                 FlowRow(
                     Modifier.fillMaxWidth().padding(MpDimens.SpaceS),
                     horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
@@ -162,37 +196,80 @@ internal fun ToolPanel(
     }
 }
 
-/** Starts following a player, or a whole team: the rings that result go where they go. */
+/** One place on the dock: an icon in a circle with its name under it. Smart actions wear the brand colour. */
 @Composable
-private fun FollowCard(title: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, tag: String, onClick: () -> Unit) {
+private fun DockItem(
+    icon: ImageVector,
+    label: String,
+    tag: String,
+    selected: Boolean = false,
+    smart: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val back = when {
+        selected -> MpColors.Violet
+        smart -> MpColors.VioletLight.copy(alpha = 0.16f)
+        else -> MpColors.SurfaceHigh
+    }
+    val fore = when {
+        selected -> Color.White
+        smart -> MpColors.VioletLight
+        else -> MpColors.OnSurface
+    }
     Column(
         Modifier
-            .width(CardWidth)
+            .width(60.dp)
             .clip(MaterialTheme.shapes.medium)
-            .background(MpColors.SurfaceHigh)
-            .border(1.5.dp, MpColors.VioletLight, MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onClick)
-            .testTag(tag),
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .testTag(tag)
+            .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.fillMaxWidth().height(PictureHeight), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = MpColors.VioletLight, modifier = Modifier.size(30.dp))
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(back),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = fore, modifier = Modifier.size(22.dp))
         }
         Text(
-            stringResource(title),
+            label,
             style = MaterialTheme.typography.labelSmall,
+            color = if (selected) MpColors.VioletLight else MpColors.OnSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = MpDimens.SpaceXs, vertical = MpDimens.SpaceXs),
+            modifier = Modifier.padding(top = 2.dp),
         )
     }
 }
 
+/** The pictures of the tools and plays, kept while the app runs. */
+private object Pictures {
+    private val cache = LruCache<String, ImageBitmap>(96)
+
+    fun get(key: String): ImageBitmap? = cache.get(key)
+
+    fun put(key: String, picture: ImageBitmap): ImageBitmap {
+        cache.put(key, picture)
+        return picture
+    }
+}
+
+private fun toolPicture(renderer: GraphicRenderer, tool: TacticTool, labelText: String): ImageBitmap {
+    val key = "tool:${tool.name}:$labelText"
+    return Pictures.get(key) ?: Pictures.put(key, thumbnail(renderer, tool, labelText).asImageBitmap())
+}
+
+private fun templatePicture(renderer: GraphicRenderer, template: TacticTemplate, words: String): ImageBitmap {
+    val key = "play:${template.name}:$words"
+    return Pictures.get(key) ?: Pictures.put(key, templateThumbnail(renderer, template, words).asImageBitmap())
+}
+
 @Composable
 private fun ToolCard(renderer: GraphicRenderer, tool: TacticTool, labelText: String, onClick: () -> Unit) {
-    val picture by produceState<ImageBitmap?>(null, tool, labelText) {
-        value = withContext(Dispatchers.Default) { thumbnail(renderer, tool, labelText).asImageBitmap() }
+    val picture by produceState(Pictures.get("tool:${tool.name}:$labelText"), tool, labelText) {
+        if (value == null) value = withContext(Dispatchers.Default) { toolPicture(renderer, tool, labelText) }
     }
     Column(
         Modifier
@@ -219,8 +296,8 @@ private fun ToolCard(renderer: GraphicRenderer, tool: TacticTool, labelText: Str
 /** A ready-made drawing, shown as it will look. */
 @Composable
 private fun TemplateCard(renderer: GraphicRenderer, template: TacticTemplate, words: String, onClick: () -> Unit) {
-    val picture by produceState<ImageBitmap?>(null, template, words) {
-        value = withContext(Dispatchers.Default) { templateThumbnail(renderer, template, words).asImageBitmap() }
+    val picture by produceState(Pictures.get("play:${template.name}:$words"), template, words) {
+        if (value == null) value = withContext(Dispatchers.Default) { templatePicture(renderer, template, words) }
     }
     Column(
         Modifier
@@ -340,6 +417,10 @@ private fun thumbnail(renderer: GraphicRenderer, tool: TacticTool, labelText: St
 internal fun PlacingPanel(
     tool: TacticTool,
     pointCount: Int,
+    repeat: Boolean,
+    newColor: Int?,
+    onRepeat: () -> Unit,
+    onNewColor: (Int?) -> Unit,
     onDone: () -> Unit,
     onRemoveLast: () -> Unit,
     onCancel: () -> Unit,
@@ -379,9 +460,18 @@ internal fun PlacingPanel(
             }
             Spacer(Modifier.weight(1f))
             MpIconButton(
+                MpIcons.Retry,
+                stringResource(if (repeat) R.string.tactics_repeat_on else R.string.tactics_repeat_off),
+                onRepeat,
+                Modifier.testTag("tactics-repeat"),
+                tint = if (repeat) MpColors.VioletLight else MpColors.OnSurface,
+            )
+            MpIconButton(
                 MpIcons.Close, stringResource(R.string.common_cancel), onCancel,
                 Modifier.testTag("tactics-placing-cancel"),
             )
         }
+        Text(stringResource(R.string.tactics_new_color), style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
+        QuickColors(newColor, "tactics-new-color", allowNone = true, onChoose = onNewColor)
     }
 }

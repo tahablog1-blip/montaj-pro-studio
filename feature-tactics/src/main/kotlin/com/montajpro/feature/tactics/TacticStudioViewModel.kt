@@ -225,6 +225,12 @@ data class StudioUiState(
     val linking: Linking? = null,
     /** The written reading by an online AI, while its panel is open. */
     val coach: CoachUi? = null,
+    /** The chosen tool stays chosen after each element, to put down many in a row. */
+    val repeat: Boolean = false,
+    /** The colour new elements take, or null for each tool's own. */
+    val newColor: Int? = null,
+    /** The tools chosen last, newest first. */
+    val recent: List<TacticTool> = RecentTools.list,
 ) {
     val selected: StudioElement? get() = elements.firstOrNull { it.clip.id == selectedId }
 }
@@ -527,12 +533,20 @@ class TacticStudioViewModel @Inject constructor(
     fun arm(tool: TacticTool, text: String) {
         preview.pause()
         newText = text
+        RecentTools.use(tool)
         mutableState.update {
             val armed = tool.takeUnless { chosen -> chosen == it.armed }
             it.copy(armed = armed, points = emptyList(), stroke = null, selectedId = null, listOpen = false,
-                following = null, followNote = null)
+                following = null, followNote = null, recent = RecentTools.list)
         }
     }
+
+    fun toggleRepeat() = mutableState.update { it.copy(repeat = !it.repeat) }
+
+    fun setNewColor(color: Int?) = mutableState.update { it.copy(newColor = color) }
+
+    /** One tap gives the selected element a colour. */
+    fun quickColor(color: Int) = update { it.copy(style = it.style.copy(color = color)) }
 
     fun disarm() = mutableState.update { it.copy(armed = null, points = emptyList(), stroke = null) }
 
@@ -545,8 +559,11 @@ class TacticStudioViewModel @Inject constructor(
         add(spec)
     }
 
-    private fun add(spec: TacticSpec) {
+    private fun add(chosen: TacticSpec) {
         val current = project ?: return
+        val now = state.value
+        val spec = now.newColor?.let { chosen.copy(style = chosen.style.copy(color = it)) } ?: chosen
+        val keep = now.repeat && now.armed != null
         val total = current.durationUs
         if (total <= 0) return
         val position = preview.positionUs.value
@@ -555,8 +572,12 @@ class TacticStudioViewModel @Inject constructor(
         val result = editor.addTactic(current, spec, at, length)
         if (commit(result) && result is EditResult.Success) {
             mutableState.update {
-                it.copy(armed = null, points = emptyList(), stroke = null, selectedId = result.selectedClipId,
-                    tab = StudioTab.SHAPE)
+                if (keep) {
+                    it.copy(points = emptyList(), stroke = null, selectedId = null)
+                } else {
+                    it.copy(armed = null, points = emptyList(), stroke = null, selectedId = result.selectedClipId,
+                        tab = StudioTab.SHAPE)
+                }
             }
             // At the very end of the film nothing is on screen; step back onto the new element.
             val end = minOf(at + length, total)
@@ -1715,5 +1736,18 @@ class TacticStudioViewModel @Inject constructor(
 
         /** How often the picture moves on while following: often enough to look like it plays. */
         const val LIVE_EVERY_MS = 300L
+    }
+}
+
+/** The tools chosen last, kept while the app runs so that each studio opens with them. */
+internal object RecentTools {
+    private const val MOST = 8
+
+    @Volatile
+    var list: List<TacticTool> = emptyList()
+        private set
+
+    fun use(tool: TacticTool) {
+        list = (listOf(tool) + (list - tool)).take(MOST)
     }
 }
