@@ -4,7 +4,8 @@ import android.util.Log
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -40,9 +41,11 @@ class PanelScrollTest {
         step("91-scroll-crowd-library") {
             open("stands", "crowd-panel")
             app.click("crowd-tab-library")
-            compose.onNodeWithTag("crowd-kind-${CrowdMoment.GOAL.name.lowercase()}").performScrollTo().performClick()
+            compose.onNodeWithTag("crowd-kind-${CrowdMoment.GOAL.name.lowercase()}").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             seeLast("crowd-sound-${CrowdReactions.of(CrowdMoment.GOAL).last().id}")
-            compose.onNodeWithTag("crowd-kind-${CrowdMoment.CHANT.name.lowercase()}").performScrollTo().performClick()
+            compose.onNodeWithTag("crowd-kind-${CrowdMoment.CHANT.name.lowercase()}").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            // The strip slides sideways, so the press goes to the button itself wherever it sits.
+            app.await("the chant sounds") { app.exists("crowd-sound-${CrowdReactions.of(CrowdMoment.CHANT).first().id}") }
             seeLast("crowd-sound-${CrowdReactions.of(CrowdMoment.CHANT).last().id}")
         }
         step("92-scroll-crowd-moments") {
