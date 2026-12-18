@@ -81,18 +81,6 @@ class MediaPickerViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    init {
-        viewModelScope.launch {
-            settings.settings.collect { latest ->
-                val starred = latest.favorites.filter { it.startsWith(MUSIC_PREFIX) }.map { it.removePrefix(MUSIC_PREFIX) }.toSet()
-                if (starred != state.value.starred) {
-                    mutableState.update { it.copy(starred = starred) }
-                    applyFilters()
-                }
-            }
-        }
-    }
-
     /** Stars or unstars a sound file. */
     fun toggleStar(uri: String) {
         viewModelScope.launch {
@@ -109,10 +97,22 @@ class MediaPickerViewModel @Inject constructor(
     /** Checks run one after another so that the numbers follow the order of the taps. */
     private val probing = Mutex()
 
+    init {
+        viewModelScope.launch {
+            settings.settings.collect { latest ->
+                val starred = latest.favorites.filter { it.startsWith(MUSIC_PREFIX) }.map { it.removePrefix(MUSIC_PREFIX) }.toSet()
+                if (starred != state.value.starred) {
+                    mutableState.update { it.copy(starred = starred) }
+                    applyFilters()
+                }
+            }
+        }
+    }
+
     fun start(request: PickerRequest) {
         all = emptyList()
         val initial = PickerUiState(request = request)
-        mutableState.value = initial.copy(tab = initial.tabs.first())
+        mutableState.value = initial.copy(tab = initial.tabs.first(), starred = state.value.starred)
     }
 
     fun selectTab(tab: PickerTab) {
