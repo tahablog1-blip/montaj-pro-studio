@@ -62,7 +62,7 @@ class CaptionMaker(private val context: Context, private val keys: CoachKeys) {
         return out
     }
 
-    private object UrlBytePost : AutoCaptions.BytePost {
+    internal object UrlBytePost : AutoCaptions.BytePost {
         override fun post(url: String, headers: Map<String, String>, body: ByteArray): HttpAnswer {
             val connection = URL(url).openConnection() as HttpURLConnection
             try {

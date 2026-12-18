@@ -57,7 +57,7 @@ object AutoCaptions {
     }
 
     /** Multipart form for Groq's speech-to-text. */
-    fun groqForm(model: String, wav: ByteArray, language: String?, boundary: String): ByteArray {
+    fun groqForm(model: String, wav: ByteArray, language: String?, boundary: String, words: Boolean = false): ByteArray {
         val out = java.io.ByteArrayOutputStream()
         fun field(name: String, value: String) {
             out.write("--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n".toByteArray())
@@ -66,6 +66,12 @@ object AutoCaptions {
         field("response_format", "verbose_json")
         field("temperature", "0")
         language?.let { field("language", it) }
+        if (words) {
+            field("timestamp_granularities[]", "word")
+            field("timestamp_granularities[]", "segment")
+            // Whisper writes hesitations only when the prompt shows them.
+            field("prompt", "إمم، آه، يعني... umm, uh, so.")
+        }
         out.write(
             "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
                 .toByteArray(),
@@ -226,7 +232,35 @@ object AutoCaptions {
         arabic: Boolean,
         http: BytePost,
         sleep: (Long) -> Unit = Thread::sleep,
-    ): List<SpeechPart> {
+    ): List<SpeechPart> = attempt(provider, key, http, sleep, { model, boundary ->
+        groqForm(model, wav, if (arabic) "ar" else null, boundary)
+    }, { geminiBody(wav, arabic) }) { answer ->
+        if (provider == CoachProvider.GROQ) readGroq(answer) else readGemini(answer)
+    }
+
+    /** Like [transcribe], one entry per word with its own times, hesitations included. */
+    fun transcribeWords(
+        provider: CoachProvider,
+        key: String,
+        wav: ByteArray,
+        arabic: Boolean,
+        http: BytePost,
+        sleep: (Long) -> Unit = Thread::sleep,
+    ): List<SpokenWord> = attempt(provider, key, http, sleep, { model, boundary ->
+        groqForm(model, wav, if (arabic) "ar" else null, boundary, words = true)
+    }, { geminiWordsBody(wav, arabic) }) { answer ->
+        if (provider == CoachProvider.GROQ) readGroqWords(answer) else readGeminiWords(answer)
+    }
+
+    private fun <T> attempt(
+        provider: CoachProvider,
+        key: String,
+        http: BytePost,
+        sleep: (Long) -> Unit,
+        groqBody: (model: String, boundary: String) -> ByteArray,
+        geminiBody: () -> String,
+        read: (HttpAnswer) -> T,
+    ): T {
         var last: CoachException? = null
         val models = if (provider == CoachProvider.GROQ) GROQ_MODELS else GEMINI_MODELS
         for (model in models) {
@@ -237,20 +271,19 @@ object AutoCaptions {
                         http.post(
                             GROQ_URL,
                             mapOf("Authorization" to "Bearer $key", "Content-Type" to "multipart/form-data; boundary=$boundary"),
-                            groqForm(model, wav, if (arabic) "ar" else null, boundary),
+                            groqBody(model, boundary),
                         )
                     } else {
                         http.post(
                             CoachClient.geminiUrl(model),
                             mapOf("x-goog-api-key" to key, "Content-Type" to "application/json"),
-                            geminiBody(wav, arabic).toByteArray(Charsets.UTF_8),
+                            geminiBody().toByteArray(Charsets.UTF_8),
                         )
                     }
                 } catch (e: java.io.IOException) {
                     throw CoachException(CoachProblem.NETWORK, e.message ?: "network")
                 }
-                val failure = CoachClient.failure(provider, answer)
-                    ?: return if (provider == CoachProvider.GROQ) readGroq(answer) else readGemini(answer)
+                val failure = CoachClient.failure(provider, answer) ?: return read(answer)
                 last = failure
                 val busy = failure.problem == CoachProblem.BUSY || failure.problem == CoachProblem.TOO_MANY ||
                     answer.code == 404 || answer.code == 498
@@ -260,5 +293,59 @@ object AutoCaptions {
             }
         }
         throw last ?: CoachException(CoachProblem.BUSY, "no model")
+    }
+
+    fun readGroqWords(answer: HttpAnswer): List<SpokenWord> {
+        val root = Json.parse(answer.body) as? Map<*, *> ?: throw CoachException(CoachProblem.UNREADABLE, "not json")
+        val words = root["words"] as? List<*> ?: return emptyList()
+        return words.mapNotNull { item ->
+            val m = item as? Map<*, *> ?: return@mapNotNull null
+            val text = (m["word"] as? String)?.trim().orEmpty()
+            val start = (m["start"] as? Number)?.toDouble() ?: return@mapNotNull null
+            val end = (m["end"] as? Number)?.toDouble() ?: return@mapNotNull null
+            if (text.isEmpty()) null else SpokenWord(start, maxOf(end, start + 0.05), text)
+        }
+    }
+
+    fun geminiWordsBody(wav: ByteArray, arabic: Boolean): String {
+        val prompt = buildString {
+            append("Transcribe this audio word by word, exactly as spoken")
+            if (arabic) append(" (most likely Arabic; keep the dialect)")
+            append(". Write hesitation sounds too, as heard, for example إمم, آه, umm, uh. ")
+            append("Return JSON only: an array of objects {\"start\": seconds, \"end\": seconds, \"word\": string}, ")
+            append("one per word, in time order, with times measured from the start of the audio. If nobody speaks, return [].")
+        }
+        val body = mapOf(
+            "contents" to listOf(
+                mapOf(
+                    "parts" to listOf(
+                        mapOf("inline_data" to mapOf("mime_type" to "audio/wav", "data" to Base64.getEncoder().encodeToString(wav))),
+                        mapOf("text" to prompt),
+                    ),
+                ),
+            ),
+            "generationConfig" to mapOf("temperature" to 0, "responseMimeType" to "application/json"),
+        )
+        return Json.write(body)
+    }
+
+    fun readGeminiWords(answer: HttpAnswer): List<SpokenWord> {
+        val root = Json.parse(answer.body) as? Map<*, *> ?: throw CoachException(CoachProblem.UNREADABLE, "not json")
+        val text = ((root["candidates"] as? List<*>)?.firstOrNull() as? Map<*, *>)
+            ?.let { it["content"] as? Map<*, *> }
+            ?.let { it["parts"] as? List<*> }
+            ?.mapNotNull { (it as? Map<*, *>)?.get("text") as? String }
+            ?.joinToString("")
+            ?: throw CoachException(CoachProblem.UNREADABLE, "no text")
+        val json = text.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+        val list = runCatching { Json.parse(json) }.getOrNull() as? List<*>
+            ?: throw CoachException(CoachProblem.UNREADABLE, "not a list")
+        return list.mapNotNull { item ->
+            val m = item as? Map<*, *> ?: return@mapNotNull null
+            val start = (m["start"] as? Number)?.toDouble() ?: return@mapNotNull null
+            val end = (m["end"] as? Number)?.toDouble() ?: (start + 0.3)
+            val w = (m["word"] as? String)?.trim().orEmpty()
+            if (w.isEmpty()) null else SpokenWord(start, maxOf(end, start + 0.05), w)
+        }.sortedBy { it.startSec }
     }
 }

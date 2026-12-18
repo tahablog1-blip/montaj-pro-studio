@@ -19,7 +19,7 @@ sealed interface PickTarget {
     data object Overlay : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER }
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(

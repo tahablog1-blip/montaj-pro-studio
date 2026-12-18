@@ -252,7 +252,7 @@ object ProjectCodec {
         "shadowAngle" to s.shadowAngleDegrees, "glow" to s.glowArgb, "glowSize" to s.glowPermille,
         "backgroundRadius" to s.backgroundRadiusPermille, "backgroundPadding" to s.backgroundPaddingPermille,
         "lineSpacing" to s.lineSpacingPercent, "maxWidth" to s.maxWidthPercent,
-        "curve" to s.curvePercent, "speaker" to s.speaker, "speakerColor" to s.speakerArgb,
+        "curve" to s.curvePercent, "speaker" to s.speaker, "speakerColor" to s.speakerArgb, "karaoke" to s.karaokeArgb,
     )
 
     private fun readTrack(map: Map<String, Any?>) = Track(
@@ -462,6 +462,7 @@ object ProjectCodec {
             curvePercent = map.int("curve", d.curvePercent).coerceIn(-100, 100),
             speaker = (map["speaker"] as? String).orEmpty().take(MAX_SPEAKER),
             speakerArgb = map.long("speakerColor", d.speakerArgb),
+            karaokeArgb = map.long("karaoke", d.karaokeArgb),
         )
     }
 

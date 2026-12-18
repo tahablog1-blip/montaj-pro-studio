@@ -2,6 +2,7 @@
 
 package com.montajpro.rendering
 
+import com.montajpro.core.captions.Karaoke
 import android.graphics.Bitmap
 import androidx.media3.common.util.Size
 import androidx.media3.effect.BitmapOverlay
@@ -45,7 +46,10 @@ internal class TextTrackOverlay(
                     MotionTarget.CAPTION,
                 )
                 val (dx, dy) = Pins.at(it.pin, presentationTimeUs - it.startUs)
-                DrawnText(it.text, it.style, pose.copy(dx = pose.dx + dx / 1000f, dy = pose.dy + dy / 1000f))
+                val spoken = if (it.style.karaokeArgb ushr 24 == 0L) -1 else {
+                    Karaoke.wordAt(it.text, (presentationTimeUs - it.startUs).toFloat() / (it.endUs - it.startUs).coerceAtLeast(1))
+                }
+                DrawnText(it.text, it.style, pose.copy(dx = pose.dx + dx / 1000f, dy = pose.dy + dy / 1000f), spoken)
             }
         if (active.isEmpty()) return empty
         val current = frame

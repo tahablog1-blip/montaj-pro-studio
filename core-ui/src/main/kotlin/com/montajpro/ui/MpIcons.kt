@@ -169,6 +169,15 @@ object MpIcons {
     val Brand by icon("M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM9 12l2 2 4-4")
     val Cover by icon("M5 3h14v18H5zM8 15h8M9.5 18h5M8 11l2.5-3 2 2 1.5-1.5 2 2.5")
     val Backup by icon("M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5M12 12v8M9 15l3-3 3 3")
+    val Ai by icon("M7 8h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 4v4M9.5 13h.01M14.5 13h.01M9.5 16h5M3 12v3M21 12v3")
+    val Translate by icon("M4 5h9M8.5 3v2M6 5c.5 3 2.5 5.5 5 7M11 5c-.8 3.5-3.2 6.5-6.5 8M13 21l4-10 4 10M14.5 17.5h5")
+    val Karaoke by icon("M3 9h4M9 9h5M16 9h5M3 15h6M11 15h10M9 7.5v3M14 13.5v3")
+    val Script by icon("M7 3h8l4 4v14H7zM15 3v4h4M10 11h6M10 14h6M10 17h4")
+    val Speak by icon("M4 10v4h3l4 4V6L7 10zM15 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11")
+    val Dub by icon("M3 9v4h2.5l3.5 3V6L5.5 9zM13 5h8M17 3v2M14.5 5c.4 2.2 1.8 4 3.8 5M19.5 5c-.6 2.6-2.4 4.6-5 6M13 15h8M13 18.5h5")
+    val Chapters by icon("M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11")
+    val Shorts by icon("M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10.5 9.5v5l4-2.5z")
+    val Paint by icon("M4 20c3 0 4.5-1.5 4.5-3.5a2.5 2.5 0 0 0-5 0c0 1-1 2-1 2M8 14l9.5-9.5a2.1 2.1 0 0 1 3 3L11 17M15 7l2 2")
 
     private fun icon(path: String, mirror: Boolean = false, filled: Boolean = false): Lazy<ImageVector> = lazy {
         ImageVector.Builder(

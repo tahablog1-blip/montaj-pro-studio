@@ -163,6 +163,20 @@ class EditorViewModel @Inject constructor(
         playhead = { preview.positionUs.value },
         apply = ::applyProject,
     )
+    val ai = AiController(
+        viewModelScope,
+        context,
+        coachKeys,
+        editor,
+        probe,
+        project = { project },
+        selected = { selectedClipOrNull() },
+        playhead = { preview.positionUs.value },
+        apply = ::applyProject,
+        commit = { commit(it) },
+        addPicked = ::addPicked,
+        seek = { preview.seekTo(it) },
+    )
     private val requestedWaveforms = mutableSetOf<String>()
 
     private var history: History<Project>? = null
@@ -327,7 +341,10 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch { onSaved(current, write.await()) }
     }
 
-    override fun onCleared() = onStop()
+    override fun onCleared() {
+        onStop()
+        ai.close()
+    }
 
     // endregion
 
@@ -1187,6 +1204,7 @@ class EditorViewModel @Inject constructor(
         if (panel == EditorPanel.CAPTIONS) captions.refresh()
         if (panel == EditorPanel.BEAT) beat.refresh()
         if (panel == EditorPanel.PIN) pin.refresh()
+        if (panel == EditorPanel.AI) ai.refresh()
         mutableState.update { it.copy(panel = panel) }
     }
 

@@ -96,6 +96,8 @@ data class TextStyleSpec(
     /** Who is speaking, shown as a small coloured tag above the caption; blank means none. */
     val speaker: String = "",
     val speakerArgb: Long = 0xFFE53935,
+    /** Colour of the word being spoken, TikTok style; fully transparent means no highlight. */
+    val karaokeArgb: Long = 0x00000000,
 )
 
 /** The ayah a caption shows. [ayah] is 0 for the basmala that opens a surah. */

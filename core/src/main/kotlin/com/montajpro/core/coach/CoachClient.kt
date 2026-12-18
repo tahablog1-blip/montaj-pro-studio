@@ -233,7 +233,7 @@ object CoachClient {
     }
 
     /** A busy or failing answer (5xx) is asked again after a wait, up to [RETRY_WAITS_MS]. */
-    private fun withRetries(sleep: (Long) -> Unit, call: () -> HttpAnswer): HttpAnswer {
+    internal fun withRetries(sleep: (Long) -> Unit, call: () -> HttpAnswer): HttpAnswer {
         var answer = call()
         for (wait in RETRY_WAITS_MS) {
             if (answer.code < 500) break
@@ -292,10 +292,10 @@ object CoachClient {
         throw last ?: CoachException(CoachProblem.BUSY, "no model")
     }
 
-    private fun groqRetries(answer: HttpAnswer): Boolean =
+    internal fun groqRetries(answer: HttpAnswer): Boolean =
         answer.code >= 498 || (answer.code == 429 && failure(CoachProvider.GROQ, answer)?.problem == CoachProblem.TOO_MANY)
 
-    private fun send(http: HttpPost, call: CoachCall): HttpAnswer = try {
+    internal fun send(http: HttpPost, call: CoachCall): HttpAnswer = try {
         http.post(call.url, call.headers, call.body)
     } catch (e: CoachException) {
         throw e
@@ -303,6 +303,6 @@ object CoachClient {
         throw CoachException(CoachProblem.NETWORK, e.javaClass.simpleName)
     }
 
-    private fun parseOrThrow(body: String): Map<*, *> =
+    internal fun parseOrThrow(body: String): Map<*, *> =
         runCatching { Json.parse(body) as? Map<*, *> }.getOrNull() ?: throw CoachException(CoachProblem.UNREADABLE, "not JSON")
 }

@@ -1,5 +1,6 @@
 package com.montajpro.rendering
 
+import com.montajpro.core.captions.Karaoke
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -31,7 +32,13 @@ fun interface TypefaceResolver {
 }
 
 /** One caption as it is to be drawn at an instant. */
-data class DrawnText(val text: String, val style: TextStyleSpec, val pose: Pose = Pose.REST)
+/** [highlight] is the index of the word drawn in the style's karaoke colour, or -1 for none. */
+data class DrawnText(
+    val text: String,
+    val style: TextStyleSpec,
+    val pose: Pose = Pose.REST,
+    val highlight: Int = -1,
+)
 
 /** The unrotated size of a caption's block in a frame, in that frame's pixels. */
 data class TextSize(val width: Float, val height: Float)
@@ -93,7 +100,7 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
         val alpha = style.opacityPercent.coerceIn(0, 100) / 100f * pose.alpha.coerceIn(0f, 1f)
         if (textSize <= 0f || alpha <= 0f || pose.scale <= 0f || pose.wipe <= 0f) return
         val paint = paint(caption.text, style, textSize)
-        val layout = layout(revealed(caption.text, pose.words), paint, style, width)
+        val layout = layout(marked(caption, pose.words), paint, style, width)
         val rightToLeft = layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT
 
         val checkpoint = canvas.save()
@@ -255,6 +262,32 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
             // The first colour is where reading starts.
             val from = if (rightToLeft) width else 0f
             LinearGradient(from, 0f, width - from, 0f, first, second, Shader.TileMode.CLAMP)
+        }
+    }
+
+    /** The revealed text with the spoken word in the karaoke colour. */
+    private fun marked(caption: DrawnText, fraction: Float): CharSequence {
+        val shown = revealed(caption.text, fraction)
+        val color = caption.style.karaokeArgb
+        if (caption.highlight < 0 || color ushr 24 == 0L) return shown
+        val word = Karaoke.range(caption.text, caption.highlight) ?: return shown
+        return SpannableString(shown).apply {
+            // Set first, so a word that has not appeared yet stays hidden.
+            setSpan(Spoken(color.toInt()), word.first, word.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            (shown as? Spanned)?.getSpans(0, shown.length, Hidden::class.java)?.forEach {
+                removeSpan(it)
+                setSpan(Hidden(), shown.getSpanStart(it), shown.getSpanEnd(it), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+    }
+
+    /** Colours the fill only, so the outline keeps its own colour. */
+    private class Spoken(private val color: Int) : CharacterStyle() {
+        override fun updateDrawState(paint: TextPaint) {
+            if (paint.style == Paint.Style.FILL) {
+                paint.shader = null
+                paint.color = color
+            }
         }
     }
 

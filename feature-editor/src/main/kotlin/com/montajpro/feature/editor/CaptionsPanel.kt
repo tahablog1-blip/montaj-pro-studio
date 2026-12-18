@@ -211,7 +211,7 @@ fun CaptionsPanel(state: CaptionsState, controller: CaptionsController, onClose:
 }
 
 @Composable
-private fun problemText(problem: CoachProblem, detail: String): String = when (problem) {
+internal fun problemText(problem: CoachProblem, detail: String): String = when (problem) {
     CoachProblem.KEY_REJECTED -> stringResource(R.string.coach_problem_key)
     CoachProblem.NO_CREDIT -> stringResource(R.string.coach_problem_credit)
     CoachProblem.TOO_MANY -> stringResource(R.string.coach_problem_too_many)
