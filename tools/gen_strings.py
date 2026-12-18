@@ -1699,6 +1699,7 @@ STRINGS = {
     "speed_exact": ("السرعة بالضبط", "Exact speed"),
     "speed_keep_pitch": ("الحفاظ على طبقة الصوت", "Keep voice pitch"),
     "tool_freeze": ("تجميد اللقطة", "Freeze frame"),
+    "tool_offside_freeze": ("تسلل على صورة ثابتة", "Offside on a still"),
     "tool_reverse": ("عكس المقطع", "Reverse"),
     "tool_boomerang": ("بوميرانج", "Boomerang"),
     "editor_freeze_failed": ("تعذّر تجميد اللقطة في هذا الموضع", "This moment could not be frozen"),

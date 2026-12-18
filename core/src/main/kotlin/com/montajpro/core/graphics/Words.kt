@@ -46,6 +46,7 @@ enum class Word(private val arabic: String, private val english: String) {
     SHOTS_ON_TARGET("على المرمى", "ON TARGET"),
     CORNERS("الركنيات", "CORNERS"),
     FOULS("الأخطاء", "FOULS"),
+    PASSES("التمريرات", "PASSES"),
     PASS_ACCURACY("دقة التمرير", "PASS ACCURACY"),
     YELLOW_CARDS("البطاقات الصفراء", "YELLOW CARDS"),
     RED_CARDS("البطاقات الحمراء", "RED CARDS"),
@@ -116,6 +117,7 @@ val StatKind.word: Word
         StatKind.SHOTS_ON_TARGET -> Word.SHOTS_ON_TARGET
         StatKind.CORNERS -> Word.CORNERS
         StatKind.FOULS -> Word.FOULS
+        StatKind.PASSES -> Word.PASSES
         StatKind.PASS_ACCURACY -> Word.PASS_ACCURACY
         StatKind.YELLOW_CARDS -> Word.YELLOW_CARDS
         StatKind.RED_CARDS -> Word.RED_CARDS

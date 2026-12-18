@@ -1607,6 +1607,7 @@
     <string name="speed_exact">Exact speed</string>
     <string name="speed_keep_pitch">Keep voice pitch</string>
     <string name="tool_freeze">Freeze frame</string>
+    <string name="tool_offside_freeze">Offside on a still</string>
     <string name="tool_reverse">Reverse</string>
     <string name="tool_boomerang">Boomerang</string>
     <string name="editor_freeze_failed">This moment could not be frozen</string>

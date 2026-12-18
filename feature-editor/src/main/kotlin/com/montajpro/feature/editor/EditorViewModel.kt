@@ -92,6 +92,8 @@ private const val AUTOSAVE_INTERVAL_MS = 10_000L
 private const val PREVIEW_DEBOUNCE_MS = 120L
 private const val STEP_FRAME_RATE = 30
 private const val FREEZE_US = 2_000_000L
+private const val OFFSIDE_HOLD_US = 3_000_000L
+private const val OFFSIDE_FRAME_SIDE = 1080
 
 /** How much is played around a movement so that it can be judged. */
 private const val PLAY_PAD_US = 700_000L
@@ -835,7 +837,18 @@ class EditorViewModel @Inject constructor(
     }
 
     /** Holds the picture under the playhead for two seconds, between the two halves of the clip. */
-    fun freezeFrame() {
+    fun freezeFrame() = holdFrame(null) { latest, clip, at, still ->
+        editor.freezeFrame(latest, clip.id, at, still, FREEZE_US)
+    }
+
+    /** Holds the frame under the cursor still and lays a yellow offside line over it to drag into place. */
+    fun offsideOnFreeze(onPlaced: (elementId: String) -> Unit) = holdFrame(onPlaced) { latest, clip, at, still ->
+        val frame = com.montajpro.core.export.ExportMath.frameSize(latest, OFFSIDE_FRAME_SIDE)
+        val line = com.montajpro.core.tactics.TacticTool.LINE_OFFSIDE.create(0.5f, 0.5f, frame.width, frame.height)
+        editor.offsideOnFreeze(latest, clip.id, at, still, OFFSIDE_HOLD_US, line)
+    }
+
+    private fun holdFrame(onPlaced: ((String) -> Unit)?, apply: (Project, Clip, Long, MediaRef) -> EditResult) {
         val current = project ?: return
         val position = preview.positionUs.value
         val clip = targetVideoClip(current, position) ?: return note(R.string.editor_frame_none)
@@ -855,7 +868,9 @@ class EditorViewModel @Inject constructor(
             val probed = still?.let { probe.probe(Uri.fromFile(it)) }
             val latest = project
             if (probed !is ProbeResult.Ok || latest == null) return@launch note(R.string.editor_freeze_failed)
-            commit(editor.freezeFrame(latest, clip.id, position.coerceIn(clip.startUs, clip.endUs), probed.media, FREEZE_US))
+            val result = apply(latest, clip, position.coerceIn(clip.startUs, clip.endUs), probed.media)
+            commit(result)
+            (result as? EditResult.Success)?.selectedClipId?.let { onPlaced?.invoke(it) }
         }
     }
 

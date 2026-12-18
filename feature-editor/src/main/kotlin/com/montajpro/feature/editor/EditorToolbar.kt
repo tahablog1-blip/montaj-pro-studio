@@ -149,6 +149,9 @@ private fun clipTools(
                 Tool("freeze", MpIcons.Freeze, R.string.tool_freeze, free && clip.media?.kind == MediaKind.VIDEO) {
                     vm.freezeFrame()
                 },
+                Tool("offside-freeze", MpIcons.OffsideFreeze, R.string.tool_offside_freeze, free && clip.media?.kind == MediaKind.VIDEO) {
+                    vm.offsideOnFreeze { id -> onTactics(id) }
+                },
                 Tool("reverse", MpIcons.Reverse, R.string.tool_reverse, free && clip.media?.kind == MediaKind.VIDEO) {
                     vm.reverse(boomerang = false)
                 },

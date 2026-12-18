@@ -29,7 +29,7 @@ enum class MatchEvent {
 }
 
 enum class StatKind(val percent: Boolean = false) {
-    POSSESSION(true), SHOTS, SHOTS_ON_TARGET, CORNERS, FOULS, PASS_ACCURACY(true), YELLOW_CARDS,
+    POSSESSION(true), SHOTS, SHOTS_ON_TARGET, CORNERS, FOULS, PASSES, PASS_ACCURACY(true), YELLOW_CARDS,
     RED_CARDS, OFFSIDES, DISTANCE_KM,
 }
 

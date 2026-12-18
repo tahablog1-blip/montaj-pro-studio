@@ -1607,6 +1607,7 @@
     <string name="speed_exact">السرعة بالضبط</string>
     <string name="speed_keep_pitch">الحفاظ على طبقة الصوت</string>
     <string name="tool_freeze">تجميد اللقطة</string>
+    <string name="tool_offside_freeze">تسلل على صورة ثابتة</string>
     <string name="tool_reverse">عكس المقطع</string>
     <string name="tool_boomerang">بوميرانج</string>
     <string name="editor_freeze_failed">تعذّر تجميد اللقطة في هذا الموضع</string>

@@ -787,6 +787,17 @@ class TimelineEditor(private val newId: () -> String) {
     }
 
     /**
+     * Holds the picture under [atUs] still, as [freezeFrame] does, and lays [line] (an offside line
+     * the user can then drag) over the held picture for as long as it stays.
+     */
+    fun offsideOnFreeze(project: Project, clipId: String, atUs: Long, still: MediaRef, lengthUs: Long, line: TacticSpec): EditResult {
+        val result = freezeFrame(project, clipId, atUs, still, lengthUs)
+        val frozen = result as? EditResult.Success ?: return result
+        val held = frozen.project.findClip(frozen.selectedClipId ?: return frozen)?.second ?: return frozen
+        return addTactic(frozen.project, line, held.startUs, held.durationUs)
+    }
+
+    /**
      * Puts a backwards copy of the clip's part of its source in its place. The copy is a new file
      * that starts where the clip ended, so the clip keeps its look but plays from its new start.
      */
