@@ -19,6 +19,7 @@ import com.montajpro.core.engine.EditResult
 import com.montajpro.core.engine.TimelineEditor
 import com.montajpro.core.graphics.GraphicCatalog
 import com.montajpro.core.model.Clip
+import com.montajpro.core.model.MaskShape
 import com.montajpro.core.model.Project
 import com.montajpro.core.render.RenderPlanner
 import com.montajpro.core.tracking.PinPaths
@@ -91,7 +92,8 @@ class PinController(
         mutable.update { it.copy(running = true, progress = 0f, problem = null, followedSeconds = null) }
         job = scope.launch {
             try {
-                val path = engine.follow(task, mutable.value.size.fraction) { p -> mutable.update { it.copy(progress = p) } }
+                val size = shapeSize(clip) ?: mutable.value.size.fraction
+                val path = engine.follow(task, size) { p -> mutable.update { it.copy(progress = p) } }
                 if (path.isEmpty()) {
                     mutable.update { it.copy(running = false, problem = R.string.pin_lost) }
                     return@launch
@@ -122,9 +124,26 @@ class PinController(
         mutable.update { it.copy(followedSeconds = null, problem = null) }
     }
 
+    /** How big a patch to follow under a matte's shape: about the shape itself, not too small or large. */
+    private fun shapeSize(clip: Clip): Float? {
+        val m = clip.matte
+        if (clip.isText || clip.isGraphic || m.mask == MaskShape.NONE) return null
+        if (m.mask == MaskShape.FREEHAND) return 0.1f
+        return (minOf(m.maskWidth, m.maskHeight) / 100f * 0.7f).coerceIn(0.04f, 0.25f)
+    }
+
     /** The overlay's centre on the frame, as fractions. */
     private fun centre(clip: Clip): Pair<Float, Float>? {
         clip.textStyle?.let { return it.posXPermille / 1000f to it.posYPermille / 1000f }
+        val m = clip.matte
+        if (!clip.isText && !clip.isGraphic && m.mask != MaskShape.NONE) {
+            if (m.mask == MaskShape.FREEHAND && m.points.size >= 2) {
+                val xs = m.points.filterIndexed { i, _ -> i % 2 == 0 }
+                val ys = m.points.filterIndexed { i, _ -> i % 2 == 1 }
+                return (xs.average() / 100).toFloat().coerceIn(0f, 1f) to (ys.average() / 100).toFloat().coerceIn(0f, 1f)
+            }
+            return (m.maskX / 100f).coerceIn(0f, 1f) to (m.maskY / 100f).coerceIn(0f, 1f)
+        }
         if (clip.isText) return 0.5f to 0.5f
         val spec = clip.graphic ?: return null
         val template = GraphicCatalog.byId(spec.template)

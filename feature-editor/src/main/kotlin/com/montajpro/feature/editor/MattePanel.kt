@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import com.montajpro.core.model.MatteFill
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpLabeledSlider
@@ -40,6 +42,7 @@ private enum class FillChoice(val label: Int) {
     WHITE(R.string.matte_fill_white),
     GREEN(R.string.matte_fill_green),
     BLUR(R.string.matte_fill_blur),
+    PATCH(R.string.matte_fill_patch),
 }
 
 private fun Matte.keyChoice(): KeyChoice = when (key) {
@@ -50,6 +53,7 @@ private fun Matte.keyChoice(): KeyChoice = when (key) {
 
 private fun Matte.fillChoice(): FillChoice = when {
     fill == MatteFill.BLUR -> FillChoice.BLUR
+    fill == MatteFill.PATCH -> FillChoice.PATCH
     fillColorArgb == WHITE -> FillChoice.WHITE
     fillColorArgb == Matte.GREEN -> FillChoice.GREEN
     else -> FillChoice.BLACK
@@ -76,6 +80,11 @@ fun MattePanel(
     onGestureEnd: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    follow: PinState? = null,
+    followed: Boolean = false,
+    onFollow: () -> Unit = {},
+    onStopFollow: () -> Unit = {},
+    onUnfollow: () -> Unit = {},
 ) {
     fun pick(m: Matte) {
         onChange(m)
@@ -97,6 +106,52 @@ fun MattePanel(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = MpDimens.SpaceL),
             verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
         ) {
+            Text(stringResource(R.string.matte_quick), style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                MpIconAction(
+                    MpIcons.Eye,
+                    stringResource(R.string.matte_quick_face),
+                    {
+                        pick(
+                            matte.copy(
+                                mask = MaskShape.ELLIPSE, maskWidth = 18, maskHeight = 24, maskAngle = 0,
+                                feather = 12, invert = true, fill = MatteFill.BLUR,
+                            ),
+                        )
+                    },
+                    Modifier.testTag("matte-quick-face"),
+                )
+                MpIconAction(
+                    MpIcons.Clean,
+                    stringResource(R.string.matte_quick_remove),
+                    {
+                        pick(
+                            matte.copy(
+                                mask = MaskShape.RECTANGLE, maskX = 85, maskY = 12, maskWidth = 18, maskHeight = 10,
+                                maskAngle = 0, feather = 6, invert = true, fill = MatteFill.PATCH,
+                            ),
+                        )
+                    },
+                    Modifier.testTag("matte-quick-remove"),
+                )
+            }
+            if (follow != null && matte.mask != MaskShape.NONE) {
+                Text(stringResource(R.string.matte_follow_hint), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+                if (follow.running) {
+                    LinearProgressIndicator(progress = { follow.progress }, modifier = Modifier.fillMaxWidth())
+                    MpIconAction(MpIcons.Stop, stringResource(R.string.pin_stop), onStopFollow, Modifier.testTag("matte-follow-stop"))
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                        MpIconAction(MpIcons.Locate, stringResource(R.string.matte_follow), onFollow, Modifier.testTag("matte-follow"))
+                        if (followed) {
+                            MpIconAction(MpIcons.Trash, stringResource(R.string.pin_remove), onUnfollow, Modifier.testTag("matte-unfollow"))
+                        }
+                    }
+                }
+                follow.followedSeconds?.let { Text(stringResource(R.string.pin_done, "%.1f".format(it))) }
+                follow.problem?.let { Text(stringResource(it), color = MpColors.Danger) }
+            }
+
             Text(stringResource(R.string.matte_key), style = MaterialTheme.typography.labelLarge)
             MpChoiceRow(
                 options = KeyChoice.entries,
@@ -224,6 +279,7 @@ fun MattePanel(
                                 FillChoice.WHITE -> matte.copy(fill = MatteFill.COLOR, fillColorArgb = WHITE)
                                 FillChoice.GREEN -> matte.copy(fill = MatteFill.COLOR, fillColorArgb = Matte.GREEN)
                                 FillChoice.BLUR -> matte.copy(fill = MatteFill.BLUR)
+                                FillChoice.PATCH -> matte.copy(fill = MatteFill.PATCH)
                             },
                         )
                     },

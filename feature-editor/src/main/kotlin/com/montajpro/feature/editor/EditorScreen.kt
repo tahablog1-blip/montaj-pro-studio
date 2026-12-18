@@ -724,13 +724,22 @@ private fun Controls(
                 onClose = viewModel::closePanel,
             )
 
-            state.panel == EditorPanel.MATTE && selection != null -> MattePanel(
-                matte = selection.second.matte,
-                aspect = ExportMath.ratioOf(project).let { (w, h) -> w.toFloat() / h },
-                onChange = viewModel::setMatte,
-                onGestureEnd = viewModel::onGestureEnd,
-                onClose = viewModel::closePanel,
-            )
+            state.panel == EditorPanel.MATTE && selection != null -> {
+                val follow by viewModel.pin.state.collectAsStateWithLifecycle()
+                val onMain = selection.first.id == com.montajpro.core.model.MAIN_TRACK_ID
+                MattePanel(
+                    matte = selection.second.matte,
+                    aspect = ExportMath.ratioOf(project).let { (w, h) -> w.toFloat() / h },
+                    onChange = viewModel::setMatte,
+                    onGestureEnd = viewModel::onGestureEnd,
+                    onClose = viewModel::closePanel,
+                    follow = if (onMain) follow else null,
+                    followed = selection.second.pin.isNotEmpty(),
+                    onFollow = viewModel.pin::run,
+                    onStopFollow = viewModel.pin::cancel,
+                    onUnfollow = viewModel.pin::remove,
+                )
+            }
 
             state.panel == EditorPanel.PROJECT -> ProjectPanel(project, viewModel)
 

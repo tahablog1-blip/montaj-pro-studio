@@ -98,7 +98,13 @@ object ShaderUniforms {
             "uAngle" to one(Math.toRadians(m.maskAngle.toDouble()).toFloat()),
             "uFeather" to one(m.feather / 100f * 0.5f),
             "uInvert" to one(if (m.invert) 1f else 0f),
-            "uFillBlur" to one(if (m.fill == MatteFill.BLUR) 1f else 0f),
+            "uFillBlur" to one(
+                when (m.fill) {
+                    MatteFill.COLOR -> 0f
+                    MatteFill.BLUR -> 1f
+                    MatteFill.PATCH -> 2f
+                },
+            ),
             "uFill" to floatArrayOf(channel(fill, 16), channel(fill, 8), channel(fill, 0)),
         ) + freehand(m.points)
     }
@@ -123,7 +129,7 @@ object ShaderUniforms {
             // The outline's reach in texture units along each axis, so the ring is round on any frame.
             "uOutline" to floatArrayOf(reach * short / width.coerceAtLeast(1), reach * short / height.coerceAtLeast(1)),
             "uOutlineColor" to floatArrayOf(channel(line, 16), channel(line, 8), channel(line, 0)),
-            "uFillBlur" to one(if (m.fill == MatteFill.BLUR) 1f else 0f),
+            "uFillBlur" to one(if (m.fill == MatteFill.COLOR) 0f else 1f),
             "uFill" to floatArrayOf(channel(fill, 16), channel(fill, 8), channel(fill, 0)),
         )
     }

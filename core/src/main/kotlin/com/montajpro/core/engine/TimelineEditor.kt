@@ -16,6 +16,7 @@ import com.montajpro.core.model.EFFECT_SPEED_RANGE
 import com.montajpro.core.model.EdgeMotion
 import com.montajpro.core.model.EffectValue
 import com.montajpro.core.model.MAIN_TRACK_ID
+import com.montajpro.core.model.MaskShape
 import com.montajpro.core.model.MAX_MOTION_US
 import com.montajpro.core.model.MAX_STILL_US
 import com.montajpro.core.model.MAX_TRANSITION_US
@@ -860,8 +861,10 @@ class TimelineEditor(private val newId: () -> String) {
 
     /** The path a text or graphic follows to stay on something in the video; empty to stop following. */
     fun setPin(project: Project, clipId: String, pin: List<PinPoint>): EditResult {
-        val (_, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
-        if (!clip.isText && !clip.isGraphic) return reject(RejectReason.WRONG_KIND)
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        // A clip of the film follows with its matte's shape, so a blur or a mask stays on a face.
+        val mainShape = track.id == MAIN_TRACK_ID && clip.matte.mask != MaskShape.NONE
+        if (!clip.isText && !clip.isGraphic && !mainShape) return reject(RejectReason.WRONG_KIND)
         return edit(project, clipId) { it.copy(pin = Pins.clean(pin)) }
     }
 

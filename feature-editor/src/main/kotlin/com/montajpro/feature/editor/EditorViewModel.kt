@@ -1203,7 +1203,7 @@ class EditorViewModel @Inject constructor(
         preview.pause()
         if (panel == EditorPanel.CAPTIONS) captions.refresh()
         if (panel == EditorPanel.BEAT) beat.refresh()
-        if (panel == EditorPanel.PIN) pin.refresh()
+        if (panel == EditorPanel.PIN || panel == EditorPanel.MATTE) pin.refresh()
         if (panel == EditorPanel.AI) ai.refresh()
         mutableState.update { it.copy(panel = panel) }
     }

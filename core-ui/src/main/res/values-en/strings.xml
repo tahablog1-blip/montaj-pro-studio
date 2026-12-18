@@ -1695,6 +1695,12 @@
     <string name="matte_fill_white">White</string>
     <string name="matte_fill_green">Green</string>
     <string name="matte_fill_blur">Blurred picture</string>
+    <string name="matte_fill_patch">From the picture around it</string>
+    <string name="matte_quick">One tap</string>
+    <string name="matte_quick_face">Blur a face</string>
+    <string name="matte_quick_remove">Remove something</string>
+    <string name="matte_follow">Follow what moves</string>
+    <string name="matte_follow_hint">Put the shape on the face or thing at the playhead, then tap follow so it moves with it.</string>
     <string name="fb_st_arrow_down">Down arrow</string>
     <string name="fb_st_arrow_up">Up arrow</string>
     <string name="fb_st_arrow_curved">Curved arrow</string>

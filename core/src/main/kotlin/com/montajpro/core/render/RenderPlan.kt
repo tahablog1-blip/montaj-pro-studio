@@ -102,6 +102,8 @@ data class VideoSegment(
     val matte: Matte = Matte(),
     val speedCurve: SpeedCurve = SpeedCurve.NONE,
     val audio: AudioFx = AudioFx(),
+    /** How the matte's shape moves to follow something in the picture, from the clip's start. */
+    val maskPath: List<PinPoint> = emptyList(),
 ) {
     /** The length the segment takes in the film, after its speed. */
     val durationUs: Long get() = ClipSpeed.onTimeline(outUs - inUs, speedPercent, speedCurve, outUs - inUs)
@@ -189,6 +191,7 @@ object RenderPlanner {
                 speedCurve = if (media.kind == MediaKind.IMAGE) SpeedCurve.NONE else clip.speedCurve,
                 matte = clip.matte,
                 audio = clip.audio,
+                maskPath = if (clip.matte.mask == com.montajpro.core.model.MaskShape.NONE) emptyList() else clip.pin,
             )
         }
 

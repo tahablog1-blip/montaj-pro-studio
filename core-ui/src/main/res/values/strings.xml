@@ -1695,6 +1695,12 @@
     <string name="matte_fill_white">أبيض</string>
     <string name="matte_fill_green">أخضر</string>
     <string name="matte_fill_blur">الصورة مموهة</string>
+    <string name="matte_fill_patch">من الصورة حوله</string>
+    <string name="matte_quick">جاهز بلمسة</string>
+    <string name="matte_quick_face">تمويه وجه</string>
+    <string name="matte_quick_remove">مسح شيء من الفيديو</string>
+    <string name="matte_follow">تتبّع الشيء المتحرك</string>
+    <string name="matte_follow_hint">ضع الشكل على الوجه أو الشيء عند المؤشر، ثم اضغط التتبّع ليتحرك معه.</string>
     <string name="fb_st_arrow_down">سهم لأسفل</string>
     <string name="fb_st_arrow_up">سهم لأعلى</string>
     <string name="fb_st_arrow_curved">سهم منحني</string>

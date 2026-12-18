@@ -8,7 +8,13 @@ enum class KeyMode { NONE, COLOR, PERSON }
 enum class MaskShape { NONE, RECTANGLE, ELLIPSE, LINE, FREEHAND }
 
 /** What shows where a clip's picture was removed. */
-enum class MatteFill { COLOR, BLUR }
+enum class MatteFill {
+    COLOR,
+    BLUR,
+
+    /** The removed part is filled from the picture around it, to hide a small logo or sign. */
+    PATCH,
+}
 
 /**
  * Removing part of a main-track clip: a colour key (green or blue screen), the person cut out from

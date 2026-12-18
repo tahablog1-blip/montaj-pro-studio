@@ -59,7 +59,11 @@ class StageTimeline(private val segments: List<VideoSegment>) {
     val hasMatte: Boolean = segments.any { it.matte.usesShader }
 
     /** The matte of the clip on screen, or null when it removes nothing with the shader. */
-    fun matte(timeUs: Long): Matte? = segments.getOrNull(indexAt(timeUs))?.matte?.takeIf { it.usesShader }
+    fun matte(timeUs: Long): Matte? {
+        val segment = segments.getOrNull(indexAt(timeUs)) ?: return null
+        val matte = segment.matte.takeIf { it.usesShader } ?: return null
+        return MaskPaths.moved(matte, segment.maskPath, timeUs - segment.startUs)
+    }
 
     val hasPerson: Boolean = segments.any { it.matte.key == KeyMode.PERSON }
 

@@ -459,6 +459,35 @@ vec2 chroma(vec3 c) {
   return vec2(-0.1687 * c.r - 0.3313 * c.g + 0.5 * c.b, 0.5 * c.r - 0.4187 * c.g - 0.0813 * c.b);
 }
 
+// A point given in the mask's own turned frame, back in texture coordinates.
+vec2 maskToUv(vec2 r, vec2 scale) {
+  float s = sin(uAngle);
+  float k = cos(uAngle);
+  return uCenter + vec2(k * r.x + s * r.y, -s * r.x + k * r.y) / scale;
+}
+
+// Fills the shape from the picture just outside it: across from the two sides, and from above and
+// below, each weighted by how near its own edges are.
+vec3 patchFill(vec2 uv) {
+  vec2 scale = uResolution / min(uResolution.x, uResolution.y);
+  vec2 p = (uv - uCenter) * scale;
+  float s = sin(uAngle);
+  float k = cos(uAngle);
+  vec2 q = vec2(k * p.x - s * p.y, s * p.x + k * p.y);
+  vec2 h = max(uHalf, vec2(0.001)) * (1.06 + uFeather);
+  vec3 left = pick(maskToUv(vec2(-h.x, q.y), scale));
+  vec3 right = pick(maskToUv(vec2(h.x, q.y), scale));
+  vec3 top = pick(maskToUv(vec2(q.x, -h.y), scale));
+  vec3 bottom = pick(maskToUv(vec2(q.x, h.y), scale));
+  float tx = clamp((q.x + h.x) / (2.0 * h.x), 0.0, 1.0);
+  float ty = clamp((q.y + h.y) / (2.0 * h.y), 0.0, 1.0);
+  vec3 across = mix(left, right, tx);
+  vec3 down = mix(top, bottom, ty);
+  float dx = min(tx, 1.0 - tx);
+  float dy = min(ty, 1.0 - ty);
+  return mix(down, across, dy / (dx + dy + 0.0001));
+}
+
 void main() {
   vec2 uv = vTexSamplingCoord;
   vec3 c = texture2D(uTexSampler, uv).rgb;
@@ -510,7 +539,9 @@ void main() {
     if (uInvert > 0.5) inside = 1.0 - inside;
     keep *= inside;
   }
-  vec3 fill = uFillBlur > 0.5 ? disk(uv, 0.08) : uFill;
+  vec3 fill = uFill;
+  if (uFillBlur > 1.5 && uMaskKind > 0.5 && uMaskKind < 2.5) fill = patchFill(uv);
+  else if (uFillBlur > 0.5) fill = disk(uv, 0.08);
   gl_FragColor = vec4(mix(fill, c, keep), 1.0);
 }
 """
