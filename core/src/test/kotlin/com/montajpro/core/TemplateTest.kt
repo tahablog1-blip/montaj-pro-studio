@@ -49,7 +49,7 @@ class TemplateTest {
 
     @Test
     fun catalogIsWellFormed() {
-        assertEquals(51, all.size)
+        assertEquals(58, all.size)
         assertEquals(all.size, all.map { it.id }.distinct().size)
         assertEquals(all.size, all.map { it.name.ar }.distinct().size)
         TemplateCategory.entries.filter { it != TemplateCategory.MINE }.forEach { category ->
