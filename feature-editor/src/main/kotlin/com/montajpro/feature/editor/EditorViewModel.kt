@@ -1226,8 +1226,39 @@ class EditorViewModel @Inject constructor(
             is PickTarget.Replace -> commit(editor.replace(current, target.clipId, media.first()))
 
             PickTarget.Overlay -> addOverlay(current, media.first(), position)
+
+            PickTarget.Range -> {
+                val video = media.firstOrNull { it.kind == MediaKind.VIDEO }
+                if (video == null) note(R.string.range_needs_video) else mutableState.update { it.copy(rangeSource = video) }
+            }
         }
         viewModelScope.launch { project?.let { checkMedia(it) } }
+    }
+
+    /** Puts the part from [inUs] to [outUs] of the picked video into the film at the playhead. */
+    fun insertRange(inUs: Long, outUs: Long) {
+        val current = project ?: return
+        val source = state.value.rangeSource ?: return
+        mutableState.update { it.copy(rangeSource = null) }
+        commit(editor.insertRange(current, source, inUs, outUs, preview.positionUs.value))
+    }
+
+    fun closeRange() = mutableState.update { it.copy(rangeSource = null) }
+
+    /** Puts a marker at the playhead, or takes away the one there. */
+    fun toggleMarker() {
+        val current = project ?: return
+        commit(editor.toggleMarker(current, preview.positionUs.value, MARKER_REACH_US), select = false)
+    }
+
+    fun clearMarkers() {
+        val current = project ?: return
+        commit(editor.setMarkers(current, emptyList()), select = false)
+    }
+
+    fun setNotes(notes: String, storyboard: List<com.montajpro.core.model.StoryShot>) {
+        val current = project ?: return
+        commit(editor.setNotes(current, notes, storyboard), "notes", select = false)
     }
 
     fun setAspect(aspect: AspectRatio) {
@@ -1391,9 +1422,9 @@ class EditorViewModel @Inject constructor(
     fun transformCaption(clipId: String?, base: TextStyleSpec, dx: Float, dy: Float, zoom: Float, turnDegrees: Float) {
         var x = (base.posXPermille + dx * 1000).roundToInt().coerceIn(0, 1000)
         var y = (base.posYPermille + dy * 1000).roundToInt().coerceIn(0, 1000)
-        // The middle and the upright angle are easy to hit.
-        if (abs(x - 500) <= SNAP_POSITION) x = 500
-        if (abs(y - 500) <= SNAP_POSITION) y = 500
+        // The middle, the thirds, the safe edges and the upright angle are easy to hit.
+        x = snapToGuide(x, SNAP_POSITION)
+        y = snapToGuide(y, SNAP_POSITION)
         var turn = (base.rotationDegrees + turnDegrees).roundToInt().mod(360)
         if (turn > 180) turn -= 360
         if (abs(turn) <= SNAP_DEGREES) turn = 0
@@ -1909,6 +1940,7 @@ class EditorViewModel @Inject constructor(
         const val TAG = "Editor"
         const val MAX_SRT_CHARS = 512 * 1024
         const val SNAP_POSITION = 12
+        const val MARKER_REACH_US = 150_000L
         const val SNAP_DEGREES = 4
         const val DUCK_PERCENT = 70
     }

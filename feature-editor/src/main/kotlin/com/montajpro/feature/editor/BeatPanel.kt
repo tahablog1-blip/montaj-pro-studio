@@ -46,6 +46,8 @@ data class BeatState(
     val bpm: Int? = null,
     val changed: Int? = null,
     val problem: Int? = null,
+    /** How many beats were marked on the timeline by the last run. */
+    val marked: Int? = null,
 )
 
 /** Finds the beat of the project's music and moves the cuts of the main track onto it. */
@@ -60,7 +62,7 @@ class BeatController(
     val state: StateFlow<BeatState> = mutable.asStateFlow()
     private var job: Job? = null
 
-    fun refresh() = mutable.update { it.copy(changed = null, problem = null) }
+    fun refresh() = mutable.update { it.copy(changed = null, problem = null, marked = null) }
 
     fun every(n: Int) = mutable.update { it.copy(every = n) }
 
@@ -69,7 +71,10 @@ class BeatController(
     /** Cuts to the beat, then gives every clip a moving look and a transition. */
     fun montage() = cut(dress = true)
 
-    private fun cut(dress: Boolean) {
+    /** Puts a marker on every chosen beat, without moving any cut; clips then snap to them. */
+    fun mark() = cut(dress = false, markOnly = true)
+
+    private fun cut(dress: Boolean, markOnly: Boolean = false) {
         val current = project() ?: return
         if (job?.isActive == true) return
         val music = musicClip(current)
@@ -77,11 +82,11 @@ class BeatController(
             mutable.update { it.copy(problem = R.string.beat_no_music, changed = null) }
             return
         }
-        if (current.mainTrack.clips.isEmpty()) {
+        if (!markOnly && current.mainTrack.clips.isEmpty()) {
             mutable.update { it.copy(problem = R.string.beat_no_clips, changed = null) }
             return
         }
-        mutable.update { it.copy(running = true, problem = null, changed = null) }
+        mutable.update { it.copy(running = true, problem = null, changed = null, marked = null) }
         job = scope.launch {
             try {
                 val media = music.media!!
@@ -95,6 +100,14 @@ class BeatController(
                 }
                 val beats = grid.beatsUs.map { music.startUs + music.offsetOf(from + it) }
                 val latest = project() ?: current
+                if (markOnly) {
+                    val every = mutable.value.every
+                    val chosen = beats.filterIndexed { i, _ -> i % every == 0 }
+                    val marked = editor.setMarkers(latest, chosen)
+                    if (marked is com.montajpro.core.engine.EditResult.Success) apply(marked.project)
+                    mutable.update { it.copy(running = false, bpm = grid.bpm.toInt(), marked = chosen.size) }
+                    return@launch
+                }
                 val out = BeatCut(editor).apply(latest, beats, mutable.value.every)
                 val done = if (dress) dressMontage(editor, out.project).first else out.project
                 if (out.changed > 0 || dress) apply(done)
@@ -148,12 +161,20 @@ fun BeatPanel(state: BeatState, controller: BeatController, onClose: () -> Unit)
                 Modifier.fillMaxWidth().testTag("beat-run"),
                 icon = MpIcons.Music,
             )
-            MpIconAction(
-                MpIcons.Sparkle,
-                stringResource(R.string.beat_montage),
-                controller::montage,
-                Modifier.testTag("beat-montage"),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                MpIconAction(
+                    MpIcons.Sparkle,
+                    stringResource(R.string.beat_montage),
+                    controller::montage,
+                    Modifier.testTag("beat-montage"),
+                )
+                MpIconAction(
+                    MpIcons.Bookmark,
+                    stringResource(R.string.beat_mark),
+                    controller::mark,
+                    Modifier.testTag("beat-mark"),
+                )
+            }
         }
         state.changed?.let { changed ->
             Text(
@@ -161,6 +182,7 @@ fun BeatPanel(state: BeatState, controller: BeatController, onClose: () -> Unit)
                 color = if (changed == 0) MpColors.Muted else MpColors.OnSurface,
             )
         }
+        state.marked?.let { Text(stringResource(R.string.beat_marked, it, state.bpm ?: 0)) }
         state.problem?.let { Text(stringResource(it), color = MpColors.Danger) }
     }
 }

@@ -39,6 +39,8 @@ import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.PinPoint
 import com.montajpro.core.model.Pins
 import com.montajpro.core.model.Project
+import com.montajpro.core.model.StoryShot
+import com.montajpro.core.model.ProjectLimits
 import com.montajpro.core.model.TextAlignSpec
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.Track
@@ -66,18 +68,26 @@ class ProjectFormatException(message: String, cause: Throwable? = null) : Except
 object ProjectCodec {
     const val SCHEMA_VERSION = 8
     private const val MAX_SPEAKER = 40
+    private const val MAX_MARKERS = ProjectLimits.MAX_MARKERS
+    private const val MAX_NOTES = ProjectLimits.MAX_NOTES
+    private const val MAX_SHOTS = ProjectLimits.MAX_SHOTS
 
     fun encode(project: Project): String = Json.write(
-        mapOf(
-            "schemaVersion" to SCHEMA_VERSION,
-            "id" to project.id,
-            "name" to project.name,
-            "aspect" to project.aspect.name,
-            "createdAtMs" to project.createdAtMs,
-            "updatedAtMs" to project.updatedAtMs,
-            "tracks" to project.tracks.map(::track),
-            "match" to GraphicCodec.match(project.match),
-        ),
+        buildMap<String, Any?> {
+            put("schemaVersion", SCHEMA_VERSION)
+            put("id", project.id)
+            put("name", project.name)
+            put("aspect", project.aspect.name)
+            put("createdAtMs", project.createdAtMs)
+            put("updatedAtMs", project.updatedAtMs)
+            put("tracks", project.tracks.map(::track))
+            put("match", GraphicCodec.match(project.match))
+            if (project.markers.isNotEmpty()) put("markers", project.markers)
+            if (project.notes.isNotEmpty()) put("notes", project.notes)
+            if (project.storyboard.isNotEmpty()) {
+                put("storyboard", project.storyboard.map { mapOf("text" to it.text, "done" to it.done) })
+            }
+        },
     )
 
     /** Saved stacks of effects, as one document. */
@@ -114,6 +124,18 @@ object ProjectCodec {
             createdAtMs = root.long("createdAtMs", 0),
             updatedAtMs = root.long("updatedAtMs", 0),
             match = GraphicCodec.readMatch(root["match"]),
+            markers = (root["markers"] as? List<Any?>).orEmpty()
+                .mapNotNull { (it as? Number)?.toLong() }
+                .filter { it >= 0 }
+                .distinct()
+                .sorted()
+                .take(MAX_MARKERS),
+            notes = (root["notes"] as? String).orEmpty().take(MAX_NOTES),
+            storyboard = (root["storyboard"] as? List<Any?>).orEmpty().mapNotNull { item ->
+                val map = item as? Map<*, *> ?: return@mapNotNull null
+                val text = map["text"] as? String ?: return@mapNotNull null
+                StoryShot(text.take(MAX_NOTES), map["done"] == true)
+            }.take(MAX_SHOTS),
         )
     } catch (e: ProjectFormatException) {
         throw e

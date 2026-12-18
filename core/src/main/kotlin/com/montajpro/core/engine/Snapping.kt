@@ -2,7 +2,7 @@ package com.montajpro.core.engine
 
 import com.montajpro.core.model.Project
 
-/** Magnetic snapping to clip edges, the playhead and the timeline origin. */
+/** Magnetic snapping to clip edges, the playhead, the timeline origin and the project's markers. */
 object Snapping {
 
     fun targets(project: Project, excludeClipId: String?, playheadUs: Long?): List<Long> {
@@ -15,6 +15,7 @@ object Snapping {
             }
         }
         if (playheadUs != null) result.add(playheadUs)
+        result.addAll(project.markers)
         return result.toList()
     }
 

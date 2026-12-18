@@ -204,6 +204,12 @@ data class Project(
     val updatedAtMs: Long = 0,
     /** Teams, colours, players and numbers that every match graphic of this project reads. */
     val match: MatchIdentity = MatchIdentity(),
+    /** Marks on the timeline, such as music beats, that clips snap to. Sorted, in microseconds. */
+    val markers: List<Long> = emptyList(),
+    /** The person's own notes about the project. */
+    val notes: String = "",
+    /** The planned shots, in order. */
+    val storyboard: List<StoryShot> = emptyList(),
 ) {
     val mainTrack: Track get() = tracks.first { it.id == MAIN_TRACK_ID }
 
@@ -218,6 +224,16 @@ data class Project(
         return null
     }
 }
+
+/** Most markers, characters of notes and planned shots a project keeps. */
+object ProjectLimits {
+    const val MAX_MARKERS = 2_000
+    const val MAX_NOTES = 20_000
+    const val MAX_SHOTS = 200
+}
+
+/** One planned shot of the storyboard. */
+data class StoryShot(val text: String, val done: Boolean = false)
 
 /** Clip speed: the timeline and the source run at different rates when it is not 100%. */
 object ClipSpeed {

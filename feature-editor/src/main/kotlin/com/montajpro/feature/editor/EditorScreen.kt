@@ -259,6 +259,14 @@ fun EditorScreen(
     }
 
     if (state.goToOpen) GoToDialog(viewModel::goTo, viewModel::closeGoTo)
+    state.rangeSource?.let { source ->
+        RangeDialog(
+            source = source,
+            loadThumbnail = { atUs -> viewModel.thumbnails.load(source.uri, false, atUs, TIMELINE_THUMB_PX * 2) },
+            onInsert = viewModel::insertRange,
+            onDismiss = viewModel::closeRange,
+        )
+    }
     if (state.cameraOpen) {
         val aiState by viewModel.ai.state.collectAsStateWithLifecycle()
         TeleprompterCamera(aiState.script, viewModel::addFilmed, viewModel::closeCamera)
@@ -269,6 +277,7 @@ fun EditorScreen(
         val request = when (target) {
             PickTarget.Main -> PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE))
             PickTarget.Overlay -> PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE), multiple = false)
+            PickTarget.Range -> PickerRequest(setOf(MediaKind.VIDEO), multiple = false)
             is PickTarget.Audio -> PickerRequest(setOf(MediaKind.AUDIO))
             is PickTarget.Replace -> PickerRequest(
                 if (target.audioOnly) setOf(MediaKind.AUDIO) else setOf(MediaKind.VIDEO, MediaKind.IMAGE),
@@ -655,6 +664,7 @@ private fun tipFor(panel: EditorPanel): Int? = when (panel) {
     EditorPanel.COVER -> R.string.tip_cover
     EditorPanel.AI -> R.string.tip_ai
     EditorPanel.CAMERA -> R.string.tip_camera
+    EditorPanel.NOTES -> R.string.tip_notes
 }
 
 @Composable
@@ -798,6 +808,9 @@ private fun Controls(
                 val camera by viewModel.camera.state.collectAsStateWithLifecycle()
                 CameraPanel(camera, viewModel.camera, viewModel::closePanel)
             }
+            state.panel == EditorPanel.NOTES -> {
+                NotesPanel(project, state.revision, viewModel::setNotes, viewModel::clearMarkers, viewModel::closePanel)
+            }
 
             state.panel == EditorPanel.GRAPHIC && selection?.second?.graphic != null -> {
                 val clip = selection.second
@@ -847,6 +860,7 @@ private fun Controls(
                     },
                     actions = viewModel,
                     modifier = Modifier.weight(1f),
+                    markers = project.markers,
                 )
                 EditorToolbar(selection, viewModel, onTactics)
             }

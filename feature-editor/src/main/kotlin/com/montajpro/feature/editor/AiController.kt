@@ -9,6 +9,7 @@ import com.montajpro.core.captions.Fillers
 import com.montajpro.core.captions.Karaoke
 import com.montajpro.core.captions.KaraokeLook
 import com.montajpro.core.captions.SpokenWord
+import com.montajpro.core.captions.TranscriptCut
 import com.montajpro.core.coach.AiImage
 import com.montajpro.core.coach.AiLanguage
 import com.montajpro.core.coach.AiTasks
@@ -45,10 +46,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** The tools of the smart tools panel, in the order they are shown. */
-enum class AiTool { SCRIPT, VOICE, TRANSLATE, KARAOKE, FILLERS, YOUTUBE, SHORTS, DUB, IMAGE }
+enum class AiTool { SCRIPT, VOICE, TRANSLATE, KARAOKE, FILLERS, TEXT_EDIT, YOUTUBE, SHORTS, DUB, IMAGE }
 
 /** What a tool did, shown under it. */
-enum class AiDone { TRANSLATED, KARAOKE_ON, KARAOKE_OFF, FILLERS_CUT, NO_FILLERS, VOICE_ADDED, DUB_ADDED, IMAGE_ADDED, NO_CAPTIONS, NO_CLIP, NO_VOICE, NO_SOUND }
+enum class AiDone { TRANSLATED, KARAOKE_ON, KARAOKE_OFF, FILLERS_CUT, NO_FILLERS, VOICE_ADDED, DUB_ADDED, IMAGE_ADDED, NO_CAPTIONS, NO_CLIP, NO_VOICE, NO_SOUND, WORDS_READY, WORDS_CUT }
 
 data class AiState(
     val tool: AiTool = AiTool.SCRIPT,
@@ -71,12 +72,17 @@ data class AiState(
     val shorts: List<ShortClip> = emptyList(),
     val result: AiDone? = null,
     val count: Int = 0,
+    /** The words heard in [wordsClipId], with their times in its source, for editing by text. */
+    val words: List<SpokenWord> = emptyList(),
+    val wordsClipId: String? = null,
+    /** The words struck out, by their place in [words]. */
+    val struck: Set<Int> = emptySet(),
 ) {
     /** Which services this tool can use; empty when it needs no key. */
     val providers: List<CoachProvider>
         get() = when (tool) {
             AiTool.VOICE, AiTool.KARAOKE -> emptyList()
-            AiTool.FILLERS -> AutoCaptions.supported
+            AiTool.FILLERS, AiTool.TEXT_EDIT -> AutoCaptions.supported
             AiTool.IMAGE -> listOf(CoachProvider.GEMINI)
             else -> listOf(CoachProvider.CLAUDE, CoachProvider.GEMINI, CoachProvider.GROQ)
         }
@@ -201,6 +207,7 @@ class AiController(
                     AiTool.TRANSLATE -> translate(s, dub = false)
                     AiTool.DUB -> translate(s, dub = true)
                     AiTool.FILLERS -> fillers(s)
+                    AiTool.TEXT_EDIT -> transcript(s)
                     AiTool.YOUTUBE -> youtube(s)
                     AiTool.SHORTS -> shorts(s)
                     AiTool.IMAGE -> picture(s)
@@ -337,12 +344,14 @@ class AiController(
         }
     }
 
-    private suspend fun fillers(s: AiState) {
-        val p = project() ?: return
-        val clip = selected()?.takeIf { it.media?.kind == MediaKind.VIDEO || it.media?.kind == MediaKind.AUDIO }
+    /** The clip whose speech is worked on: the selected one, otherwise the video under the playhead. */
+    private fun spokenClip(p: Project): Clip? =
+        selected()?.takeIf { (it.media?.kind == MediaKind.VIDEO || it.media?.kind == MediaKind.AUDIO) && !it.isStill }
             ?: p.mainTrack.clips.firstOrNull { playhead() >= it.startUs && playhead() < it.endUs && it.media?.kind == MediaKind.VIDEO }
-            ?: return finish(AiDone.NO_CLIP)
-        val media = clip.media ?: return finish(AiDone.NO_CLIP)
+
+    /** Every word spoken in [clip], with its time in the clip's source; null when nothing was heard. */
+    private suspend fun hear(s: AiState, clip: Clip): List<SpokenWord>? {
+        val media = clip.media ?: return null
         val key = key(s)
         val decoder = PcmDecoder(context)
         val words = ArrayList<SpokenWord>()
@@ -366,8 +375,14 @@ class AiController(
             }
             words += found.map { it.copy(startSec = it.startSec + offset, endSec = it.endSec + offset) }
         }
-        if (!heard) return finish(AiDone.NO_SOUND)
-        val cuts = Fillers.cuts(words.sortedBy { it.startSec }, s.withWords)
+        return if (heard) words.sortedBy { it.startSec } else null
+    }
+
+    private suspend fun fillers(s: AiState) {
+        val p = project() ?: return
+        val clip = spokenClip(p) ?: return finish(AiDone.NO_CLIP)
+        val words = hear(s, clip) ?: return finish(AiDone.NO_SOUND)
+        val cuts = Fillers.cuts(words, s.withWords)
             .map { (a, b) -> (a * 1_000_000).toLong() to (b * 1_000_000).toLong() }
             .filter { (a, b) -> b > a && a >= clip.sourceInUs && b <= clip.sourceOutUs }
         if (cuts.isEmpty()) return finish(AiDone.NO_FILLERS)
@@ -375,6 +390,47 @@ class AiController(
         withContext(Dispatchers.Main) { commit(editor.cutOutRanges(latest, clip.id, cuts)) }
         finish(AiDone.FILLERS_CUT, cuts.size)
     }
+
+    // region editing by text
+
+    private suspend fun transcript(s: AiState) {
+        val p = project() ?: return
+        val clip = spokenClip(p) ?: return finish(AiDone.NO_CLIP)
+        val words = hear(s, clip)?.filter { it.endSec * 1e6 > clip.sourceInUs && it.startSec * 1e6 < clip.sourceOutUs }
+        if (words.isNullOrEmpty()) return finish(AiDone.NO_SOUND)
+        mutable.update { it.copy(words = words, wordsClipId = clip.id, struck = emptySet()) }
+        finish(AiDone.WORDS_READY, words.size)
+    }
+
+    /** Strikes a word out of the transcript, or brings it back. */
+    fun toggleWord(index: Int) = mutable.update {
+        it.copy(struck = if (index in it.struck) it.struck - index else it.struck + index, result = null)
+    }
+
+    /** Plays the film from the moment a word is said. */
+    fun hearWord(index: Int) {
+        val s = mutable.value
+        val word = s.words.getOrNull(index) ?: return
+        val clip = s.wordsClipId?.let { id -> project()?.findClip(id)?.second } ?: return
+        val at = (word.startSec * 1_000_000).toLong().coerceIn(clip.sourceInUs, clip.sourceOutUs)
+        seek(clip.startUs + clip.offsetOf(at))
+    }
+
+    /** Cuts the struck words out of the clip; the words list is then heard afresh if needed. */
+    fun cutStruck() {
+        val s = mutable.value
+        val p = project() ?: return
+        val clip = s.wordsClipId?.let { p.findClip(it)?.second } ?: return finish(AiDone.NO_CLIP)
+        val cuts = TranscriptCut.cuts(s.words, s.struck)
+            .map { (a, b) -> a.coerceIn(clip.sourceInUs, clip.sourceOutUs) to b.coerceIn(clip.sourceInUs, clip.sourceOutUs) }
+            .filter { (a, b) -> b > a }
+        if (cuts.isEmpty()) return
+        commit(editor.cutOutRanges(p, clip.id, cuts))
+        // The clip was cut into pieces, so the old word times no longer point at one clip.
+        mutable.update { it.copy(words = emptyList(), wordsClipId = null, struck = emptySet(), result = AiDone.WORDS_CUT, count = s.struck.size) }
+    }
+
+    // endregion
 
     private object UrlTextPost : HttpPost {
         override fun post(url: String, headers: Map<String, String>, body: String): HttpAnswer {

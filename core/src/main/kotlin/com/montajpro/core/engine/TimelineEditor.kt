@@ -31,6 +31,8 @@ import com.montajpro.core.model.MotionSpec
 import com.montajpro.core.model.PinPoint
 import com.montajpro.core.model.Pins
 import com.montajpro.core.model.Project
+import com.montajpro.core.model.ProjectLimits
+import com.montajpro.core.model.StoryShot
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
@@ -1301,6 +1303,63 @@ class TimelineEditor(private val newId: () -> String) {
         if (track.locked == locked) return reject(RejectReason.NO_CHANGE)
         return success(project.withTrack(track.copy(locked = locked)), null)
     }
+
+    // region markers, notes and three-point editing
+
+    /** Puts a marker at [atUs], or takes away the one within [nearUs] of it. */
+    fun toggleMarker(project: Project, atUs: Long, nearUs: Long): EditResult {
+        val at = atUs.coerceAtLeast(0)
+        val near = project.markers.firstOrNull { kotlin.math.abs(it - at) <= nearUs }
+        val markers = if (near != null) project.markers - near else (project.markers + at).sorted()
+        if (markers.size > ProjectLimits.MAX_MARKERS) return reject(RejectReason.NO_CHANGE)
+        return success(project.copy(markers = markers), null)
+    }
+
+    /** Replaces the markers, for example with the beats of the music. */
+    fun setMarkers(project: Project, markers: List<Long>): EditResult {
+        val clean = markers.filter { it >= 0 }.distinct().sorted().take(ProjectLimits.MAX_MARKERS)
+        if (clean == project.markers) return reject(RejectReason.NO_CHANGE)
+        return success(project.copy(markers = clean), null)
+    }
+
+    fun setNotes(project: Project, notes: String, storyboard: List<StoryShot>): EditResult {
+        val text = notes.take(ProjectLimits.MAX_NOTES)
+        val shots = storyboard.map { it.copy(text = it.text.take(ProjectLimits.MAX_NOTES)) }
+            .take(ProjectLimits.MAX_SHOTS)
+        if (text == project.notes && shots == project.storyboard) return reject(RejectReason.NO_CHANGE)
+        return success(project.copy(notes = text, storyboard = shots), null)
+    }
+
+    /**
+     * Three-point edit: the part of [media] from [inUs] to [outUs] goes into the video track at
+     * [atUs]. A clip under that moment is cut there, and everything after moves along.
+     */
+    fun insertRange(project: Project, media: MediaRef, inUs: Long, outUs: Long, atUs: Long): EditResult {
+        val main = project.mainTrack
+        if (main.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (media.kind != MediaKind.VIDEO) return reject(RejectReason.WRONG_KIND)
+        val from = inUs.coerceIn(0, media.durationUs)
+        val to = outUs.coerceIn(0, media.durationUs)
+        if (to - from < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        var working = project
+        val under = main.clips.firstOrNull { atUs > it.startUs && atUs < it.endUs }
+        var index = main.clips.count { it.endUs <= atUs }
+        if (under != null) {
+            val cut = split(working, under.id, atUs)
+            if (cut is EditResult.Success) {
+                working = cut.project
+                index = working.mainTrack.clips.indexOfFirst { it.id == cut.selectedClipId }
+            } else {
+                // Too close to an edge to cut: go before or after the clip, whichever is nearer.
+                index = main.clips.indexOf(under) + if (atUs - under.startUs > under.endUs - atUs) 1 else 0
+            }
+        }
+        val clip = Clip(newId(), 0, from, to, media = media)
+        val clips = working.mainTrack.clips.toMutableList().apply { add(index.coerceIn(0, size), clip) }
+        return success(working.withTrack(working.mainTrack.copy(clips = ripple(clips))), clip.id)
+    }
+
+    // endregion
 
     fun setAspect(project: Project, aspect: AspectRatio): EditResult =
         if (project.aspect == aspect) reject(RejectReason.NO_CHANGE) else success(project.copy(aspect = aspect), null)

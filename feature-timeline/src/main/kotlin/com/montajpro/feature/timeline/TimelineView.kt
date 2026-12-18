@@ -95,6 +95,7 @@ private val SnapDistance = 8.dp
 private val OffscreenMargin = 64.dp
 private val CutTouch = 32.dp
 private val CutCircle = 24.dp
+private val OverviewHeight = 16.dp
 
 /** A clip narrower than this on screen is left whole, with no button over its edges. */
 private val CutRoom = 44.dp
@@ -115,6 +116,7 @@ fun TimelineView(
     loadThumbnail: suspend (uri: String, isImage: Boolean, atUs: Long) -> Bitmap?,
     actions: TimelineActions,
     modifier: Modifier = Modifier,
+    markers: List<Long> = emptyList(),
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(modifier.fillMaxWidth().clipToBounds().testTag("timeline")) {
@@ -124,12 +126,13 @@ fun TimelineView(
             val pxPerUs = with(density) { state.dpPerSecond.dp.toPx() } / 1_000_000f
             val lanePx = with(density) { LaneHeight.toPx() }
             val rulerPx = with(density) { RulerHeight.toPx() }
+            val overviewPx = with(density) { OverviewHeight.toPx() }
             val marginPx = with(density) { OffscreenMargin.toPx() }
             val snapUs = (with(density) { SnapDistance.toPx() } / pxPerUs).toLong()
             val cutRoomPx = with(density) { CutRoom.toPx() }
 
             val tracks = remember(project.tracks) { project.tracks.sortedBy { laneOrder(it.type) } }
-            val maxScroll by rememberUpdatedState(max(0f, tracks.size * lanePx - (heightPx - rulerPx)))
+            val maxScroll by rememberUpdatedState(max(0f, tracks.size * lanePx - (heightPx - rulerPx - overviewPx)))
             var scrollY by remember { mutableFloatStateOf(0f) }
             var drag by remember { mutableStateOf<ClipDrag?>(null) }
             val currentActions by rememberUpdatedState(actions)
@@ -149,9 +152,9 @@ fun TimelineView(
                     }
                     .pointerInput(Unit) { detectTapGestures { currentActions.onSelect(null) } },
             ) {
-                Ruler(positionUs, pxPerUs, state.dpPerSecond)
+                Ruler(positionUs, pxPerUs, state.dpPerSecond, markers)
 
-                Box(Modifier.fillMaxSize().padding(top = RulerHeight).clipToBounds()) {
+                Box(Modifier.fillMaxSize().padding(top = RulerHeight, bottom = OverviewHeight).clipToBounds()) {
                     tracks.forEachIndexed { index, track ->
                         key(track.id) {
                             val top = (index * lanePx - scrollY.coerceAtMost(maxScroll)).roundToInt()
@@ -251,6 +254,7 @@ fun TimelineView(
                             }
                         }
                     }
+                    if (markers.isNotEmpty()) MarkerLines(markers, positionUs, pxPerUs)
                     tracks.forEachIndexed { index, track ->
                         key("header-${track.id}") {
                             val top = (index * lanePx - scrollY.coerceAtMost(maxScroll)).roundToInt()
@@ -259,8 +263,90 @@ fun TimelineView(
                     }
                 }
             }
+            Overview(
+                project = project,
+                markers = markers,
+                positionUs = positionUs,
+                visibleUs = (widthPx / pxPerUs).toLong(),
+                onScrub = { currentActions.onScrub(it) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
             Playhead()
         }
+    }
+}
+
+/** Faint lines down the lanes at every marker, so that a cut can be lined up with a beat. */
+@Composable
+private fun MarkerLines(markers: List<Long>, positionUs: Long, pxPerUs: Float) {
+    Canvas(Modifier.fillMaxSize()) {
+        val halfUs = (size.width / 2f / pxPerUs).toLong()
+        val dashes = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+        for (m in markers) {
+            if (m < positionUs - halfUs || m > positionUs + halfUs) continue
+            val x = size.width / 2f + (m - positionUs) * pxPerUs
+            drawLine(MpColors.Warning.copy(alpha = 0.55f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx(), pathEffect = dashes)
+        }
+    }
+}
+
+/**
+ * The whole film in one thin bar under the lanes: the video clips, the markers, the part shown
+ * above and the playhead. A tap or drag on it goes to that moment.
+ */
+@Composable
+private fun Overview(
+    project: Project,
+    markers: List<Long>,
+    positionUs: Long,
+    visibleUs: Long,
+    onScrub: (Long) -> Unit,
+    modifier: Modifier,
+) {
+    val total = max(project.durationUs, 1L)
+    val position by rememberUpdatedState(positionUs)
+    val scrub by rememberUpdatedState(onScrub)
+    val totalNow by rememberUpdatedState(total)
+    val description = stringResource(R.string.timeline_overview)
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(OverviewHeight)
+            .background(MpColors.Background)
+            .testTag("timeline-overview")
+            .semantics { contentDescription = description }
+            .pointerInput(Unit) {
+                fun go(x: Float) {
+                    val target = (x / size.width).coerceIn(0f, 1f) * totalNow
+                    scrub(target.toLong() - position)
+                }
+                detectTapGestures { go(it.x) }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    val target = (change.position.x / size.width).coerceIn(0f, 1f) * totalNow
+                    scrub(target.toLong() - position)
+                }
+            },
+    ) {
+        val pad = 3.dp.toPx()
+        val h = size.height - pad * 2
+        fun x(t: Long) = t.toFloat() / total * size.width
+        project.mainTrack.clips.forEachIndexed { i, clip ->
+            val color = if (i % 2 == 0) MpColors.TrackVideo else MpColors.TrackVideo.copy(alpha = 0.6f)
+            drawRect(color, Offset(x(clip.startUs), pad), androidx.compose.ui.geometry.Size(max(x(clip.endUs) - x(clip.startUs) - 1f, 1f), h))
+        }
+        for (m in markers) drawLine(MpColors.Warning, Offset(x(m), 0f), Offset(x(m), pad + h / 2), 1.dp.toPx())
+        val from = x(positionUs - visibleUs / 2)
+        val to = x(positionUs + visibleUs / 2)
+        drawRect(
+            Color.White,
+            Offset(from.coerceAtLeast(0f), 1f),
+            androidx.compose.ui.geometry.Size((min(to, size.width) - from.coerceAtLeast(0f)).coerceAtLeast(2f), size.height - 2f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
+        )
+        drawLine(Color.White, Offset(x(positionUs), 0f), Offset(x(positionUs), size.height), 2.dp.toPx())
     }
 }
 
@@ -277,7 +363,7 @@ private fun laneOrder(type: TrackType): Int = when (type) {
 }
 
 @Composable
-private fun Ruler(positionUs: Long, pxPerUs: Float, dpPerSecond: Float) {
+private fun Ruler(positionUs: Long, pxPerUs: Float, dpPerSecond: Float, markers: List<Long>) {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = MpColors.Muted)
     val stepSeconds = listOf(1, 2, 5, 10, 15, 30, 60, 120, 300, 600).firstOrNull { it * dpPerSecond >= 64f } ?: 600
@@ -292,6 +378,19 @@ private fun Ruler(positionUs: Long, pxPerUs: Float, dpPerSecond: Float) {
             val labelX = x - label.size.width / 2f
             if (labelX > -label.size.width && labelX < size.width) drawText(label, topLeft = Offset(labelX, 0f))
             tick += stepUs
+        }
+        // A small flag at every marker, such as a beat of the music.
+        val flag = 5.dp.toPx()
+        for (m in markers) {
+            if (m < positionUs - halfUs || m > positionUs + halfUs) continue
+            val x = size.width / 2f + (m - positionUs) * pxPerUs
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(x - flag, size.height - flag * 1.6f)
+                lineTo(x + flag, size.height - flag * 1.6f)
+                lineTo(x, size.height)
+                close()
+            }
+            drawPath(path, MpColors.Warning)
         }
     }
 }
@@ -567,11 +666,25 @@ private fun TrackHeader(track: Track, actions: TimelineActions, modifier: Modifi
     ) {
         Icon(trackIcon(track.type), contentDescription = null, tint = MpColors.OnSurface, modifier = Modifier.size(20.dp))
         if (track.locked) Badge(MpIcons.Lock, Modifier.align(Alignment.TopEnd))
-        if (track.muted) Badge(MpIcons.Mute, Modifier.align(Alignment.BottomEnd))
+        val picture = !track.type.isAudio && track.type != TrackType.VIDEO
+        if (track.muted) Badge(if (picture) MpIcons.EyeOff else MpIcons.Mute, Modifier.align(Alignment.BottomEnd))
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(if (track.muted) R.string.track_unmute else R.string.track_mute)) },
-                leadingIcon = { Icon(MpIcons.Mute, contentDescription = null) },
+                text = {
+                    Text(
+                        stringResource(
+                            when {
+                                picture && track.muted -> R.string.track_show
+                                picture -> R.string.track_hide
+                                track.muted -> R.string.track_unmute
+                                else -> R.string.track_mute
+                            },
+                        ),
+                    )
+                },
+                leadingIcon = {
+                    Icon(if (!picture) MpIcons.Mute else if (track.muted) MpIcons.Eye else MpIcons.EyeOff, contentDescription = null)
+                },
                 onClick = {
                     open = false
                     actions.onToggleMute(track.id)

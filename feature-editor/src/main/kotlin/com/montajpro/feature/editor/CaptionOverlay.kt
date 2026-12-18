@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -40,6 +42,13 @@ import com.montajpro.ui.MpColors
  * The caption being worked on; [clipId] is null for one that has not been added yet, which the
  * player therefore cannot show.
  */
+/** Lines that a moved caption snaps to, in thousandths of the frame: edges of the safe area, thirds and the middle. */
+internal val GUIDE_PERMILLE = listOf(100, 333, 500, 667, 900)
+
+/** Pulls [value] onto the nearest guide within [reach] thousandths. */
+internal fun snapToGuide(value: Int, reach: Int): Int =
+    GUIDE_PERMILLE.minBy { kotlin.math.abs(it - value) }.takeIf { kotlin.math.abs(it - value) <= reach } ?: value
+
 internal data class CaptionOnStage(val clipId: String?, val text: String, val style: TextStyleSpec)
 
 /**
@@ -62,6 +71,7 @@ internal fun CaptionOverlay(
     val transform by rememberUpdatedState(onTransform)
     val end by rememberUpdatedState(onTransformEnd)
     val tap by rememberUpdatedState(onTap)
+    var moving by remember { mutableStateOf(false) }
 
     // A picture is not mirrored for Arabic, so neither is anything placed over it.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -84,17 +94,35 @@ internal fun CaptionOverlay(
                             turn += event.calculateRotation()
                             if (base == null && (pan.getDistance() > viewConfiguration.touchSlop || fingers > 1)) {
                                 base = style
+                                moving = true
                             }
                             base?.let { from ->
                                 transform(from, pan.x / size.width, pan.y / size.height, zoom, turn)
                                 event.changes.forEach { it.consume() }
                             }
                         }
+                        moving = false
                         if (base == null) tap() else end()
                     }
                 },
         ) {
             val scale = constraints.maxWidth.toFloat() / frame.width
+            if (moving) {
+                // Guides show while the caption sits on one, so that it can be lined up by eye.
+                Canvas(Modifier.fillMaxSize().testTag("caption-guides")) {
+                    val dashes = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+                    val x = caption.style.posXPermille
+                    val y = caption.style.posYPermille
+                    if (x in GUIDE_PERMILLE) {
+                        val px = size.width * x / 1000f
+                        drawLine(MpColors.Warning, Offset(px, 0f), Offset(px, size.height), 1.5.dp.toPx(), pathEffect = dashes)
+                    }
+                    if (y in GUIDE_PERMILLE) {
+                        val py = size.height * y / 1000f
+                        drawLine(MpColors.Warning, Offset(0f, py), Offset(size.width, py), 1.5.dp.toPx(), pathEffect = dashes)
+                    }
+                }
+            }
             if (caption.clipId == null && caption.text.isNotBlank()) {
                 val drawn = remember(caption.text, caption.style, frame) {
                     Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888).also {

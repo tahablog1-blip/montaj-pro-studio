@@ -17,9 +17,12 @@ sealed interface PickTarget {
     data class Audio(val type: TrackType) : PickTarget
     data class Replace(val clipId: String, val audioOnly: Boolean) : PickTarget
     data object Overlay : PickTarget
+
+    /** A video whose chosen part goes into the film at the playhead (three-point editing). */
+    data object Range : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA }
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(
@@ -95,4 +98,6 @@ data class EditorUiState(
     val screenRequest: Boolean = false,
     /** Long work on the selected clip, such as turning it backwards, from 0 to 100. */
     val busyPercent: Int? = null,
+    /** A video picked for three-point editing, waiting for its part to be chosen. */
+    val rangeSource: com.montajpro.core.model.MediaRef? = null,
 )

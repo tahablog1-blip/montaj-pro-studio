@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+
 package com.montajpro.feature.editor
 
 import android.content.ClipData
@@ -5,7 +7,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.montajpro.core.captions.Karaoke
@@ -218,6 +225,43 @@ private fun ToolBody(state: AiState, controller: AiController) {
             }
             if (!state.running) RunButton(R.string.ai_fillers_run, controller, icon = MpIcons.Clean)
         }
+        AiTool.TEXT_EDIT -> {
+            LanguageRow(state, controller, R.string.ai_spoken_language)
+            if (!state.running) RunButton(R.string.ai_text_edit_run, controller, icon = MpIcons.Edit)
+            if (state.words.isNotEmpty()) {
+                Text(stringResource(R.string.ai_text_edit_hint), color = MpColors.Muted, style = MaterialTheme.typography.bodySmall)
+                FlowRow(
+                    Modifier.fillMaxWidth().testTag("ai-words"),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    state.words.forEachIndexed { i, word ->
+                        val struck = i in state.struck
+                        Text(
+                            word.text,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
+                            ),
+                            color = if (struck) MpColors.Danger else MpColors.OnSurface,
+                            modifier = Modifier
+                                .combinedClickable(
+                                    onClick = { controller.toggleWord(i) },
+                                    onLongClick = { controller.hearWord(i) },
+                                )
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                .testTag("ai-word-$i"),
+                        )
+                    }
+                }
+                MpPrimaryButton(
+                    stringResource(R.string.ai_text_edit_cut, state.struck.size),
+                    controller::cutStruck,
+                    Modifier.fillMaxWidth().testTag("ai-words-cut"),
+                    enabled = state.struck.isNotEmpty() && !state.running,
+                    icon = MpIcons.Split,
+                )
+            }
+        }
         AiTool.YOUTUBE -> {
             LanguageRow(state, controller, R.string.ai_language)
             if (!state.running) RunButton(R.string.ai_youtube_run, controller, icon = MpIcons.YouTube)
@@ -288,6 +332,7 @@ private fun toolIcon(tool: AiTool) = when (tool) {
     AiTool.TRANSLATE -> MpIcons.Translate
     AiTool.KARAOKE -> MpIcons.Karaoke
     AiTool.FILLERS -> MpIcons.Clean
+    AiTool.TEXT_EDIT -> MpIcons.Edit
     AiTool.YOUTUBE -> MpIcons.Chapters
     AiTool.SHORTS -> MpIcons.Shorts
     AiTool.DUB -> MpIcons.Dub
@@ -300,6 +345,7 @@ private fun toolName(tool: AiTool) = when (tool) {
     AiTool.TRANSLATE -> R.string.ai_tool_translate
     AiTool.KARAOKE -> R.string.ai_tool_karaoke
     AiTool.FILLERS -> R.string.ai_tool_fillers
+    AiTool.TEXT_EDIT -> R.string.ai_tool_text_edit
     AiTool.YOUTUBE -> R.string.ai_tool_youtube
     AiTool.SHORTS -> R.string.ai_tool_shorts
     AiTool.DUB -> R.string.ai_tool_dub
@@ -312,6 +358,7 @@ private fun toolNote(tool: AiTool) = when (tool) {
     AiTool.TRANSLATE -> R.string.ai_note_translate
     AiTool.KARAOKE -> R.string.ai_note_karaoke
     AiTool.FILLERS -> R.string.ai_note_fillers
+    AiTool.TEXT_EDIT -> R.string.ai_note_text_edit
     AiTool.YOUTUBE -> R.string.ai_note_youtube
     AiTool.SHORTS -> R.string.ai_note_shorts
     AiTool.DUB -> R.string.ai_note_dub
@@ -370,4 +417,6 @@ private fun resultText(done: AiDone, count: Int): String = when (done) {
     AiDone.NO_CLIP -> stringResource(R.string.ai_done_no_clip)
     AiDone.NO_VOICE -> stringResource(R.string.ai_done_no_voice)
     AiDone.NO_SOUND -> stringResource(R.string.auto_captions_no_sound)
+    AiDone.WORDS_READY -> stringResource(R.string.ai_done_words, count)
+    AiDone.WORDS_CUT -> stringResource(R.string.ai_done_words_cut, count)
 }
