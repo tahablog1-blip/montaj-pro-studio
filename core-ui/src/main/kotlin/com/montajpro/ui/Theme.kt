@@ -59,6 +59,8 @@ object MpColors {
     val TrackVoice get() = pick(0xFF4A4318, 0xFFF0E9C6)
     val TrackGraphic get() = pick(0xFF5C3A12, 0xFFF5DFC6)
     val TrackTactic get() = pick(0xFF1F5A2C, 0xFFD2ECD7)
+    val TrackOverlay get() = pick(0xFF1E3F66, 0xFFCFE0F5)
+    val TrackAdjust get() = pick(0xFF4A3A12, 0xFFF3E6C4)
 
     val Identity: Brush get() = Brush.horizontalGradient(listOf(Violet, Color(0xFF2F6FED)))
 }

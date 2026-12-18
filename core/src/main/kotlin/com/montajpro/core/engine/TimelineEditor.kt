@@ -6,6 +6,7 @@ import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ClipSpeed
+import com.montajpro.core.model.SpeedCurve
 import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.DEFAULT_IMAGE_US
 import com.montajpro.core.model.DEFAULT_TEXT_US
@@ -30,6 +31,7 @@ import com.montajpro.core.model.Project
 import com.montajpro.core.model.TextStyleSpec
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.VisualEffect
 import com.montajpro.core.motion.Keyframes
@@ -60,6 +62,24 @@ const val CLIP_LABELS = 6
 
 /** Length of the fade that hides the click at a cut. */
 const val SMOOTH_CUT_US = 30_000L
+
+/** The longest video shown over the main one. */
+const val MAX_OVERLAY_US = 60_000_000L
+
+/** The four places of a two by two grid, top left first, then top right, bottom left and bottom right. */
+val GRID_CELLS: List<Map<TransformValue, Int>> = listOf(-25 to -25, 25 to -25, -25 to 25, 25 to 25).map { (x, y) ->
+    mapOf(TransformValue.X to x, TransformValue.Y to y, TransformValue.SCALE to 50)
+}
+
+/** How long a new adjustment layer lasts. */
+const val DEFAULT_ADJUST_US = 5_000_000L
+
+/** Where a new overlay sits: a third of the frame, in the top corner. */
+val OVERLAY_CORNER: Map<TransformValue, Int> = mapOf(
+    TransformValue.SCALE to 38,
+    TransformValue.X to 28,
+    TransformValue.Y to -28,
+)
 
 /** The parts of a clip's look that can be copied to all clips. */
 enum class LookPart { EFFECTS, COLOR, MOTION, TRANSITION }
@@ -124,6 +144,119 @@ class TimelineEditor(private val newId: () -> String) {
             textStyle = style,
         )
         return placeOnFreeTrack(project, clip, TrackType.TEXT)
+    }
+
+    /**
+     * Puts a video or picture over the main video from [atUs], small in the top corner, on an
+     * overlay track that is free there. A video is kept to [MAX_OVERLAY_US] so its pictures stay quick to read.
+     */
+    fun addOverlay(project: Project, media: MediaRef, atUs: Long): EditResult {
+        val length = when (media.kind) {
+            MediaKind.VIDEO -> minOf(media.durationUs, MAX_OVERLAY_US)
+            MediaKind.IMAGE -> DEFAULT_IMAGE_US
+            else -> return reject(RejectReason.WRONG_KIND)
+        }
+        if (length < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        val clip = Clip(
+            id = newId(),
+            startUs = atUs.coerceAtLeast(0),
+            sourceInUs = 0,
+            sourceOutUs = length,
+            media = media,
+            volumePercent = 0,
+            transform = OVERLAY_CORNER,
+        )
+        return placeOnFreeTrack(project, clip, TrackType.OVERLAY)
+    }
+
+    /**
+     * Adds an adjustment layer from [atUs]: a clip with no picture whose colour and effects change
+     * the main video under it, on an adjustment track that is free there.
+     */
+    fun addAdjustment(project: Project, atUs: Long, lengthUs: Long = DEFAULT_ADJUST_US): EditResult {
+        if (lengthUs < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        val clip = Clip(
+            id = newId(),
+            startUs = atUs.coerceAtLeast(0),
+            sourceInUs = 0,
+            sourceOutUs = lengthUs,
+            volumePercent = 0,
+        )
+        return placeOnFreeTrack(project, clip, TrackType.ADJUST)
+    }
+
+    /**
+     * Shows an overlay and the main video side by side: one half each, left and right in a wide
+     * film and top and bottom in a tall one. The main clips under the overlay move with it.
+     */
+    fun splitScreen(project: Project, overlayId: String): EditResult {
+        val (track, overlay) = project.findClip(overlayId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.type != TrackType.OVERLAY) return reject(RejectReason.WRONG_KIND)
+        val first = project.mainTrack.clips.firstOrNull()?.media
+        val tall = if (project.aspect == AspectRatio.ORIGINAL) {
+            first != null && first.width < first.height
+        } else {
+            project.aspect.w < project.aspect.h
+        }
+        fun half(sign: Int): Map<TransformValue, Int> =
+            if (tall) mapOf(TransformValue.Y to 25 * sign) else mapOf(TransformValue.X to 25 * sign, TransformValue.SCALE to 50)
+        var result = project.withClipReplaced(track, overlay.copy(transform = half(1), transformKeys = emptyMap()))
+        val main = result.mainTrack
+        val under = main.clips.filter { it.startUs < overlay.endUs && it.endUs > overlay.startUs }
+        if (under.isNotEmpty() && !main.locked) {
+            val ids = under.map { it.id }.toSet()
+            result = result.withTrack(main.copy(clips = main.clips.map {
+                if (it.id in ids) it.copy(transform = half(-1), transformKeys = emptyMap()) else it
+            }))
+        }
+        return success(result, overlayId)
+    }
+
+    /**
+     * Shows up to four pictures at once in a two by two grid: the main video top left, then the
+     * selected overlay and up to two other overlays that play at the same time.
+     */
+    fun gridScreen(project: Project, overlayId: String): EditResult {
+        val (track, overlay) = project.findClip(overlayId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.type != TrackType.OVERLAY) return reject(RejectReason.WRONG_KIND)
+        val others = project.tracks
+            .filter { it.type == TrackType.OVERLAY && !it.locked }
+            .flatMap { t -> t.clips.map { t to it } }
+            .filter { (_, c) -> c.id != overlayId && c.startUs < overlay.endUs && c.endUs > overlay.startUs }
+            .take(2)
+        var result = project.withClipReplaced(track, overlay.copy(transform = GRID_CELLS[1], transformKeys = emptyMap()))
+        others.forEachIndexed { index, (_, clip) ->
+            val (t, c) = result.findClip(clip.id) ?: return@forEachIndexed
+            result = result.withClipReplaced(t, c.copy(transform = GRID_CELLS[index + 2], transformKeys = emptyMap()))
+        }
+        val main = result.mainTrack
+        if (!main.locked) {
+            result = result.withTrack(main.copy(clips = main.clips.map {
+                val under = it.startUs < overlay.endUs && it.endUs > overlay.startUs
+                if (under) it.copy(transform = GRID_CELLS[0], transformKeys = emptyMap()) else it
+            }))
+        }
+        return success(result, overlayId)
+    }
+
+    /** Puts an overlay back in the corner, and the main video under it back to full frame after a split screen. */
+    fun overlayToCorner(project: Project, overlayId: String): EditResult {
+        val (track, overlay) = project.findClip(overlayId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.type != TrackType.OVERLAY) return reject(RejectReason.WRONG_KIND)
+        var result = project.withClipReplaced(track, overlay.copy(transform = OVERLAY_CORNER, transformKeys = emptyMap()))
+        val main = result.mainTrack
+        val halves = setOf(
+            mapOf(TransformValue.Y to -25),
+            mapOf(TransformValue.X to -25, TransformValue.SCALE to 50),
+            GRID_CELLS[0],
+        )
+        if (!main.locked) {
+            result = result.withTrack(main.copy(clips = main.clips.map {
+                val under = it.startUs < overlay.endUs && it.endUs > overlay.startUs
+                if (under && it.transform in halves) it.copy(transform = emptyMap()) else it
+            }))
+        }
+        return if (result == project) reject(RejectReason.NO_CHANGE) else success(result, overlayId)
     }
 
     /** Puts a match graphic over the video from [atUs], on a graphics track that is free there. */
@@ -381,7 +514,11 @@ class TimelineEditor(private val newId: () -> String) {
             )
         } else {
             // The end stays where it is on the timeline, whatever the speed rounds to.
-            val newIn = (clip.sourceInUs + ClipSpeed.inSource(delta, clip.speedPercent)).coerceAtLeast(0)
+            val newIn = if (delta > 0 && clip.speedCurve != SpeedCurve.NONE) {
+                clip.sourceAt(delta)
+            } else {
+                (clip.sourceInUs + ClipSpeed.inSource(delta, clip.speedPercent)).coerceAtLeast(0)
+            }
             val moved = clip.copy(sourceInUs = newIn)
             moved.copy(startUs = clip.endUs - moved.durationUs)
         }.clampFades()
@@ -406,7 +543,11 @@ class TimelineEditor(private val newId: () -> String) {
         }
         val delta = deltaUs.coerceIn(-maxShrink.coerceAtLeast(0), maxGrow.coerceAtLeast(0))
         if (delta == 0L) return reject(RejectReason.NO_CHANGE)
-        val source = if (clip.isStill) delta else ClipSpeed.inSource(delta, clip.speedPercent)
+        val source = when {
+            clip.isStill -> delta
+            delta < 0 && clip.speedCurve != SpeedCurve.NONE -> clip.sourceAt(clip.durationUs + delta) - clip.sourceOutUs
+            else -> ClipSpeed.inSource(delta, clip.speedPercent)
+        }
         val trimmed = clip.copy(sourceOutUs = clip.sourceOutUs + source).clampFades()
         return success(project.withClipReplaced(track, trimmed), clipId)
     }
@@ -450,6 +591,21 @@ class TimelineEditor(private val newId: () -> String) {
         clips[index] = left.clampFades()
         clips.add(index + 1, right.clampFades())
         return success(project.withTrack(track.copy(clips = arrange(track, clips))), right.id)
+    }
+
+    /** Splits one clip at every moment of [atUs] on the film; moments it cannot split at are skipped. */
+    fun splitAll(project: Project, clipId: String, atUs: List<Long>): EditResult {
+        var current = project
+        var done = 0
+        // From the last cut back, so the clip being split keeps its id and the earlier cuts stay inside it.
+        for (at in atUs.distinct().sortedDescending()) {
+            val result = split(current, clipId, at)
+            if (result is EditResult.Success) {
+                current = result.project
+                done++
+            }
+        }
+        return if (done == 0) reject(RejectReason.TOO_SHORT) else success(current, clipId)
     }
 
     /** The main track always closes the hole. On free tracks only when [rippleEnabled]. */
@@ -531,6 +687,59 @@ class TimelineEditor(private val newId: () -> String) {
         return success(project.withClipReplaced(track, changed), clipId)
     }
 
+    /** Speeds up and slows down inside a video of the video track, around its own speed. */
+    fun setSpeedCurve(project: Project, clipId: String, curve: SpeedCurve): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (track.id != MAIN_TRACK_ID || clip.isStill) return reject(RejectReason.WRONG_KIND)
+        if (curve == clip.speedCurve) return reject(RejectReason.NO_CHANGE)
+        val changed = clip.copy(speedCurve = curve)
+        if (changed.durationUs < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        return success(project.withClipReplaced(track, changed.clampFades()), clipId)
+    }
+
+    /**
+     * Holds the picture under [atUs] still for [lengthUs]: the video clip is cut there and [still],
+     * a picture of that moment, goes between the two halves with the clip's own look.
+     */
+    fun freezeFrame(project: Project, clipId: String, atUs: Long, still: MediaRef, lengthUs: Long): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (track.id != MAIN_TRACK_ID || clip.isStill || still.kind != MediaKind.IMAGE) return reject(RejectReason.WRONG_KIND)
+        if (lengthUs < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        val offset = atUs - clip.startUs
+        if (offset < 0 || offset > clip.durationUs) return reject(RejectReason.NOT_FOUND)
+        // Near an edge the picture goes before or after the clip rather than cutting off a sliver.
+        val cut = offset >= MIN_CLIP_US && clip.durationUs - offset >= MIN_CLIP_US
+        val base = if (cut) (split(project, clipId, atUs) as? EditResult.Success)?.project ?: return reject(RejectReason.TOO_SHORT) else project
+        val main = base.mainTrack
+        val index = main.clips.indexOfFirst { it.id == clipId }
+        val insertAt = if (cut || offset >= clip.durationUs / 2) index + 1 else index
+        val frozen = Clip(
+            id = newId(), startUs = 0, sourceInUs = 0, sourceOutUs = lengthUs, media = still,
+            rotationDegrees = clip.rotationDegrees, mirrored = clip.mirrored, fillFrame = clip.fillFrame,
+            effects = clip.effects, color = clip.color, transform = clip.transform, label = clip.label,
+        )
+        val clips = main.clips.toMutableList().apply { add(insertAt, frozen) }
+        return success(base.withTrack(main.copy(clips = ripple(clips))), frozen.id)
+    }
+
+    /**
+     * Puts a backwards copy of the clip's part of its source in its place. The copy is a new file
+     * that starts where the clip ended, so the clip keeps its look but plays from its new start.
+     */
+    fun useReversed(project: Project, clipId: String, reversed: MediaRef): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (track.id != MAIN_TRACK_ID || clip.isStill || reversed.kind != MediaKind.VIDEO) return reject(RejectReason.WRONG_KIND)
+        if (reversed.durationUs < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        val changed = clip.copy(
+            media = reversed, sourceInUs = 0, sourceOutUs = reversed.durationUs,
+            pin = emptyList(), speedCurve = SpeedCurve.NONE,
+        ).clampFades()
+        return success(project.withClipReplaced(track, changed), clipId)
+    }
+
     // region looks and movement
 
     /**
@@ -583,10 +792,11 @@ class TimelineEditor(private val newId: () -> String) {
         editPicture(project, clipId) { it.copy(effects = emptyList()) }
 
     /** Takes the position settings and their keyframes from [changed]. */
-    fun setTransform(project: Project, clipId: String, changed: Clip): EditResult =
-        editPicture(project, clipId) {
-            it.copy(transform = changed.transform, transformKeys = changed.transformKeys)
-        }
+    fun setTransform(project: Project, clipId: String, changed: Clip): EditResult {
+        val (track, _) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.id != MAIN_TRACK_ID && track.type != TrackType.OVERLAY) return reject(RejectReason.WRONG_KIND)
+        return edit(project, clipId) { it.copy(transform = changed.transform, transformKeys = changed.transformKeys) }
+    }
 
     private fun ClipEffect.held(): ClipEffect = copy(
         intensity = intensity.coerceIn(EffectValue.STRENGTH.range),
@@ -857,7 +1067,7 @@ class TimelineEditor(private val newId: () -> String) {
 
     private fun editPicture(project: Project, clipId: String, change: (Clip) -> Clip): EditResult {
         val (track, _) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
-        if (track.id != MAIN_TRACK_ID) return reject(RejectReason.WRONG_KIND)
+        if (track.id != MAIN_TRACK_ID && track.type != TrackType.ADJUST) return reject(RejectReason.WRONG_KIND)
         return edit(project, clipId, change)
     }
 

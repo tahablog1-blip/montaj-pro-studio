@@ -77,6 +77,8 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("effects", MpIcons.Effects, R.string.tool_effects) { vm.openLook(LookTab.EFFECTS) },
     Tool("filters", MpIcons.Filters, R.string.tool_filters) { vm.openLook(LookTab.FILTERS) },
     Tool("motion", MpIcons.Motion, R.string.tool_motion) { vm.openLook(LookTab.MOTION) },
+    Tool("overlay", MpIcons.Pip, R.string.tool_overlay) { vm.openPicker(PickTarget.Overlay) },
+    Tool("adjust-layer", MpIcons.Adjust, R.string.tool_adjust_layer) { vm.addAdjustment() },
     Tool("music", MpIcons.Music, R.string.tool_music) { vm.openPicker(PickTarget.Audio(TrackType.MUSIC)) },
     Tool("beat-sync", MpIcons.Music, R.string.tool_beat) { vm.openPanel(EditorPanel.BEAT) },
     Tool("sfx", MpIcons.Sfx, R.string.tool_sfx) { vm.openPicker(PickTarget.Audio(TrackType.SFX)) },
@@ -131,6 +133,18 @@ private fun clipTools(
                 Tool("speed", MpIcons.Speed, R.string.tool_speed, free && clip.media?.kind == MediaKind.VIDEO) {
                     vm.openPanel(EditorPanel.SPEED)
                 },
+                Tool("freeze", MpIcons.Freeze, R.string.tool_freeze, free && clip.media?.kind == MediaKind.VIDEO) {
+                    vm.freezeFrame()
+                },
+                Tool("reverse", MpIcons.Reverse, R.string.tool_reverse, free && clip.media?.kind == MediaKind.VIDEO) {
+                    vm.reverse(boomerang = false)
+                },
+                Tool("boomerang", MpIcons.Boomerang, R.string.tool_boomerang, free && clip.media?.kind == MediaKind.VIDEO) {
+                    vm.reverse(boomerang = true)
+                },
+                Tool("scenes", MpIcons.Scenes, R.string.tool_scenes, free && clip.media?.kind == MediaKind.VIDEO) {
+                    vm.splitScenes()
+                },
                 Tool("matte", MpIcons.Mask, R.string.tool_matte, free, clip.matte.isActive) {
                     vm.openPanel(EditorPanel.MATTE)
                 },
@@ -161,6 +175,21 @@ private fun clipTools(
             Tool("delete", MpIcons.Trash, R.string.tool_delete, free) { vm.delete() },
             Tool("duplicate", MpIcons.Duplicate, R.string.tool_duplicate, free) { vm.duplicate() },
         )
+
+        track.type == TrackType.OVERLAY -> listOf(
+            Tool("place", MpIcons.Motion, R.string.tool_overlay_place, free) { vm.openPanel(EditorPanel.OVERLAY) },
+            Tool("split-screen", MpIcons.SplitScreen, R.string.tool_split_screen, free) { vm.splitScreen() },
+            Tool("grid-screen", MpIcons.Grid, R.string.tool_grid_screen, free) { vm.gridScreen() },
+            Tool("corner", MpIcons.Pip, R.string.overlay_corner, free) { vm.overlayToCorner() },
+            Tool("rotate", MpIcons.Rotate, R.string.tool_rotate, free) { vm.rotate() },
+            Tool("mirror", MpIcons.Mirror, R.string.tool_mirror, free) { vm.mirror() },
+        ) + common
+
+        track.type == TrackType.ADJUST -> listOf(
+            Tool("layer-effects", MpIcons.Effects, R.string.tool_effects, free) { vm.openLook(LookTab.EFFECTS) },
+            Tool("layer-filters", MpIcons.Filters, R.string.tool_filters, free) { vm.openLook(LookTab.FILTERS) },
+            Tool("layer-adjust", MpIcons.Adjust, R.string.tool_adjust, free) { vm.openLook(LookTab.COLOR) },
+        ) + common
 
         track.type == TrackType.TACTIC -> listOf(
             Tool("edit-tactic", MpIcons.Tactics, R.string.tool_tactics_edit) { onTactics(clip.id) },

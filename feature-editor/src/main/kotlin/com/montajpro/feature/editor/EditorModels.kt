@@ -16,9 +16,10 @@ sealed interface PickTarget {
     data object Main : PickTarget
     data class Audio(val type: TrackType) : PickTarget
     data class Replace(val clipId: String, val audioOnly: Boolean) : PickTarget
+    data object Overlay : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE }
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(
@@ -86,4 +87,6 @@ data class EditorUiState(
     val hasCopiedLook: Boolean = false,
     /** True while the box that asks for a time to go to is open. */
     val goToOpen: Boolean = false,
+    /** Long work on the selected clip, such as turning it backwards, from 0 to 100. */
+    val busyPercent: Int? = null,
 )

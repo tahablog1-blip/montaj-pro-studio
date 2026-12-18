@@ -105,4 +105,47 @@ class PersonMaskTest {
         com.montajpro.core.effects.PersonMask.texture(FloatArray(n * n) { 0.5f }, out)
         assertTrue(out.all { it.toInt() == 0 })
     }
+
+    @Test fun aFreehandStrokeBecomesTwelvePointsAndSurvivesTheCodec() {
+        val square = listOf(20f to 20f, 80f to 20f, 80f to 80f, 20f to 80f)
+        val stroke = square.zipWithNext().flatMap { (a, b) ->
+            (0 until 10).map { t -> a.first + (b.first - a.first) * t / 10f to a.second + (b.second - a.second) * t / 10f }
+        } + square.last()
+        val outline = com.montajpro.core.model.FreehandMask.outline(stroke)
+        assertEquals(com.montajpro.core.model.FreehandMask.POINTS * 2, outline.size)
+        assertTrue(outline.all { it in 19..81 })
+        assertTrue(com.montajpro.core.model.FreehandMask.area(outline) > 2500f)
+
+        val e = editor()
+        val base = threeClips(e)
+        val clip = base.mainTrack.clips[0]
+        val matte = Matte(mask = MaskShape.FREEHAND, points = outline, feather = 20)
+        val p = e.setMatte(base, clip.id, matte).ok()
+        val back = ProjectCodec.decode(ProjectCodec.encode(p)).mainTrack.clips[0].matte
+        assertEquals(outline, back.points)
+        val u = ShaderUniforms.matte(back, 1080, 1920)
+        assertEquals(4f, u.getValue("uMaskKind")[0])
+        assertEquals(0.2f, u.getValue("uP0")[0], 0.02f)
+    }
+
+    @Test fun aDotOrALineDrawsNoMask() {
+        assertTrue(com.montajpro.core.model.FreehandMask.outline(listOf(10f to 10f, 10.1f to 10.1f)).isEmpty())
+        assertTrue(com.montajpro.core.model.FreehandMask.outline(listOf(10f to 10f, 50f to 10f, 90f to 10f)).isEmpty())
+        val u = ShaderUniforms.matte(Matte(mask = MaskShape.FREEHAND), 100, 100)
+        assertEquals(0f, u.getValue("uMaskKind")[0])
+    }
+
+    @Test fun theGlowOutlineIsKeptAndRoundOnAnyFrame() {
+        val e = editor()
+        val base = threeClips(e)
+        val clip = base.mainTrack.clips[2]
+        val matte = Matte(key = KeyMode.PERSON, outline = 12, outlineColorArgb = 0xFFFFD60A)
+        val p = e.setMatte(base, clip.id, matte).ok()
+        assertEquals(matte, ProjectCodec.decode(ProjectCodec.encode(p)).mainTrack.clips[2].matte)
+        val u = ShaderUniforms.person(matte, 1080, 1920).getValue("uOutline")
+        assertEquals(0.012f, u[0], 0.0001f)
+        assertEquals(0.012f * 1080 / 1920, u[1], 0.0001f)
+        assertEquals(30, Matte(outline = 99).clamped().outline)
+        assertEquals(0f, ShaderUniforms.person(Matte(key = KeyMode.PERSON), 100, 100).getValue("uOutline")[0])
+    }
 }

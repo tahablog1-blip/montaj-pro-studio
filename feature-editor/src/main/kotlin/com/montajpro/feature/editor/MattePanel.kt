@@ -57,10 +57,21 @@ private fun Matte.fillChoice(): FillChoice = when {
 
 private const val WHITE = 0xFFFFFFFF
 
+/** The colours offered for the glowing line around a cut-out person. */
+private enum class OutlineColor(val argb: Long, val label: Int) {
+    WHITE_LINE(0xFFFFFFFF, R.string.matte_fill_white),
+    YELLOW(0xFFFFD60A, R.string.matte_outline_yellow),
+    VIOLET(0xFFA78BFA, R.string.matte_outline_violet),
+    CYAN(0xFF22D3EE, R.string.matte_outline_cyan),
+}
+
+private val OutlineColors = OutlineColor.entries
+
 /** Green or blue screen, cutting out the person, and a shape that keeps part of the picture. */
 @Composable
 fun MattePanel(
     matte: Matte,
+    aspect: Float,
     onChange: (Matte) -> Unit,
     onGestureEnd: () -> Unit,
     onClose: () -> Unit,
@@ -135,6 +146,23 @@ fun MattePanel(
                     style = MaterialTheme.typography.bodySmall,
                     color = MpColors.Muted,
                 )
+                MpLabeledSlider(
+                    label = stringResource(R.string.matte_outline),
+                    value = matte.outline,
+                    range = 0..30,
+                    onChange = { onChange(matte.copy(outline = it)) },
+                    onChangeFinished = onGestureEnd,
+                    resetTo = 0,
+                )
+                if (matte.outline > 0) {
+                    MpChoiceRow(
+                        options = OutlineColors,
+                        selected = OutlineColors.firstOrNull { it.argb == matte.outlineColorArgb } ?: OutlineColors[0],
+                        label = { stringResource(it.label) },
+                        onSelect = { pick(matte.copy(outlineColorArgb = it.argb)) },
+                        tag = { "matte-outline-${it.name.lowercase()}" },
+                    )
+                }
             }
 
             Text(stringResource(R.string.matte_mask), style = MaterialTheme.typography.labelLarge)
@@ -148,13 +176,21 @@ fun MattePanel(
                             MaskShape.RECTANGLE -> R.string.matte_mask_rect
                             MaskShape.ELLIPSE -> R.string.matte_mask_ellipse
                             MaskShape.LINE -> R.string.matte_mask_line
+                            MaskShape.FREEHAND -> R.string.matte_mask_freehand
                         },
                     )
                 },
                 onSelect = { pick(matte.copy(mask = it)) },
                 tag = { "matte-mask-${it.name.lowercase()}" },
             )
-            if (matte.mask != MaskShape.NONE) {
+            if (matte.mask == MaskShape.FREEHAND) {
+                FreehandPad(
+                    points = matte.points,
+                    aspect = aspect,
+                    onDrawn = { pick(matte.copy(points = it)) },
+                )
+            }
+            if (matte.mask != MaskShape.NONE && matte.mask != MaskShape.FREEHAND) {
                 MaskSlider(R.string.matte_x, matte.maskX, -50..150, 50, { onChange(matte.copy(maskX = it)) }, onGestureEnd)
                 MaskSlider(R.string.matte_y, matte.maskY, -50..150, 50, { onChange(matte.copy(maskY = it)) }, onGestureEnd)
                 if (matte.mask != MaskShape.LINE) {
@@ -162,6 +198,8 @@ fun MattePanel(
                     MaskSlider(R.string.matte_h, matte.maskHeight, 1..200, 60, { onChange(matte.copy(maskHeight = it)) }, onGestureEnd)
                 }
                 MaskSlider(R.string.matte_angle, matte.maskAngle, 0..359, 0, { onChange(matte.copy(maskAngle = it)) }, onGestureEnd, "°")
+            }
+            if (matte.mask != MaskShape.NONE) {
                 MaskSlider(R.string.matte_feather, matte.feather, 0..100, 10, { onChange(matte.copy(feather = it)) }, onGestureEnd)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.matte_invert), modifier = Modifier.weight(1f))

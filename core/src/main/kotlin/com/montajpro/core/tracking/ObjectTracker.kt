@@ -210,7 +210,9 @@ object PinPaths {
 
     /** Film time at a source time of the segment's video. */
     fun filmUs(job: PinJob, sourceUs: Long): Long =
-        job.segment.startUs + ClipSpeed.onTimeline(sourceUs - job.segment.inUs, job.segment.speedPercent)
+        job.segment.startUs + ClipSpeed.onTimeline(
+            sourceUs - job.segment.inUs, job.segment.speedPercent, job.segment.speedCurve, job.segment.outUs - job.segment.inUs,
+        )
 
     /** The followed spots, in source time, turned into the overlay's path. */
     fun path(job: PinJob, spots: List<Pair<Long, Spot>>): List<PinPoint> {

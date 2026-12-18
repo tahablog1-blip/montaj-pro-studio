@@ -6,6 +6,7 @@ import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ClipSpeed
+import com.montajpro.core.model.SpeedCurve
 import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.Keyframe
 import com.montajpro.core.model.Matte
@@ -36,6 +37,29 @@ data class RenderPlan(
     val match: MatchIdentity = MatchIdentity(),
     /** Tactical drawing: over the video, under the graphics; the later ones on top. */
     val tactics: List<TacticCue> = emptyList(),
+    /** Videos and pictures over the main video, under everything drawn; the later ones on top. */
+    val overlays: List<OverlayCue> = emptyList(),
+    /**
+     * Adjustment layers as one run of segments from the start of the film, gaps filled with
+     * segments that change nothing; empty when the film has none.
+     */
+    val adjustments: List<VideoSegment> = emptyList(),
+)
+
+/** A video or picture shown over the main video, placed by its transform. */
+data class OverlayCue(
+    val clipId: String,
+    val media: MediaRef,
+    val startUs: Long,
+    val endUs: Long,
+    /** The source time shown when the overlay begins. */
+    val inUs: Long,
+    val transform: Map<TransformValue, Int>,
+    val transformKeys: Map<TransformValue, List<Keyframe>> = emptyMap(),
+    val mirrored: Boolean = false,
+    val rotationDegrees: Int = 0,
+    val fadeInUs: Long = 0,
+    val fadeOutUs: Long = 0,
 )
 
 data class VideoSegment(
@@ -61,12 +85,13 @@ data class VideoSegment(
     val speedPercent: Int = ClipSpeed.NORMAL,
     val keepPitch: Boolean = true,
     val matte: Matte = Matte(),
+    val speedCurve: SpeedCurve = SpeedCurve.NONE,
 ) {
     /** The length the segment takes in the film, after its speed. */
-    val durationUs: Long get() = ClipSpeed.onTimeline(outUs - inUs, speedPercent)
+    val durationUs: Long get() = ClipSpeed.onTimeline(outUs - inUs, speedPercent, speedCurve, outUs - inUs)
 
     /** The source time shown [localUs] after the segment begins in the film. */
-    fun sourceAt(localUs: Long): Long = inUs + ClipSpeed.inSource(localUs, speedPercent)
+    fun sourceAt(localUs: Long): Long = inUs + ClipSpeed.inSource(localUs, speedPercent, speedCurve, outUs - inUs)
 }
 
 data class AudioSegment(
@@ -144,6 +169,7 @@ object RenderPlanner {
                 fillFrame = clip.fillFrame,
                 speedPercent = if (media.kind == MediaKind.IMAGE) ClipSpeed.NORMAL else clip.speedPercent,
                 keepPitch = clip.keepPitch,
+                speedCurve = if (media.kind == MediaKind.IMAGE) SpeedCurve.NONE else clip.speedCurve,
                 matte = clip.matte,
             )
         }
@@ -178,13 +204,75 @@ object RenderPlanner {
             .filter { it.startUs < duration && it.tactic != null }
             .map { TacticCue(it.id, it.tactic!!, it.startUs, minOf(it.endUs, duration)) }
 
+        val overlays = project.tracks
+            .filter { it.type == TrackType.OVERLAY && !it.muted }
+            .flatMap { it.clips }
+            .filter { it.startUs < duration && it.media != null }
+            .map {
+                OverlayCue(
+                    it.id, it.media!!, it.startUs, minOf(it.endUs, duration), it.sourceInUs,
+                    it.transform, it.transformKeys, it.mirrored, it.rotationDegrees, it.fadeInUs, it.fadeOutUs,
+                )
+            }
+
         return RenderPlan(
             duration, project.aspect, video, audioLanes, texts,
             tactics = tactics,
+            overlays = overlays,
+            adjustments = adjustmentSegments(project, video, duration),
             graphics = graphics,
             // The match matters only when something reads it; changing it alone must not rebuild a preview.
             match = if (graphics.isEmpty()) MatchIdentity() else project.match,
         )
+    }
+
+    /**
+     * Flattens the adjustment layers into segments that follow one another from 0 to the end of the
+     * film. Where two layers meet, the one on the later track wins. The segments borrow the first
+     * clip's media only because a segment needs one; their picture is never read.
+     */
+    private fun adjustmentSegments(project: Project, video: List<VideoSegment>, duration: Long): List<VideoSegment> {
+        val carrier = video.firstOrNull()?.media ?: return emptyList()
+        val layers = project.tracks
+            .filter { it.type == TrackType.ADJUST && !it.muted }
+            .flatMap { it.clips }
+            .filter { it.startUs < duration && it.endUs > 0 }
+        if (layers.isEmpty()) return emptyList()
+        val cuts = (layers.flatMap { listOf(it.startUs, minOf(it.endUs, duration)) } + 0L + duration)
+            .map { it.coerceIn(0, duration) }
+            .distinct()
+            .sorted()
+        val result = mutableListOf<VideoSegment>()
+        for (i in 0 until cuts.size - 1) {
+            val from = cuts[i]
+            val to = cuts[i + 1]
+            if (to <= from) continue
+            val layer = layers.lastOrNull { it.startUs <= from && it.endUs >= to }
+            val last = result.lastOrNull()
+            if (last != null && last.clipId == (layer?.id ?: "") && layer != null) {
+                result[result.lastIndex] = last.copy(outUs = last.outUs + (to - from))
+                continue
+            }
+            if (last != null && layer == null && last.clipId == "") {
+                result[result.lastIndex] = last.copy(outUs = last.outUs + (to - from))
+                continue
+            }
+            result += VideoSegment(
+                clipId = layer?.id ?: "",
+                media = carrier,
+                inUs = if (layer == null) 0 else from - layer.startUs,
+                outUs = if (layer == null) to - from else to - layer.startUs,
+                volumePercent = 0,
+                fadeInUs = 0,
+                fadeOutUs = 0,
+                rotationDegrees = 0,
+                mirrored = false,
+                startUs = from,
+                effects = layer?.effects?.distinctBy { it.type } ?: emptyList(),
+                color = layer?.color ?: ColorSpec(),
+            )
+        }
+        return if (result.all { it.clipId == "" || (it.effects.isEmpty() && it.color.isNeutral) }) emptyList() else result
     }
 
     private fun audioSegments(clips: List<Clip>, totalUs: Long): List<AudioSegment> {

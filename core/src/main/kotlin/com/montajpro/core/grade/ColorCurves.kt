@@ -187,7 +187,13 @@ object GradeCube {
      * Returns cube[r][g][b] as ARGB colours, the layout Media3's SingleColorLut expects.
      * The LUT is blended in by [strengthPercent], then the curves are applied.
      */
-    fun build(curves: ColorCurves, lut: LutTable?, strengthPercent: Int, size: Int = SIZE): Array<Array<IntArray>> {
+    fun build(
+        curves: ColorCurves,
+        lut: LutTable?,
+        strengthPercent: Int,
+        size: Int = SIZE,
+        hsl: HslMix = HslMix(),
+    ): Array<Array<IntArray>> {
         val tables = curves.tables()
         val k = strengthPercent.coerceIn(0, 100) / 100f
         val tmp = FloatArray(3)
@@ -205,7 +211,11 @@ object GradeCube {
                         (b * 255).roundToInt().coerceIn(0, 255),
                         tables,
                     )
-                    (0xFF shl 24) or (cr shl 16) or (cg shl 8) or cb
+                    if (hsl.isNeutral) return@IntArray (0xFF shl 24) or (cr shl 16) or (cg shl 8) or cb
+                    tmp[0] = cr / 255f; tmp[1] = cg / 255f; tmp[2] = cb / 255f
+                    hsl.apply(tmp)
+                    val hr = (tmp[0] * 255).roundToInt(); val hg = (tmp[1] * 255).roundToInt(); val hb = (tmp[2] * 255).roundToInt()
+                    (0xFF shl 24) or (hr shl 16) or (hg shl 8) or hb
                 }
             }
         }

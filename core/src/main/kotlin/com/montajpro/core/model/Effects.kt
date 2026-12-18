@@ -242,6 +242,12 @@ enum class VisualEffect(
     PETALS(EffectCategory.WEATHER, setOf(SPEED, SCALE, COLOR)),
     EMBERS(EffectCategory.WEATHER, setOf(SPEED, SCALE)),
     CLOUD_SHADOWS(EffectCategory.WEATHER, setOf(SPEED, SCALE)),
+    SKIN_SMOOTH(EffectCategory.FOCUS, setOf(SCALE)),
+    ENHANCE(EffectCategory.FOCUS),
+    DENOISE(EffectCategory.FOCUS, setOf(SCALE)),
+    SKY_SWAP(EffectCategory.WEATHER, setOf(COLOR)),
+    BEAT_ZOOM(EffectCategory.MOVEMENT, setOf(SPEED)),
+    BEAT_FLASH(EffectCategory.LIGHT, setOf(SPEED, COLOR)),
 }
 
 /**
@@ -525,6 +531,7 @@ data class ColorSpec(
     val adjustments: Map<ColorAdjustment, Int> = emptyMap(),
     val curves: ColorCurves = ColorCurves(),
     val lut: LutRef? = null,
+    val hsl: com.montajpro.core.grade.HslMix = com.montajpro.core.grade.HslMix(),
 ) {
     fun value(adjustment: ColorAdjustment): Int = adjustments[adjustment] ?: 0
 
@@ -538,7 +545,7 @@ data class ColorSpec(
 
     /** True when curves or a LUT change the picture; these render as a colour table. */
     val hasGrade: Boolean
-        get() = !curves.isNeutral || (lut != null && lut.strengthPercent > 0)
+        get() = !curves.isNeutral || (lut != null && lut.strengthPercent > 0) || !hsl.isNeutral
 }
 
 /** How something arrives or leaves. [textOnly] ones need individual words or letters. */

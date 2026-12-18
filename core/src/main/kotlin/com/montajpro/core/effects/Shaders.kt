@@ -436,6 +436,24 @@ uniform float uFeather;
 uniform float uInvert;
 uniform float uFillBlur;
 uniform vec3 uFill;
+uniform vec4 uP0;
+uniform vec4 uP1;
+uniform vec4 uP2;
+uniform vec4 uP3;
+uniform vec4 uP4;
+uniform vec4 uP5;
+
+// One edge of the drawn outline: flips [odd] when a ray from p crosses it, and keeps the nearest distance.
+void edge(vec2 a, vec2 b, vec2 p, vec2 scale, inout float odd, inout float near) {
+  if ((a.y > p.y) != (b.y > p.y)) {
+    float x = (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x;
+    if (p.x < x) odd = 1.0 - odd;
+  }
+  vec2 pa = (p - a) * scale;
+  vec2 ba = (b - a) * scale;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.000001), 0.0, 1.0);
+  near = min(near, length(pa - ba * h));
+}
 
 vec2 chroma(vec3 c) {
   return vec2(-0.1687 * c.r - 0.3313 * c.g + 0.5 * c.b, 0.5 * c.r - 0.4187 * c.g - 0.0813 * c.b);
@@ -452,7 +470,28 @@ void main() {
     float near = 1.0 - smoothstep(uTolerance, uTolerance + uSoftness + 0.2, d);
     c = mix(c, vec3(luma(c)), uSpill * near);
   }
-  if (uMaskKind > 0.5) {
+  if (uMaskKind > 3.5) {
+    vec2 scale = uResolution / min(uResolution.x, uResolution.y);
+    float odd = 0.0;
+    float near = 10.0;
+    edge(uP0.xy, uP0.zw, uv, scale, odd, near);
+    edge(uP0.zw, uP1.xy, uv, scale, odd, near);
+    edge(uP1.xy, uP1.zw, uv, scale, odd, near);
+    edge(uP1.zw, uP2.xy, uv, scale, odd, near);
+    edge(uP2.xy, uP2.zw, uv, scale, odd, near);
+    edge(uP2.zw, uP3.xy, uv, scale, odd, near);
+    edge(uP3.xy, uP3.zw, uv, scale, odd, near);
+    edge(uP3.zw, uP4.xy, uv, scale, odd, near);
+    edge(uP4.xy, uP4.zw, uv, scale, odd, near);
+    edge(uP4.zw, uP5.xy, uv, scale, odd, near);
+    edge(uP5.xy, uP5.zw, uv, scale, odd, near);
+    edge(uP5.zw, uP0.xy, uv, scale, odd, near);
+    float signedDist = odd > 0.5 ? -near : near;
+    float f = uFeather * 0.2 + 0.001;
+    float inside = 1.0 - smoothstep(-f, f, signedDist);
+    if (uInvert > 0.5) inside = 1.0 - inside;
+    keep *= inside;
+  } else if (uMaskKind > 0.5) {
     vec2 p = (uv - uCenter) * uResolution / min(uResolution.x, uResolution.y);
     float s = sin(uAngle);
     float k = cos(uAngle);
@@ -481,12 +520,28 @@ void main() {
 uniform sampler2D uMask;
 uniform float uFillBlur;
 uniform vec3 uFill;
+uniform vec2 uOutline;
+uniform vec3 uOutlineColor;
 
 void main() {
   vec2 uv = vTexSamplingCoord;
   vec3 c = texture2D(uTexSampler, uv).rgb;
   float keep = smoothstep(0.3, 0.7, texture2D(uMask, uv).r);
   vec3 fill = uFillBlur > 0.5 ? disk(uv, 0.08) : uFill;
+  if (uOutline.x > 0.0) {
+    // The mask grown outwards: a solid ring close to the person and a softer glow beyond it.
+    float ring = 0.0;
+    float glow = 0.0;
+    for (int i = 0; i < 16; i++) {
+      float a = float(i) * 0.3927;
+      vec2 d = vec2(cos(a), sin(a)) * uOutline;
+      ring = max(ring, texture2D(uMask, uv + d).r);
+      glow = max(glow, texture2D(uMask, uv + d * 2.2).r);
+    }
+    float line = smoothstep(0.3, 0.7, ring);
+    float halo = smoothstep(0.3, 0.7, glow) * 0.45;
+    fill = mix(fill, uOutlineColor, max(line, halo) * (1.0 - keep));
+  }
   gl_FragColor = vec4(mix(fill, c, keep), 1.0);
 }
 """

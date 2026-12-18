@@ -39,7 +39,13 @@ enum class TrackType {
     GRAPHIC,
 
     /** Tactical drawing: one element to a track, so that each is a layer of its own. */
-    TACTIC;
+    TACTIC,
+
+    /** A video or picture shown over the main video, such as a face in a corner or a split screen. */
+    OVERLAY,
+
+    /** An adjustment layer: its colour and effects change the main video under it, with no picture of its own. */
+    ADJUST;
 
     val isAudio: Boolean get() = this == MUSIC || this == SFX || this == VOICE
 }
@@ -135,6 +141,8 @@ data class Clip(
     val pin: List<PinPoint> = emptyList(),
     /** A colour mark on the timeline that only helps the person sort clips: 0 is none. */
     val label: Int = 0,
+    /** Speeds up and slows down inside the clip, around [speedPercent]. */
+    val speedCurve: SpeedCurve = SpeedCurve.NONE,
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 
@@ -142,14 +150,16 @@ data class Clip(
     val sourceSpanUs: Long get() = sourceOutUs - sourceInUs
 
     /** The length on the timeline. */
-    val durationUs: Long get() = ClipSpeed.onTimeline(sourceSpanUs, speedPercent)
+    val durationUs: Long get() = ClipSpeed.onTimeline(sourceSpanUs, speedPercent, speedCurve, sourceSpanUs)
     val endUs: Long get() = startUs + durationUs
 
     /** The source time shown [localUs] after the clip begins on the timeline. */
-    fun sourceAt(localUs: Long): Long = sourceInUs + ClipSpeed.inSource(localUs, speedPercent)
+    fun sourceAt(localUs: Long): Long =
+        sourceInUs + ClipSpeed.inSource(localUs, speedPercent, speedCurve, sourceSpanUs)
 
     /** How long after the clip begins on the timeline the source moment [sourceUs] shows. */
-    fun offsetOf(sourceUs: Long): Long = ClipSpeed.onTimeline(sourceUs - sourceInUs, speedPercent)
+    fun offsetOf(sourceUs: Long): Long =
+        ClipSpeed.onTimeline(sourceUs - sourceInUs, speedPercent, speedCurve, sourceSpanUs)
 
     /** Images and text have no source length, so they can be stretched freely. */
     val isStill: Boolean get() = media == null || media.kind == MediaKind.IMAGE
@@ -218,4 +228,57 @@ object ClipSpeed {
     /** Source length played during [timelineUs] of the timeline. */
     fun inSource(timelineUs: Long, percent: Int): Long =
         if (percent == NORMAL) timelineUs else timelineUs * clamp(percent) / NORMAL
+
+    /** The speed of each equal part of the source under [curve]; one part when there is no curve. */
+    fun steps(percent: Int, curve: SpeedCurve): IntArray =
+        curve.factors?.let { factors -> IntArray(factors.size) { clamp(Math.round(percent * factors[it])) } }
+            ?: intArrayOf(clamp(percent))
+
+    /** Timeline length of the first [sourceUs] of a clip whose source is [spanUs] long. */
+    fun onTimeline(sourceUs: Long, percent: Int, curve: SpeedCurve, spanUs: Long): Long {
+        if (curve == SpeedCurve.NONE || spanUs <= 0) return onTimeline(sourceUs, percent)
+        val speeds = steps(percent, curve)
+        val part = spanUs.toDouble() / speeds.size
+        var left = sourceUs.coerceAtLeast(0).toDouble()
+        var total = 0.0
+        for (speed in speeds) {
+            val take = minOf(left, part)
+            total += take * NORMAL / speed
+            left -= take
+            if (left <= 0) break
+        }
+        if (left > 0) total += left * NORMAL / speeds.last()
+        return total.toLong()
+    }
+
+    /** Source played during the first [timelineUs] of a clip whose source is [spanUs] long. */
+    fun inSource(timelineUs: Long, percent: Int, curve: SpeedCurve, spanUs: Long): Long {
+        if (curve == SpeedCurve.NONE || spanUs <= 0) return inSource(timelineUs, percent)
+        val speeds = steps(percent, curve)
+        val part = spanUs.toDouble() / speeds.size
+        var left = timelineUs.coerceAtLeast(0).toDouble()
+        var source = 0.0
+        for (speed in speeds) {
+            val partOnTimeline = part * NORMAL / speed
+            if (left <= partOnTimeline) return (source + left * speed / NORMAL).toLong()
+            source += part
+            left -= partOnTimeline
+        }
+        return (source + left * speeds.last() / NORMAL).toLong()
+    }
+}
+
+/**
+ * A speed that changes inside the clip. The source is cut into equal parts, each played at the
+ * clip's speed times its factor. Stored by name: entries may be added, never renamed.
+ */
+enum class SpeedCurve(val factors: FloatArray?) {
+    NONE(null),
+    RAMP_UP(floatArrayOf(0.5f, 0.6f, 0.75f, 0.9f, 1.1f, 1.35f, 1.6f, 2f)),
+    RAMP_DOWN(floatArrayOf(2f, 1.6f, 1.35f, 1.1f, 0.9f, 0.75f, 0.6f, 0.5f)),
+    BULLET(floatArrayOf(2f, 1.6f, 1f, 0.35f, 0.35f, 1f, 1.6f, 2f)),
+    MONTAGE(floatArrayOf(0.5f, 0.8f, 1.5f, 2.5f, 2.5f, 1.5f, 0.8f, 0.5f)),
+    HERO(floatArrayOf(1f, 1f, 1f, 0.3f, 0.3f, 1f, 1f, 1f)),
+    FLASH_IN(floatArrayOf(3f, 2.5f, 2f, 1.5f, 1f, 1f, 1f, 1f)),
+    FLASH_OUT(floatArrayOf(1f, 1f, 1f, 1f, 1.5f, 2f, 2.5f, 3f)),
 }

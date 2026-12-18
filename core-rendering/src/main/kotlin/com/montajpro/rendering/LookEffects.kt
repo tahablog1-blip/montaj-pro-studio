@@ -35,7 +35,7 @@ private typealias FrameChoice = (timeUs: Long, width: Int, height: Int) -> Frame
  * There is one effect pass for each place in the longest stack, and each frame it runs whichever
  * effect the clip on screen has in that place, so clips can stack effects in their own order.
  */
-internal fun lookEffects(video: List<VideoSegment>): List<Effect> {
+internal fun lookEffects(video: List<VideoSegment>, adjustments: List<VideoSegment> = emptyList()): List<Effect> {
     val stage = StageTimeline(video)
     fun single(fragment: String, uniforms: (Long, Int, Int) -> Map<String, FloatArray>?): Effect =
         ShaderPassEffect(listOf(fragment)) { timeUs, width, height ->
@@ -90,6 +90,30 @@ internal fun lookEffects(video: List<VideoSegment>): List<Effect> {
         }
         // Last, so that the picture held for it already has its clip's colour, effects and movement.
         if (stage.mixKinds.isNotEmpty()) add(MixEffect(stage))
+        // Adjustment layers change the finished picture, whatever clip is on screen.
+        if (adjustments.isNotEmpty()) addAll(colorAndEffectPasses(StageTimeline(adjustments)))
+    }
+}
+
+/** The colour pass and one pass for each place in the effect stack, for the layers on [stage]. */
+private fun colorAndEffectPasses(stage: StageTimeline): List<Effect> = buildList {
+    if (stage.hasColor) {
+        add(
+            ShaderPassEffect(listOf(Shaders.color)) { timeUs, width, height ->
+                val colors = stage.color(timeUs)
+                if (colors == ColorUniforms.NEUTRAL) null else FrameDraw(Shaders.color, ShaderUniforms.color(colors, width, height))
+            },
+        )
+    }
+    for (slot in 0 until stage.effectSlots) {
+        val fragments = stage.effectsInSlot(slot).associateWith(Shaders::effect)
+        add(
+            ShaderPassEffect(fragments.values.toList()) { timeUs, width, height ->
+                stage.effect(slot, timeUs)?.let {
+                    FrameDraw(fragments.getValue(it.type), ShaderUniforms.effect(it, width, height))
+                }
+            },
+        )
     }
 }
 

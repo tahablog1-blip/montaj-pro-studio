@@ -87,6 +87,15 @@ class TimelineEditorTest {
         assertEquals(0L, revealed.mainTrack.clips[0].sourceInUs)
     }
 
+    @Test fun `splitAll cuts one clip at every scene change`() {
+        val second = base.mainTrack.clips[1]
+        val split = e.splitAll(base, second.id, listOf(7 * S, 5 * S, 7 * S)).ok()
+        assertEquals(5, split.mainTrack.clips.size)
+        assertEquals(second.id, split.mainTrack.clips[1].id)
+        assertEquals(base.durationUs, split.durationUs)
+        assertContiguous(split)
+    }
+
     @Test fun `split produces two halves that cover the same source`() {
         val second = base.mainTrack.clips[1]
         val split = e.split(base, second.id, 6 * S).ok()

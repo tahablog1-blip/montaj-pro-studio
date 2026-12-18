@@ -22,8 +22,12 @@ object RenderingModule {
 
     @Provides
     @Singleton
-    fun compositionFactory(textRenderer: TextRenderer, graphics: GraphicRenderer): CompositionFactory =
-        CompositionFactory(textRenderer, graphics)
+    fun overlayFrames(@ApplicationContext context: Context): OverlayFrames = OverlayFrames(context)
+
+    @Provides
+    @Singleton
+    fun compositionFactory(textRenderer: TextRenderer, graphics: GraphicRenderer, overlays: OverlayFrames): CompositionFactory =
+        CompositionFactory(textRenderer, graphics, overlays)
 
     @Provides
     @Singleton

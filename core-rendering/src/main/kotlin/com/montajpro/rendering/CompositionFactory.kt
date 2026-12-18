@@ -25,6 +25,7 @@ import com.montajpro.audio.ExactLengthProcessor
 import com.montajpro.audio.VolumeEnvelopeProcessor
 import com.montajpro.core.export.FrameSize
 import com.montajpro.core.model.ClipSpeed
+import com.montajpro.core.model.SpeedCurve
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.render.AudioLane
 import com.montajpro.core.render.AudioSegment
@@ -38,6 +39,8 @@ import com.montajpro.core.render.VideoSegment
 class CompositionFactory(
     private val textRenderer: TextRenderer,
     private val graphicRenderer: GraphicRenderer,
+    /** Without it, videos and pictures over the main video are left out. */
+    private val overlayFrames: OverlayFrames? = null,
 ) {
 
     /**
@@ -70,8 +73,12 @@ class CompositionFactory(
         }
         videoEffects.add(Presentation.createForWidthAndHeight(size.width, size.height, Presentation.LAYOUT_SCALE_TO_FIT))
         // On the finished frame, and before what is drawn over it, so that graphics stay sharp.
-        videoEffects.addAll(lookEffects(plan.video))
+        videoEffects.addAll(lookEffects(plan.video, plan.adjustments))
         val overlays = mutableListOf<TextureOverlay>()
+        // Videos and pictures over the main one come first: everything drawn lies on top of them.
+        if (plan.overlays.isNotEmpty() && overlayFrames != null) {
+            overlays.add(OverlayVideoOverlay(plan.overlays, overlayFrames))
+        }
         // The tactical drawing lies on the picture itself, under match graphics.
         if (plan.tactics.isNotEmpty()) overlays.add(TacticTrackOverlay(plan.tactics, graphicRenderer))
         if (plan.graphics.isNotEmpty()) {
@@ -145,7 +152,12 @@ class CompositionFactory(
             .setRemoveAudio(!audible)
             .setEffects(Effects(audioProcessors, videoEffects))
         if (isImage) builder.setFrameRate(stillFrameRate)
-        if (!isImage && segment.speedPercent != ClipSpeed.NORMAL) {
+        val curved = !isImage && segment.speedCurve != SpeedCurve.NONE
+        if (curved) {
+            val steps = ClipSpeed.steps(segment.speedPercent, segment.speedCurve)
+            builder.setSpeed(SpeedParameters(SteppedSpeed(steps, segment.outUs - segment.inUs), segment.keepPitch))
+            if (steps.any { it > ClipSpeed.NORMAL }) builder.setFrameRate(MAX_SPED_UP_FRAME_RATE)
+        } else if (!isImage && segment.speedPercent != ClipSpeed.NORMAL) {
             builder.setSpeed(SpeedParameters(ConstantSpeed(segment.speedPercent / 100f), segment.keepPitch))
             // A faster clip shows more source frames each second; keep only as many as the film needs.
             if (segment.speedPercent > ClipSpeed.NORMAL) builder.setFrameRate(MAX_SPED_UP_FRAME_RATE)
@@ -157,6 +169,20 @@ class CompositionFactory(
     private class ConstantSpeed(private val speed: Float) : SpeedProvider {
         override fun getSpeed(timeUs: Long): Float = speed
         override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
+    }
+
+    /**
+     * A speed that changes in equal parts of the clip's source, as [ClipSpeed.onTimeline] plans it.
+     * Times are source time from the start of the clipped part.
+     */
+    private class SteppedSpeed(private val steps: IntArray, spanUs: Long) : SpeedProvider {
+        private val partUs = (spanUs / steps.size).coerceAtLeast(1)
+        private fun index(timeUs: Long) = (timeUs.coerceAtLeast(0) / partUs).toInt().coerceAtMost(steps.lastIndex)
+        override fun getSpeed(timeUs: Long): Float = steps[index(timeUs)] / 100f
+        override fun getNextSpeedChangeTimeUs(timeUs: Long): Long {
+            val next = index(timeUs) + 1
+            return if (next > steps.lastIndex) C.TIME_UNSET else next * partUs
+        }
     }
 
     private fun audioSequence(lane: AudioLane): EditedMediaItemSequence {

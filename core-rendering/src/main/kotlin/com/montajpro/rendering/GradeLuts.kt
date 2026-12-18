@@ -20,11 +20,11 @@ internal object GradeLuts {
         if (!color.hasGrade) return null
         val lutRef = color.lut?.takeIf { it.strengthPercent > 0 }
         val lut = lutRef?.let { loadTable(it.path) }
-        if (lutRef != null && lut == null && color.curves.isNeutral) return null
-        val key = "${color.curves.points}|${lutRef?.path}|${lutRef?.strengthPercent}|${lut != null}"
+        if (lutRef != null && lut == null && color.curves.isNeutral && color.hsl.isNeutral) return null
+        val key = "${color.curves.points}|${lutRef?.path}|${lutRef?.strengthPercent}|${lut != null}|${color.hsl.shifts}"
         synchronized(cache) {
             cache[key]?.let { return it }
-            val cube = GradeCube.build(color.curves, lut, lutRef?.strengthPercent ?: 0)
+            val cube = GradeCube.build(color.curves, lut, lutRef?.strengthPercent ?: 0, hsl = color.hsl)
             return SingleColorLut.createFromCube(cube).also { cache[key] = it }
         }
     }

@@ -221,6 +221,12 @@ val VisualEffect.labelRes: Int
         VisualEffect.PETALS -> R.string.fx_petals
         VisualEffect.EMBERS -> R.string.fx_embers
         VisualEffect.CLOUD_SHADOWS -> R.string.fx_cloud_shadows
+        VisualEffect.SKIN_SMOOTH -> R.string.fx_skin_smooth
+        VisualEffect.ENHANCE -> R.string.fx_enhance
+        VisualEffect.DENOISE -> R.string.fx_denoise
+        VisualEffect.SKY_SWAP -> R.string.fx_sky_swap
+        VisualEffect.BEAT_ZOOM -> R.string.fx_beat_zoom
+        VisualEffect.BEAT_FLASH -> R.string.fx_beat_flash
     }
 
 @get:StringRes

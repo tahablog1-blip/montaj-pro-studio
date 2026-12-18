@@ -93,6 +93,12 @@ import kotlin.math.roundToInt
 
 enum class LookTab { EFFECTS, FILTERS, COLOR, MOTION, TRANSITION }
 
+/** True while the panel edits an adjustment layer, which has no movement, changes or colour tables. */
+private val LocalLayerLook = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** The tabs an adjustment layer can use. */
+private val LayerTabs = listOf(LookTab.EFFECTS, LookTab.FILTERS, LookTab.COLOR)
+
 /**
  * What the panel asks of the editor. The "drag" calls arrive many times while a slider moves and are
  * closed by [gestureEnd]; the others are complete changes.
@@ -119,6 +125,12 @@ interface LookActions {
     fun chooseFilter(filter: ColorFilter)
     fun dragColor(color: ColorSpec)
     fun resetColor()
+
+    /** Sets the colour sliders from a frame of the clip. */
+    fun autoColor() {}
+
+    /** Sets the colour sliders so the clip looks like the clip before it. */
+    fun matchColor() {}
     fun importLut(uri: android.net.Uri)
     fun chooseMotion(motion: MotionSpec)
     fun dragMotion(motion: MotionSpec)
@@ -161,11 +173,35 @@ fun LookPanel(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     favorites: Set<String> = emptySet(),
+    layer: Boolean = false,
 ) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalLayerLook provides layer) {
+        LookBody(tab, clip, isFirstClip, frame, thumbnailer, playhead, presets, actions, onTab, onClose, modifier, favorites, layer)
+    }
+}
+
+@Composable
+private fun LookBody(
+    requestedTab: LookTab,
+    clip: Clip,
+    isFirstClip: Boolean,
+    frame: Bitmap?,
+    thumbnailer: ShaderThumbnailer,
+    playhead: () -> Long,
+    presets: List<EffectPreset>,
+    actions: LookActions,
+    onTab: (LookTab) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier,
+    favorites: Set<String>,
+    layer: Boolean,
+) {
+    val tabs = if (layer) LayerTabs else LookTab.entries
+    val tab = if (requestedTab in tabs) requestedTab else LookTab.EFFECTS
     Column(modifier.fillMaxSize().padding(horizontal = MpDimens.SpaceM)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             MpChoiceRow(
-                options = LookTab.entries,
+                options = tabs,
                 selected = tab,
                 label = {
                     stringResource(
@@ -447,15 +483,31 @@ private fun Colors(clip: Clip, actions: LookActions, modifier: Modifier) {
         }
         Row {
             ApplyAll { actions.applyToAll(LookTab.COLOR) }
+            if (!LocalLayerLook.current) MpIconAction(
+                MpIcons.AutoColor,
+                stringResource(R.string.look_auto_color),
+                actions::autoColor,
+                Modifier.testTag("look-auto-color"),
+            )
+            if (!LocalLayerLook.current) MpIconAction(
+                MpIcons.MatchColor,
+                stringResource(R.string.look_match_color),
+                actions::matchColor,
+                Modifier.testTag("look-match-color"),
+            )
             MpIconAction(
                 MpIcons.Reset,
                 stringResource(R.string.look_reset_colors),
                 actions::resetColor,
                 Modifier.testTag("look-reset-colors"),
-                enabled = color.adjustments.isNotEmpty(),
+                enabled = color.adjustments.isNotEmpty() || !color.hsl.isNeutral,
             )
         }
-        CurvesSection(color, actions)
+        // Colour tables are made per clip, so an adjustment layer keeps to the sliders above.
+        if (!LocalLayerLook.current) {
+            HslSection(color, actions)
+            CurvesSection(color, actions)
+        }
     }
 }
 
@@ -714,6 +766,8 @@ private fun SettingsButton(onClick: () -> Unit) {
 
 @Composable
 private fun ApplyAll(onClick: () -> Unit) {
+    // An adjustment layer already covers every clip under it.
+    if (LocalLayerLook.current) return
     MpIconAction(
         MpIcons.ApplyAll,
         stringResource(R.string.look_apply_all),

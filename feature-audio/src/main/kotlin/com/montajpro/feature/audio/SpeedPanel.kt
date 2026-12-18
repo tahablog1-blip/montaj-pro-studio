@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipSpeed
+import com.montajpro.core.model.SpeedCurve
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
@@ -31,6 +32,7 @@ import com.montajpro.ui.ltr
 fun SpeedPanel(
     clip: Clip,
     onSpeed: (percent: Int, keepPitch: Boolean) -> Unit,
+    onCurve: (SpeedCurve) -> Unit,
     onGestureEnd: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -61,6 +63,17 @@ fun SpeedPanel(
                 },
                 tag = { "speed-$it" },
             )
+            Text(stringResource(R.string.speed_curve_title), style = MaterialTheme.typography.labelLarge)
+            MpChoiceRow(
+                options = SpeedCurve.entries,
+                selected = clip.speedCurve,
+                label = { stringResource(curveName(it)) },
+                onSelect = {
+                    onCurve(it)
+                    onGestureEnd()
+                },
+                tag = { "speed-curve-${it.name.lowercase()}" },
+            )
             MpLabeledSlider(
                 label = stringResource(R.string.speed_exact),
                 value = clip.speedPercent,
@@ -88,6 +101,17 @@ fun SpeedPanel(
             )
         }
     }
+}
+
+private fun curveName(curve: SpeedCurve): Int = when (curve) {
+    SpeedCurve.NONE -> R.string.speed_curve_none
+    SpeedCurve.RAMP_UP -> R.string.speed_curve_ramp_up
+    SpeedCurve.RAMP_DOWN -> R.string.speed_curve_ramp_down
+    SpeedCurve.BULLET -> R.string.speed_curve_bullet
+    SpeedCurve.MONTAGE -> R.string.speed_curve_montage
+    SpeedCurve.HERO -> R.string.speed_curve_hero
+    SpeedCurve.FLASH_IN -> R.string.speed_curve_flash_in
+    SpeedCurve.FLASH_OUT -> R.string.speed_curve_flash_out
 }
 
 private fun speedText(percent: Int): String {

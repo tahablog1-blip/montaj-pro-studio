@@ -1,6 +1,9 @@
 package com.montajpro.core.codec
 
 import com.montajpro.core.grade.ColorCurves
+import com.montajpro.core.grade.HslBand
+import com.montajpro.core.grade.HslMix
+import com.montajpro.core.grade.HslShift
 import com.montajpro.core.grade.CurveChannel
 import com.montajpro.core.grade.CurvePoint
 import com.montajpro.core.grade.LutRef
@@ -8,6 +11,7 @@ import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.ClipSpeed
+import com.montajpro.core.model.SpeedCurve
 import com.montajpro.core.model.ColorAdjustment
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.ColorSpec
@@ -162,6 +166,7 @@ object ProjectCodec {
         if (clip.fillFrame) put("fill", true)
         if (clip.speedPercent != ClipSpeed.NORMAL) put("speed", clip.speedPercent)
         if (!clip.keepPitch) put("keepPitch", false)
+        if (clip.speedCurve != SpeedCurve.NONE) put("speedCurve", clip.speedCurve.name)
         if (clip.label != 0) put("label", clip.label)
         if (clip.matte != Matte()) put("matte", matte(clip.matte))
         if (clip.pin.isNotEmpty()) put("pin", clip.pin.map { listOf(it.localUs, it.dx, it.dy) })
@@ -264,6 +269,7 @@ object ProjectCodec {
         fillFrame = map["fill"] == true,
         speedPercent = ClipSpeed.clamp(map.int("speed", ClipSpeed.NORMAL)),
         keepPitch = map["keepPitch"] != false,
+        speedCurve = SpeedCurve.entries.firstOrNull { it.name == map["speedCurve"] } ?: SpeedCurve.NONE,
         label = map.int("label", 0).coerceIn(0, 6),
         matte = map["matte"]?.asMap()?.let(::readMatte) ?: Matte(),
         pin = readPin(map["pin"]),
@@ -353,6 +359,19 @@ object ProjectCodec {
             )
         }
         color.lut?.let { put("lut", mapOf("path" to it.path, "name" to it.name, "strength" to it.strengthPercent)) }
+        if (!color.hsl.isNeutral) {
+            put("hsl", color.hsl.shifts.entries.associate { (band, s) -> band.name to listOf(s.hue, s.saturation, s.lightness) })
+        }
+    }
+
+    private fun readHsl(map: Map<*, *>?): HslMix {
+        var mix = HslMix()
+        map ?: return mix
+        for (band in HslBand.entries) {
+            val v = (map[band.name] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() } ?: continue
+            if (v.size == 3) mix = mix.with(band, HslShift(v[0], v[1], v[2]))
+        }
+        return mix
     }
 
     private fun readCurves(map: Map<String, Any?>): ColorCurves {
@@ -375,6 +394,7 @@ object ProjectCodec {
         return ColorSpec(
             curves = (map["curves"] as? Map<*, *>)?.let { readCurves(it.mapKeys { k -> k.key.toString() }) } ?: ColorCurves(),
             lut = (map["lut"] as? Map<*, *>)?.let { readLut(it.mapKeys { k -> k.key.toString() }) },
+            hsl = readHsl(map["hsl"] as? Map<*, *>),
             filter = enumOr(map["filter"], ColorFilter.NONE),
             filterPercent = map.int("filterPercent", 100).coerceIn(0, 100),
             adjustments = enumValues<ColorAdjustment>().mapNotNull { key ->
@@ -459,7 +479,8 @@ object ProjectCodec {
         "key" to m.key.name, "keyColor" to m.keyColorArgb, "tolerance" to m.tolerance, "softness" to m.softness,
         "spill" to m.spill, "mask" to m.mask.name, "x" to m.maskX, "y" to m.maskY, "w" to m.maskWidth,
         "h" to m.maskHeight, "angle" to m.maskAngle, "feather" to m.feather, "invert" to m.invert,
-        "fill" to m.fill.name, "fillColor" to m.fillColorArgb,
+        "fill" to m.fill.name, "fillColor" to m.fillColorArgb, "points" to m.points,
+        "outline" to m.outline, "outlineColor" to m.outlineColorArgb,
     )
 
     private fun readMatte(map: Map<String, Any?>): Matte {
@@ -480,6 +501,9 @@ object ProjectCodec {
             invert = map["invert"] == true,
             fill = enumOr(map["fill"], d.fill),
             fillColorArgb = map.long("fillColor", d.fillColorArgb),
+            points = (map["points"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() },
+            outline = map.int("outline", d.outline),
+            outlineColorArgb = map.long("outlineColor", d.outlineColorArgb),
         ).clamped()
     }
 

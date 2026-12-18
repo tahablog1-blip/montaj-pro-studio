@@ -153,6 +153,19 @@ object MpIcons {
     val Folder2 by icon("M3 6h7l2 2h9v11H3zM12 12v5M9.5 14.5h5")
     val Star by icon("M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z")
     val StarFull by icon("M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z", filled = true)
+    /** A snowflake: the picture stops for a moment. */
+    val Freeze by icon("M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M10 4.5l2 2 2-2M10 19.5l2-2 2 2")
+    /** Out and back again along one curve. */
+    val Boomerang by icon("M5 15a7 7 0 0 1 14 0M19 15l-2.5-2.5M19 15l2.5-2.5M5 15l-2.5 2.5M5 15l2.5 2.5")
+    /** A wand with a spark: the colours are set for you. */
+    val AutoColor by icon("M4 20l10-10M14 10l2 2M15 3v3M13.5 4.5h3M20 8v2M19 9h2M18 14v2M17 15h2")
+    /** Two circles joined by an arrow: one clip takes the colours of another. */
+    val MatchColor by icon("M7 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M17 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M9 5h6M13 3l2 2-2 2")
+    /** A strip of film cut into shots. */
+    val Scenes by icon("M3 5h18v14H3zM9 5v14M15 5v14M5 3l2 4M17 17l2 4")
+    val Pip by icon("M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z")
+    val SplitScreen by icon("M18 4v5H6V4h12m0-2H6c-1.1 0-2 .9-2 2v5c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 13v5H6v-5h12m0-2H6c-1.1 0-2 .9-2 2v5c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-5c0-1.1-.9-2-2-2z")
+    val Grid by icon("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z")
     val Backup by icon("M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5M12 12v8M9 15l3-3 3 3")
 
     private fun icon(path: String, mirror: Boolean = false, filled: Boolean = false): Lazy<ImageVector> = lazy {

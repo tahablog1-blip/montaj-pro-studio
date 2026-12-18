@@ -788,6 +788,87 @@ internal object ExtraEffects {
   vec3 result = mix(c, c * 0.45, shade * uIntensity);
 """,
         )
+        VisualEffect.SKIN_SMOOTH -> MoreEffects.look(
+            """
+  vec2 s = shortSide() / 540.0 * 1.5 * uScale;
+  vec3 sum = c;
+  float weight = 1.0;
+  for (int x = -3; x <= 3; x++) {
+    for (int y = -3; y <= 3; y++) {
+      vec3 n = pick(uv + vec2(float(x), float(y)) * s);
+      vec3 d = n - c;
+      float k = exp(-dot(d, d) * 80.0);
+      sum += n * k;
+      weight += k;
+    }
+  }
+  vec3 soft = sum / weight;
+  float cb = 0.5 - 0.169 * c.r - 0.331 * c.g + 0.5 * c.b;
+  float cr = 0.5 + 0.5 * c.r - 0.419 * c.g - 0.081 * c.b;
+  float skin = (1.0 - smoothstep(0.06, 0.1, abs(cr - 0.6))) * (1.0 - smoothstep(0.08, 0.13, abs(cb - 0.4)));
+  vec3 result = mix(c, soft * 1.02, skin * uIntensity);
+""",
+        )
+        VisualEffect.ENHANCE -> MoreEffects.look(
+            """
+  vec2 s = shortSide() / 540.0 * 2.0;
+  vec3 blur = (pick(uv + vec2(s.x, 0.0)) + pick(uv - vec2(s.x, 0.0)) + pick(uv + vec2(0.0, s.y)) + pick(uv - vec2(0.0, s.y))) * 0.25;
+  vec3 sharp = c + (c - blur) * 1.1;
+  float l = luma(sharp);
+  float grey = max(max(sharp.r, sharp.g), sharp.b) - min(min(sharp.r, sharp.g), sharp.b);
+  vec3 vivid = mix(vec3(l), sharp, 1.0 + 0.35 * (1.0 - grey));
+  vec3 lifted = (vivid - 0.5) * 1.08 + 0.5 + (0.5 - l) * 0.06;
+  vec3 result = mix(c, lifted, uIntensity);
+""",
+        )
+        VisualEffect.DENOISE -> MoreEffects.look(
+            """
+  vec2 s = shortSide() / 540.0 * uScale;
+  vec3 sum = c;
+  float weight = 1.0;
+  for (int x = -2; x <= 2; x++) {
+    for (int y = -2; y <= 2; y++) {
+      vec3 n = pick(uv + vec2(float(x), float(y)) * s);
+      vec3 d = n - c;
+      float k = exp(-dot(d, d) * 150.0);
+      sum += n * k;
+      weight += k;
+    }
+  }
+  vec3 result = mix(c, sum / weight, uIntensity);
+""",
+        )
+        VisualEffect.SKY_SWAP -> MoreEffects.look(
+            """
+  float l = luma(c);
+  float spread = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);
+  float blue = smoothstep(0.02, 0.14, c.b - max(c.r, c.g) * 0.9) * smoothstep(0.3, 0.55, l);
+  float white = smoothstep(0.78, 0.92, l) * (1.0 - smoothstep(0.06, 0.16, spread));
+  float sky = max(blue, white) * smoothstep(0.35, 0.65, uv.y);
+  vec3 top = chosen(vec3(0.1, 0.25, 0.7));
+  vec3 low = mix(vec3(1.0, 0.6, 0.35), top, 0.25);
+  vec3 grad = mix(low, top, smoothstep(0.4, 1.0, uv.y));
+  float cloud = clouds(vec2(uv.x * 3.0 + t * 0.02, uv.y * 6.0));
+  grad = mix(grad, vec3(1.0, 0.95, 0.9), smoothstep(0.55, 0.8, cloud) * 0.5);
+  vec3 result = mix(c, grad * (0.7 + 0.3 * l / max(0.35, l)), sky * uIntensity);
+""",
+        )
+        VisualEffect.BEAT_ZOOM -> MoreEffects.look(
+            """
+  float beat = fract(t * 2.0);
+  float zoom = 1.0 + 0.2 * exp(-beat * 7.0) * uIntensity;
+  vec3 result = pick((uv - 0.5) / zoom + 0.5);
+""",
+        )
+        VisualEffect.BEAT_FLASH -> MoreEffects.look(
+            """
+  float beat = fract(t * 2.0);
+  float hit = exp(-beat * 12.0);
+  float zoom = 1.0 + 0.06 * hit * uIntensity;
+  vec3 z = pick((uv - 0.5) / zoom + 0.5);
+  vec3 result = mix(z, screenBlend(z, chosen(vec3(1.0))), hit * uIntensity);
+""",
+        )
         else -> error("No shader for $effect")
     }
 }

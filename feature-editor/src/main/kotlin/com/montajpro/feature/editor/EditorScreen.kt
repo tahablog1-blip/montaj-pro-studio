@@ -183,6 +183,12 @@ fun EditorScreen(
                     val stage: @Composable (Modifier) -> Unit = { modifier ->
                         Column(modifier) {
                             Messages(state, viewModel)
+                            state.busyPercent?.let { percent ->
+                                androidx.compose.material3.LinearProgressIndicator(
+                                    progress = { percent / 100f },
+                                    modifier = Modifier.fillMaxWidth().testTag("editor-busy"),
+                                )
+                            }
                             PreviewArea(
                                 project = project,
                                 caption = captionOnStage(project, state),
@@ -257,6 +263,7 @@ fun EditorScreen(
     state.pickTarget?.let { target ->
         val request = when (target) {
             PickTarget.Main -> PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE))
+            PickTarget.Overlay -> PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE), multiple = false)
             is PickTarget.Audio -> PickerRequest(setOf(MediaKind.AUDIO))
             is PickTarget.Replace -> PickerRequest(
                 if (target.audioOnly) setOf(MediaKind.AUDIO) else setOf(MediaKind.VIDEO, MediaKind.IMAGE),
@@ -638,6 +645,7 @@ private fun tipFor(panel: EditorPanel): Int? = when (panel) {
     EditorPanel.HISTORY -> R.string.tip_history
     EditorPanel.LABEL -> R.string.tip_label
     EditorPanel.PASTE -> R.string.tip_paste
+    EditorPanel.OVERLAY -> R.string.tip_overlay
 }
 
 @Composable
@@ -697,12 +705,14 @@ private fun Controls(
             state.panel == EditorPanel.SPEED && selection != null -> SpeedPanel(
                 clip = selection.second,
                 onSpeed = viewModel::setSpeed,
+                onCurve = viewModel::setSpeedCurve,
                 onGestureEnd = viewModel::onGestureEnd,
                 onClose = viewModel::closePanel,
             )
 
             state.panel == EditorPanel.MATTE && selection != null -> MattePanel(
                 matte = selection.second.matte,
+                aspect = ExportMath.ratioOf(project).let { (w, h) -> w.toFloat() / h },
                 onChange = viewModel::setMatte,
                 onGestureEnd = viewModel::onGestureEnd,
                 onClose = viewModel::closePanel,
@@ -759,6 +769,18 @@ private fun Controls(
 
             state.panel == EditorPanel.LOOK && selection != null -> Look(state, selection.second, project, viewModel)
 
+            state.panel == EditorPanel.OVERLAY && selection != null -> {
+                val position = viewModel.preview.positionUs.collectAsStateWithLifecycle()
+                com.montajpro.feature.effects.OverlayPanel(
+                    clip = selection.second,
+                    playhead = { position.value },
+                    actions = viewModel.lookActions,
+                    onSplit = viewModel::splitScreen,
+                    onCorner = viewModel::overlayToCorner,
+                    onClose = viewModel::closePanel,
+                )
+            }
+
             else -> {
                 val waveforms by viewModel.waveforms.collectAsStateWithLifecycle()
                 val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
@@ -782,10 +804,20 @@ private fun Controls(
 
 @Composable
 private fun Look(state: EditorUiState, clip: Clip, project: Project, viewModel: EditorViewModel) {
-    val media = clip.media ?: return
+    val layer = project.findClip(clip.id)?.first?.type == TrackType.ADJUST
+    // An adjustment layer has no picture: its previews show the main clip under its middle.
+    val under = if (layer) {
+        val middle = clip.startUs + clip.durationUs / 2
+        project.mainTrack.clips.firstOrNull { middle >= it.startUs && middle < it.endUs }
+            ?: project.mainTrack.clips.firstOrNull()
+    } else {
+        clip
+    }
+    val source = under ?: return
+    val media = source.media ?: return
     val isImage = media.kind == MediaKind.IMAGE
     // A moment inside the clip, past any black first frame.
-    val atUs = clip.sourceAt(minOf(clip.durationUs / 2, 1_000_000L))
+    val atUs = source.sourceAt(minOf(source.durationUs / 2, 1_000_000L))
     val frame by produceState<Bitmap?>(null, media.uri, atUs) {
         value = viewModel.thumbnails.load(media.uri, isImage, atUs, EFFECT_THUMB_PX)
     }
@@ -804,6 +836,7 @@ private fun Look(state: EditorUiState, clip: Clip, project: Project, viewModel: 
         onTab = viewModel::setLookTab,
         onClose = viewModel::closePanel,
         favorites = state.favorites,
+        layer = layer,
     )
 }
 

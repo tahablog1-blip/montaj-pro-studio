@@ -2,6 +2,7 @@ package com.montajpro.core.effects
 
 import com.montajpro.core.model.ClipEffect
 import com.montajpro.core.model.KeyMode
+import com.montajpro.core.model.FreehandMask
 import com.montajpro.core.model.MaskShape
 import com.montajpro.core.model.Matte
 import com.montajpro.core.model.MatteFill
@@ -81,6 +82,7 @@ object ShaderUniforms {
             MaskShape.RECTANGLE -> 1f
             MaskShape.ELLIPSE -> 2f
             MaskShape.LINE -> 3f
+            MaskShape.FREEHAND -> if (m.points.size == FreehandMask.POINTS * 2) 4f else 0f
         }
         return mapOf(
             "uResolution" to size(width, height),
@@ -98,14 +100,29 @@ object ShaderUniforms {
             "uInvert" to one(if (m.invert) 1f else 0f),
             "uFillBlur" to one(if (m.fill == MatteFill.BLUR) 1f else 0f),
             "uFill" to floatArrayOf(channel(fill, 16), channel(fill, 8), channel(fill, 0)),
-        )
+        ) + freehand(m.points)
     }
+
+    /** The drawn outline as six vec4s (two points each) in texture coordinates. */
+    private fun freehand(points: List<Int>): Map<String, FloatArray> =
+        (0 until FreehandMask.POINTS / 2).associate { i ->
+            "uP$i" to FloatArray(4) { k ->
+                val v = points.getOrNull(i * 4 + k) ?: 0
+                if (k % 2 == 0) v / 100f else 1f - v / 100f
+            }
+        }
 
     /** What shows behind the person cut out of a clip. */
     fun person(m: Matte, width: Int, height: Int): Map<String, FloatArray> {
         val fill = m.fillColorArgb
+        val line = m.outlineColorArgb
+        val short = minOf(width, height).toFloat().coerceAtLeast(1f)
+        val reach = m.outline / 1000f
         return mapOf(
             "uResolution" to size(width, height),
+            // The outline's reach in texture units along each axis, so the ring is round on any frame.
+            "uOutline" to floatArrayOf(reach * short / width.coerceAtLeast(1), reach * short / height.coerceAtLeast(1)),
+            "uOutlineColor" to floatArrayOf(channel(line, 16), channel(line, 8), channel(line, 0)),
             "uFillBlur" to one(if (m.fill == MatteFill.BLUR) 1f else 0f),
             "uFill" to floatArrayOf(channel(fill, 16), channel(fill, 8), channel(fill, 0)),
         )

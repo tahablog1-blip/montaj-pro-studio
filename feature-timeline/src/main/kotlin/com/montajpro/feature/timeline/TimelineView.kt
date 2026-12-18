@@ -266,12 +266,14 @@ fun TimelineView(
 
 private fun laneOrder(type: TrackType): Int = when (type) {
     TrackType.VIDEO -> 0
-    TrackType.GRAPHIC -> 1
-    TrackType.TEXT -> 2
-    TrackType.MUSIC -> 3
-    TrackType.SFX -> 4
-    TrackType.VOICE -> 5
-    TrackType.TACTIC -> 6
+    TrackType.OVERLAY -> 1
+    TrackType.ADJUST -> 1
+    TrackType.GRAPHIC -> 2
+    TrackType.TEXT -> 3
+    TrackType.MUSIC -> 4
+    TrackType.SFX -> 5
+    TrackType.VOICE -> 6
+    TrackType.TACTIC -> 7
 }
 
 @Composable
@@ -333,10 +335,11 @@ private fun ClipBlock(
         graphic != null -> stringResource(graphicKind(graphic))
         tactic != null -> stringResource(tactic.kindRes)
         verse != null -> verseName(verse)
+        track.type == TrackType.ADJUST -> stringResource(R.string.track_adjust)
         else -> clip.text ?: clip.media?.name.orEmpty()
     }
     // Captions and graphics are known by what they are, other clips by how long they last.
-    val named = clip.isText || clip.isGraphic || clip.isTactic
+    val named = clip.isText || clip.isGraphic || clip.isTactic || track.type == TrackType.ADJUST
     val description = stringResource(R.string.timeline_clip_description, name, TimeFormat.precise(clip.durationUs))
     val select by rememberUpdatedState(onSelect)
     val move by rememberUpdatedState(onDrag)
@@ -388,7 +391,7 @@ private fun ClipBlock(
         val media = clip.media
         val hidden = visibleLeft - left
         when {
-            track.type == TrackType.VIDEO && media != null -> {
+            (track.type == TrackType.VIDEO || track.type == TrackType.OVERLAY) && media != null -> {
                 val thumbPx = with(density) { ThumbWidth.toPx() }
                 val first = floor(hidden / thumbPx).toInt().coerceAtLeast(0)
                 val last = ceil((hidden + widthPx) / thumbPx).toInt()
@@ -599,6 +602,8 @@ private fun laneColor(type: TrackType): Color = when (type) {
     TrackType.SFX -> MpColors.TrackSfx
     TrackType.VOICE -> MpColors.TrackVoice
     TrackType.TACTIC -> MpColors.TrackTactic
+    TrackType.OVERLAY -> MpColors.TrackOverlay
+    TrackType.ADJUST -> MpColors.TrackAdjust
 }
 
 private fun trackIcon(type: TrackType): ImageVector = when (type) {
@@ -609,6 +614,8 @@ private fun trackIcon(type: TrackType): ImageVector = when (type) {
     TrackType.SFX -> MpIcons.Sfx
     TrackType.VOICE -> MpIcons.Mic
     TrackType.TACTIC -> MpIcons.Tactics
+    TrackType.OVERLAY -> MpIcons.Pip
+    TrackType.ADJUST -> MpIcons.Adjust
 }
 
 /** What a graphic on the timeline is called: its kind of design. */
@@ -633,6 +640,8 @@ private fun trackLabel(type: TrackType): Int = when (type) {
     TrackType.SFX -> R.string.track_sfx
     TrackType.VOICE -> R.string.track_voice
     TrackType.TACTIC -> R.string.track_tactic
+    TrackType.OVERLAY -> R.string.track_overlay
+    TrackType.ADJUST -> R.string.track_adjust
 }
 
 @Composable

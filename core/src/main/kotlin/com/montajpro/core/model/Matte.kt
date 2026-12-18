@@ -4,7 +4,8 @@ package com.montajpro.core.model
 enum class KeyMode { NONE, COLOR, PERSON }
 
 /** The shape that keeps part of a clip and hides the rest. */
-enum class MaskShape { NONE, RECTANGLE, ELLIPSE, LINE }
+/** FREEHAND is a closed outline the user draws with a finger, kept as [Matte.points]. */
+enum class MaskShape { NONE, RECTANGLE, ELLIPSE, LINE, FREEHAND }
 
 /** What shows where a clip's picture was removed. */
 enum class MatteFill { COLOR, BLUR }
@@ -29,6 +30,11 @@ data class Matte(
     val invert: Boolean = false,
     val fill: MatteFill = MatteFill.COLOR,
     val fillColorArgb: Long = 0xFF000000,
+    /** The drawn outline for [MaskShape.FREEHAND]: x, y, x, y… in percent of the frame. */
+    val points: List<Int> = emptyList(),
+    /** A glowing line around the cut-out person, in tenths of a percent of the short side; 0 is off. */
+    val outline: Int = 0,
+    val outlineColorArgb: Long = 0xFFFFFFFF,
 ) {
     val isActive: Boolean get() = key != KeyMode.NONE || mask != MaskShape.NONE
     val usesShader: Boolean get() = key == KeyMode.COLOR || mask != MaskShape.NONE
@@ -43,6 +49,9 @@ data class Matte(
         maskHeight = maskHeight.coerceIn(1, 200),
         maskAngle = ((maskAngle % 360) + 360) % 360,
         feather = feather.coerceIn(0, 100),
+        outline = outline.coerceIn(0, 30),
+        points = points.take(FreehandMask.POINTS * 2).let { if (it.size % 2 == 0) it else it.dropLast(1) }
+            .map { it.coerceIn(-20, 120) },
     )
 
     companion object {

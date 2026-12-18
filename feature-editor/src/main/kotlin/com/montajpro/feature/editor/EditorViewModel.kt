@@ -29,6 +29,9 @@ import com.montajpro.core.graphics.MatchIdentity
 import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.Clip
 import com.montajpro.core.model.ClipEffect
+import com.montajpro.core.effects.AutoColor
+import com.montajpro.core.effects.FrameStats
+import com.montajpro.core.model.ColorAdjustment
 import com.montajpro.core.model.ColorFilter
 import com.montajpro.core.model.ColorSpec
 import com.montajpro.core.model.DEFAULT_EFFECT_INTENSITY
@@ -88,6 +91,7 @@ import kotlinx.coroutines.withContext
 private const val AUTOSAVE_INTERVAL_MS = 10_000L
 private const val PREVIEW_DEBOUNCE_MS = 120L
 private const val STEP_FRAME_RATE = 30
+private const val FREEZE_US = 2_000_000L
 
 /** How much is played around a movement so that it can be judged. */
 private const val PLAY_PAD_US = 700_000L
@@ -119,6 +123,9 @@ class EditorViewModel @Inject constructor(
     objectTracking: com.montajpro.ai.ObjectTrackingEngine,
     private val templates: com.montajpro.core.domain.TemplateLibrary,
     private val gallery: com.montajpro.media.GalleryExporter,
+    private val reverser: com.montajpro.media.ReverseVideo,
+    private val scenes: com.montajpro.media.SceneDetector,
+    private val overlayFrames: com.montajpro.rendering.OverlayFrames,
     @ApplicationContext private val context: Context,
 ) : ViewModel(), TimelineActions, StudioActions {
 
@@ -677,6 +684,141 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    /** Holds the picture under the playhead for two seconds, between the two halves of the clip. */
+    fun freezeFrame() {
+        val current = project ?: return
+        val position = preview.positionUs.value
+        val clip = targetVideoClip(current, position) ?: return note(R.string.editor_frame_none)
+        preview.pause()
+        viewModelScope.launch {
+            val still = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bitmap = FrameGrabber.grab(context, checkNotNull(clip.media), clip.sourceAt(position - clip.startUs))
+                        ?: return@runCatching null
+                    val folder = java.io.File(context.filesDir, "frames").apply { mkdirs() }
+                    val file = java.io.File(folder, "freeze-${System.currentTimeMillis()}.png")
+                    file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    bitmap.recycle()
+                    file
+                }.getOrNull()
+            }
+            val probed = still?.let { probe.probe(Uri.fromFile(it)) }
+            val latest = project
+            if (probed !is ProbeResult.Ok || latest == null) return@launch note(R.string.editor_freeze_failed)
+            commit(editor.freezeFrame(latest, clip.id, position.coerceIn(clip.startUs, clip.endUs), probed.media, FREEZE_US))
+        }
+    }
+
+    /** Splits the selected video clip wherever its shot changes. */
+    fun splitScenes() {
+        val current = project ?: return
+        if (state.value.busyPercent != null) return
+        val clip = targetVideoClip(current, preview.positionUs.value) ?: return note(R.string.editor_frame_none)
+        val media = checkNotNull(clip.media)
+        preview.pause()
+        mutableState.update { it.copy(busyPercent = 0) }
+        viewModelScope.launch {
+            val cuts = runCatching {
+                scenes.cuts(media, clip.durationUs, clip::sourceAt) { percent ->
+                    mutableState.update { it.copy(busyPercent = percent) }
+                }
+            }.getOrDefault(emptyList())
+            mutableState.update { it.copy(busyPercent = null) }
+            val latest = project ?: return@launch
+            if (cuts.isEmpty()) return@launch note(R.string.editor_scenes_none)
+            val result = editor.splitAll(latest, clip.id, cuts.map { clip.startUs + it })
+            commit(result)
+            if (result is EditResult.Success) {
+                val made = result.project.mainTrack.clips.size - latest.mainTrack.clips.size
+                note(R.string.editor_scenes_split, made + 1)
+            }
+        }
+    }
+
+    /** Puts a video or picture over the main video, small in a corner, and readies its frames for the preview. */
+    private fun addOverlay(current: Project, media: MediaRef, atUs: Long) {
+        val result = editor.addOverlay(current, media, atUs)
+        commit(result)
+        if (result !is EditResult.Success || media.kind != MediaKind.VIDEO) return
+        val clip = result.selectedClipId?.let { result.project.findClip(it)?.second } ?: return
+        mutableState.update { it.copy(busyPercent = 0) }
+        viewModelScope.launch {
+            val ready = runCatching {
+                overlayFrames.prepare(media, clip.sourceInUs, clip.sourceOutUs) { percent ->
+                    mutableState.update { it.copy(busyPercent = percent) }
+                }
+            }.isSuccess
+            mutableState.update { it.copy(busyPercent = null) }
+            note(if (ready) R.string.overlay_added else R.string.overlay_slow)
+        }
+    }
+
+    /** Adds an adjustment layer at the playhead and opens its effects, which change everything under it. */
+    fun addAdjustment() {
+        val current = project ?: return
+        preview.pause()
+        val result = editor.addAdjustment(current, preview.positionUs.value)
+        commit(result)
+        if (result is EditResult.Success) {
+            mutableState.update { it.copy(panel = EditorPanel.LOOK, lookTab = LookTab.EFFECTS, textDraft = null) }
+        }
+    }
+
+    /** Shows the selected overlay and the main video side by side, or one above the other on a tall screen. */
+    fun splitScreen() {
+        val current = project ?: return
+        val id = state.value.selectedClipId ?: return
+        preview.pause()
+        commit(editor.splitScreen(current, id))
+    }
+
+    /** Shows the main video and up to three overlays in a two by two grid. */
+    fun gridScreen() {
+        val current = project ?: return
+        val id = state.value.selectedClipId ?: return
+        preview.pause()
+        commit(editor.gridScreen(current, id))
+    }
+
+    /** Puts the selected overlay back in its corner. */
+    fun overlayToCorner() {
+        val current = project ?: return
+        val id = state.value.selectedClipId ?: return
+        preview.pause()
+        commit(editor.overlayToCorner(current, id))
+    }
+
+    /** Turns the selected video clip backwards, or forwards then backwards for a boomerang. */
+    fun reverse(boomerang: Boolean) {
+        val current = project ?: return
+        if (state.value.busyPercent != null) return
+        val clip = targetVideoClip(current, preview.positionUs.value) ?: return note(R.string.editor_frame_none)
+        val media = checkNotNull(clip.media)
+        preview.pause()
+        mutableState.update { it.copy(busyPercent = 0) }
+        viewModelScope.launch {
+            val made = runCatching {
+                reverser.make(media, clip.sourceInUs, clip.sourceOutUs, boomerang) { percent ->
+                    mutableState.update { it.copy(busyPercent = percent) }
+                }
+            }.getOrNull()
+            val probed = made?.let { probe.probe(Uri.fromFile(it)) }
+            mutableState.update { it.copy(busyPercent = null) }
+            val latest = project
+            if (probed !is ProbeResult.Ok || latest == null) return@launch note(R.string.editor_reverse_failed)
+            commit(editor.useReversed(latest, clip.id, probed.media))
+            val trimmed = clip.sourceOutUs - clip.sourceInUs > com.montajpro.media.ReverseVideo.MOST_US
+            note(if (trimmed) R.string.editor_reverse_trimmed else R.string.editor_reverse_done)
+        }
+    }
+
+    /** The selected clip of the video track, or the one under the playhead; never a still. */
+    private fun targetVideoClip(current: Project, position: Long): Clip? {
+        val selected = state.value.selectedClipId?.let { id -> current.mainTrack.clips.firstOrNull { it.id == id } }
+        val clip = selected ?: current.mainTrack.clips.firstOrNull { position >= it.startUs && position < it.endUs }
+        return clip?.takeIf { it.media != null && !it.isStill }
+    }
+
     // endregion
 
     /** Moves the selected main clip one place; the accessible alternative to dragging. */
@@ -699,6 +841,12 @@ class EditorViewModel @Inject constructor(
         val current = project ?: return
         val id = state.value.selectedClipId ?: return
         commit(editor.setSpeed(current, id, percent, keepPitch), "speed-$id")
+    }
+
+    fun setSpeedCurve(curve: com.montajpro.core.model.SpeedCurve) {
+        val current = project ?: return
+        val id = state.value.selectedClipId ?: return
+        commit(editor.setSpeedCurve(current, id, curve), "speed-curve-$id")
     }
 
     fun setMatte(matte: com.montajpro.core.model.Matte) {
@@ -765,6 +913,8 @@ class EditorViewModel @Inject constructor(
             }
 
             is PickTarget.Replace -> commit(editor.replace(current, target.clipId, media.first()))
+
+            PickTarget.Overlay -> addOverlay(current, media.first(), position)
         }
         viewModelScope.launch { project?.let { checkMedia(it) } }
     }
@@ -1077,7 +1227,11 @@ class EditorViewModel @Inject constructor(
         val current = project ?: return
         val position = preview.positionUs.value
         val clips = current.mainTrack.clips
-        val clip = clips.firstOrNull { it.id == state.value.selectedClipId }
+        // A selected adjustment layer is edited like a clip, though it is not on the main track.
+        val layer = state.value.selectedClipId?.let(current::findClip)
+            ?.takeIf { it.first.type == TrackType.ADJUST }?.second
+        val clip = layer
+            ?: clips.firstOrNull { it.id == state.value.selectedClipId }
             ?: clips.firstOrNull { position >= it.startUs && position < it.endUs }
             // The playhead resting at the very end still means the last clip.
             ?: clips.lastOrNull()?.takeIf { position >= it.startUs }
@@ -1167,7 +1321,30 @@ class EditorViewModel @Inject constructor(
             onLook("color") { project, clip -> editor.setColor(project, clip.id, color) }
 
         override fun resetColor() = onLook { project, clip ->
-            editor.setColor(project, clip.id, clip.color.copy(adjustments = emptyMap()))
+            editor.setColor(project, clip.id, clip.color.copy(adjustments = emptyMap(), hsl = com.montajpro.core.grade.HslMix()))
+        }
+
+        override fun autoColor() {
+            val clip = selectedClip()?.takeIf { it.media != null } ?: return note(R.string.editor_frame_none)
+            viewModelScope.launch {
+                val stats = frameStats(clip) ?: return@launch note(R.string.look_color_failed)
+                setAdjustments(clip.id, AutoColor.correct(stats))
+            }
+        }
+
+        override fun matchColor() {
+            val current = project ?: return
+            val clip = selectedClip()?.takeIf { it.media != null } ?: return note(R.string.editor_frame_none)
+            val main = current.mainTrack.clips.filter { it.media != null }
+            val index = main.indexOfFirst { it.id == clip.id }
+            val reference = (if (index > 0) main[index - 1] else main.getOrNull(index + 1))
+                ?.takeIf { it.id != clip.id } ?: return note(R.string.look_match_none)
+            viewModelScope.launch {
+                val mine = frameStats(clip)
+                val theirs = frameStats(reference)
+                if (mine == null || theirs == null) return@launch note(R.string.look_color_failed)
+                setAdjustments(clip.id, AutoColor.match(mine, theirs))
+            }
         }
 
         override fun importLut(uri: Uri) {
@@ -1215,6 +1392,30 @@ class EditorViewModel @Inject constructor(
         }
 
         override fun gestureEnd() = onGestureEnd()
+    }
+
+    /** What the middle of [clip] looks like, read from a small copy of one frame. */
+    private suspend fun frameStats(clip: Clip): FrameStats? = withContext(Dispatchers.IO) {
+        runCatching {
+            val media = checkNotNull(clip.media)
+            val bitmap = FrameGrabber.grab(context, media, clip.sourceAt(clip.durationUs / 2)) ?: return@runCatching null
+            val width = 96
+            val height = (bitmap.height * width / bitmap.width.coerceAtLeast(1)).coerceAtLeast(1)
+            val small = android.graphics.Bitmap.createScaledBitmap(bitmap, width, height, true)
+            val pixels = IntArray(width * height)
+            small.getPixels(pixels, 0, width, 0, 0, width, height)
+            if (small !== bitmap) small.recycle()
+            bitmap.recycle()
+            AutoColor.stats(pixels, step = 1)
+        }.getOrNull()
+    }
+
+    private fun setAdjustments(clipId: String, adjustments: Map<ColorAdjustment, Int>) {
+        val latest = project ?: return
+        val clip = latest.findClip(clipId)?.second ?: return
+        preview.pause()
+        commit(editor.setColor(latest, clipId, clip.color.copy(adjustments = adjustments)), select = false)
+        note(R.string.look_color_done)
     }
 
     private fun selectedClip(): Clip? {
