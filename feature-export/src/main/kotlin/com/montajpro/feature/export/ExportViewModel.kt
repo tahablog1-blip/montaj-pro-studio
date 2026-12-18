@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 sealed interface ExportJob {
     data object Idle : ExportJob
 
-    data class Running(val percent: Int, val queued: Boolean) : ExportJob
+    data class Running(val percent: Int, val queued: Boolean, val step: Int = 1, val steps: Int = 1) : ExportJob
 
     data class Done(
         val uri: String,
@@ -49,6 +49,8 @@ sealed interface ExportJob {
         val mime: String = "video/mp4",
         /** How many parts were saved beside the whole video; 1 when it was not split. */
         val parts: Int = 1,
+        /** How many videos of different shapes this one export saved; 1 for a single video. */
+        val series: Int = 1,
     ) : ExportJob
 
     data class Failed(val reason: String) : ExportJob
@@ -120,8 +122,9 @@ class ExportViewModel @Inject constructor(
         // Adopt an export already running for this project so its result is shown here.
         viewModelScope.launch {
             scheduler.jobs.collect { jobs ->
+                val started = savedState.get<String>(KEY_STARTED).orEmpty()
                 jobs.firstOrNull { isMine(it) && !it.state.isFinished }?.let {
-                    savedState[KEY_STARTED] = it.id.toString()
+                    if (started.isEmpty()) savedState[KEY_STARTED] = it.id.toString()
                 }
             }
         }
@@ -145,6 +148,14 @@ class ExportViewModel @Inject constructor(
         if (current.loading || current.missing || !current.supported || current.busyElsewhere) return
         val id = scheduler.start(ExportRequest(projectId, current.settings, current.aspect))
         savedState[KEY_STARTED] = id.toString()
+    }
+
+    /** Saves the film three times, tall, wide and square, one after another. */
+    fun startSeries() {
+        val current = state.value
+        if (current.loading || current.missing || !current.supported || current.busyElsewhere) return
+        val ids = scheduler.startSeries(SERIES_SHAPES.map { ExportRequest(projectId, current.settings, it) })
+        savedState[KEY_STARTED] = ids.joinToString(",")
     }
 
     fun cancel() = scheduler.cancel()
@@ -196,6 +207,8 @@ class ExportViewModel @Inject constructor(
     }
 
     private fun jobFor(jobs: List<WorkInfo>, startedId: String): ExportJob {
+        val series = startedId.split(',').filter { it.isNotEmpty() }
+        if (series.size > 1) return seriesJob(jobs, series)
         val info = jobs.firstOrNull(::isMine) ?: return ExportJob.Idle
         if (!info.state.isFinished) {
             return ExportJob.Running(
@@ -221,7 +234,40 @@ class ExportViewModel @Inject constructor(
         }
     }
 
+    private fun seriesJob(jobs: List<WorkInfo>, ids: List<String>): ExportJob {
+        val mine = ids.map { id -> jobs.firstOrNull { it.id.toString() == id } }
+        if (mine.all { it == null }) return ExportJob.Idle
+        val done = mine.count { it?.state == WorkInfo.State.SUCCEEDED }
+        val running = mine.firstOrNull { it != null && !it.state.isFinished && it.state != WorkInfo.State.BLOCKED }
+        if (mine.any { it != null && !it.state.isFinished }) {
+            val percent = running?.progress?.getInt(ExportKeys.PERCENT, 0) ?: 0
+            return ExportJob.Running(
+                percent = (done * 100 + percent) / ids.size,
+                queued = running == null || running.state != WorkInfo.State.RUNNING,
+                step = (done + 1).coerceAtMost(ids.size),
+                steps = ids.size,
+            )
+        }
+        mine.firstOrNull { it?.state == WorkInfo.State.FAILED }?.let {
+            return ExportJob.Failed(it.outputData.getString(ExportKeys.ERROR).orEmpty())
+        }
+        if (done < ids.size) return ExportJob.Cancelled
+        val last = checkNotNull(mine.last()).outputData
+        return ExportJob.Done(
+            uri = last.getString(ExportKeys.URI).orEmpty(),
+            width = last.getInt(ExportKeys.WIDTH, 0),
+            height = last.getInt(ExportKeys.HEIGHT, 0),
+            durationMs = last.getLong(ExportKeys.DURATION_MS, 0),
+            sizeBytes = last.getLong(ExportKeys.SIZE_BYTES, 0),
+            mime = last.getString(ExportKeys.MIME) ?: "video/mp4",
+            series = ids.size,
+        )
+    }
+
     companion object {
+        /** The shapes one series export saves: for TikTok and Reels, for YouTube, and square. */
+        val SERIES_SHAPES = listOf(AspectRatio.R9_16, AspectRatio.R16_9, AspectRatio.R1_1)
+
         /** Navigation argument holding the project id. */
         const val PROJECT_ARG = "projectId"
         private const val KEY_ASPECT = "exportAspect"

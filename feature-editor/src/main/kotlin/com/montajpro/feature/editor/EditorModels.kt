@@ -22,7 +22,7 @@ sealed interface PickTarget {
     data object Range : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES }
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES, SOUNDS, CHECKS, LIBRARY }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(
@@ -100,4 +100,12 @@ data class EditorUiState(
     val busyPercent: Int? = null,
     /** A video picked for three-point editing, waiting for its part to be chosen. */
     val rangeSource: com.montajpro.core.model.MediaRef? = null,
+)
+
+/** What the checks before export found. */
+data class ChecksState(
+    val items: List<com.montajpro.core.checks.CheckItem> = emptyList(),
+    val loudness: com.montajpro.core.checks.LoudnessEstimate? = null,
+    val measuring: Boolean = false,
+    val measured: Boolean = false,
 )

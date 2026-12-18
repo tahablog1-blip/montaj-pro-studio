@@ -81,7 +81,9 @@ class ExportWorker @AssistedInject constructor(
             val outcome = engine.export(plan, ExportMath.frameSize(project, settings.resolution), settings, output) { percent ->
                 report(percent * share / 100)
             }
-            val name = fileName(project.name, format.extension)
+            // Files of one series go out side by side, so each name says its shape.
+            val shape = request.aspect?.takeIf { it.w > 0 }?.let { "-${it.w}x${it.h}" }.orEmpty()
+            val name = fileName(project.name + shape, format.extension)
             var width = outcome.width
             var height = outcome.height
             var durationMs = outcome.durationMs

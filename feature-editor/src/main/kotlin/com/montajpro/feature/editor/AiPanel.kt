@@ -2,6 +2,7 @@
 
 package com.montajpro.feature.editor
 
+import com.montajpro.ui.MpActionButton
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -253,13 +254,22 @@ private fun ToolBody(state: AiState, controller: AiController) {
                         )
                     }
                 }
-                MpPrimaryButton(
-                    stringResource(R.string.ai_text_edit_cut, state.struck.size),
-                    controller::cutStruck,
-                    Modifier.fillMaxWidth().testTag("ai-words-cut"),
-                    enabled = state.struck.isNotEmpty() && !state.running,
-                    icon = MpIcons.Split,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MpActionButton(
+                        MpIcons.Mute,
+                        stringResource(R.string.ai_text_edit_bleep),
+                        controller::bleepStruck,
+                        Modifier.testTag("ai-words-bleep"),
+                        enabled = state.struck.isNotEmpty() && !state.running,
+                    )
+                    MpPrimaryButton(
+                        stringResource(R.string.ai_text_edit_cut, state.struck.size),
+                        controller::cutStruck,
+                        Modifier.weight(1f).testTag("ai-words-cut"),
+                        enabled = state.struck.isNotEmpty() && !state.running,
+                        icon = MpIcons.Split,
+                    )
+                }
             }
         }
         AiTool.YOUTUBE -> {
@@ -419,4 +429,5 @@ private fun resultText(done: AiDone, count: Int): String = when (done) {
     AiDone.NO_SOUND -> stringResource(R.string.auto_captions_no_sound)
     AiDone.WORDS_READY -> stringResource(R.string.ai_done_words, count)
     AiDone.WORDS_CUT -> stringResource(R.string.ai_done_words_cut, count)
+    AiDone.WORDS_BLEEPED -> stringResource(R.string.ai_done_words_bleeped, count)
 }

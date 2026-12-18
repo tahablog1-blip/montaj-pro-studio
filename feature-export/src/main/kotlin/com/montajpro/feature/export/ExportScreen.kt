@@ -115,16 +115,20 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
     // Several presets share the same values, so remember which one was tapped.
     var presetId by rememberSaveable { mutableStateOf<String?>(null) }
 
+    // Whether the next start saves the three shapes, kept across the permission prompts.
+    var series by rememberSaveable { mutableStateOf(false) }
+    val begin = { if (series) viewModel.startSeries() else viewModel.start() }
     // Notifications only show progress, so refusing them does not block the export.
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.start()
+        begin()
     }
     // Android 9 and older need this to write the video into the shared Movies folder.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionDenied = !granted
-        if (granted) viewModel.start()
+        if (granted) begin()
     }
-    val start: () -> Unit = {
+    val go: (Boolean) -> Unit = { all ->
+        series = all
         when {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
                 !context.has(Manifest.permission.WRITE_EXTERNAL_STORAGE) ->
@@ -134,9 +138,10 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                 !context.has(Manifest.permission.POST_NOTIFICATIONS) ->
                 notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
 
-            else -> viewModel.start()
+            else -> begin()
         }
     }
+    val start: () -> Unit = { go(false) }
 
     val settings = state.settings
     val lowSpace = state.freeBytes < state.estimateBytes * 2
@@ -319,6 +324,16 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                     enabled = state.durationUs > 0 && state.supported && !state.busyElsewhere,
                     modifier = Modifier.fillMaxWidth().testTag("export-start"),
                 )
+                if (state.settings.format != FileFormat.GIF && state.settings.partSeconds == 0) {
+                    MpActionButton(
+                        MpIcons.Aspect,
+                        stringResource(R.string.export_series),
+                        { go(true) },
+                        Modifier.testTag("export-series"),
+                        enabled = state.durationUs > 0 && state.supported && !state.busyElsewhere,
+                    )
+                    Hint(stringResource(R.string.export_series_hint))
+                }
             }
         }
     }
@@ -383,6 +398,7 @@ private fun Progress(job: ExportJob.Running, onCancel: () -> Unit) {
             stringResource(if (job.queued) R.string.export_queued else R.string.export_running),
             style = MaterialTheme.typography.titleMedium,
         )
+        if (job.steps > 1) Text(stringResource(R.string.export_series_step, job.step, job.steps))
         Text(ltr("${job.percent}%"), style = MaterialTheme.typography.displaySmall)
         LinearProgressIndicator(
             progress = { job.percent / 100f },
@@ -452,6 +468,7 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
             style = MaterialTheme.typography.bodyMedium,
         )
         if (job.parts > 1) Hint(stringResource(R.string.export_parts_saved, job.parts))
+        if (job.series > 1) Hint(stringResource(R.string.export_series_saved, job.series))
         if (credits.isNotEmpty()) Credits(credits)
         if (noApp) {
             MpBanner(stringResource(R.string.export_no_player), { noApp = false }, isError = true)

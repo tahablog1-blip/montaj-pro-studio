@@ -105,6 +105,20 @@ class ExportScheduler @Inject constructor(@ApplicationContext private val contex
         return work.id
     }
 
+    /** Runs the exports one after another, as one job; a failure stops the rest. */
+    fun startSeries(requests: List<ExportRequest>): List<UUID> {
+        val works = requests.map { request ->
+            OneTimeWorkRequestBuilder<ExportWorker>()
+                .setInputData(request.toData())
+                .addTag(tag(request.projectId))
+                .build()
+        }
+        var chain = manager.beginUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.REPLACE, works.first())
+        for (work in works.drop(1)) chain = chain.then(work)
+        chain.enqueue()
+        return works.map { it.id }
+    }
+
     fun cancel() {
         manager.cancelUniqueWork(UNIQUE_NAME)
     }

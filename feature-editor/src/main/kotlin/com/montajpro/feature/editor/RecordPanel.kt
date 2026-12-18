@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,6 +28,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,9 +48,20 @@ import com.montajpro.ui.ltr
 import java.io.File
 import kotlinx.coroutines.delay
 
-/** Records the voice from the microphone and puts it on the voice track at the playhead. */
+/**
+ * Records the voice from the microphone and puts it on the voice track where recording began.
+ * It can count down 3, 2, 1 first, and play the film while the person speaks over it.
+ *
+ * @param onBegin starts the film when asked to and gives the moment the recording begins.
+ * @param onEnd stops the film.
+ */
 @Composable
-fun RecordPanel(onRecorded: (File) -> Unit, onClose: () -> Unit) {
+fun RecordPanel(
+    onBegin: (playFilm: Boolean) -> Long,
+    onEnd: () -> Unit,
+    onRecorded: (File, Long) -> Unit,
+    onClose: () -> Unit,
+) {
     val context = LocalContext.current
     val recorder = remember { VoiceRecorder(context.applicationContext) }
     var recording by remember { mutableStateOf(false) }
@@ -56,24 +69,51 @@ fun RecordPanel(onRecorded: (File) -> Unit, onClose: () -> Unit) {
     var level by remember { mutableFloatStateOf(0f) }
     var failed by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
+    var countIn by rememberSaveable { mutableStateOf(true) }
+    var playFilm by rememberSaveable { mutableStateOf(true) }
+    var counting by remember { mutableStateOf<Int?>(null) }
+    var startedAt by remember { mutableLongStateOf(0L) }
 
     fun begin() {
         failed = !recorder.start()
         recording = recorder.isRecording
+        if (recording) startedAt = onBegin(playFilm)
+    }
+    fun finish() {
+        recording = false
+        onEnd()
+        recorder.stop()?.let { onRecorded(it, startedAt) }
+        elapsed = 0
+        level = 0f
+    }
+    fun go() {
+        if (countIn) counting = COUNT_FROM else begin()
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         denied = !granted
-        if (granted) begin()
+        if (granted) go()
     }
-    DisposableEffect(Unit) { onDispose { recorder.cancel() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (recorder.isRecording) onEnd()
+            recorder.cancel()
+        }
+    }
+    LaunchedEffect(counting) {
+        val n = counting ?: return@LaunchedEffect
+        delay(1_000)
+        if (n <= 1) {
+            counting = null
+            begin()
+        } else {
+            counting = n - 1
+        }
+    }
     LaunchedEffect(recording) {
         while (recording) {
             elapsed = recorder.elapsedMs
             level = recorder.level()
-            if (elapsed >= MAX_MS) {
-                recording = false
-                recorder.stop()?.let(onRecorded)
-            }
+            if (elapsed >= MAX_MS) finish()
             delay(80)
         }
     }
@@ -92,6 +132,19 @@ fun RecordPanel(onRecorded: (File) -> Unit, onClose: () -> Unit) {
             color = MpColors.Muted,
             style = MaterialTheme.typography.bodySmall,
         )
+        counting?.let { n ->
+            Text(n.toString(), style = MaterialTheme.typography.displayLarge, color = MpColors.Warning, modifier = Modifier.testTag("record-count"))
+        }
+        if (!recording && counting == null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.record_count_in), modifier = Modifier.weight(1f))
+                Switch(countIn, { countIn = it }, Modifier.testTag("record-count-in"))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.record_play_film), modifier = Modifier.weight(1f))
+                Switch(playFilm, { playFilm = it }, Modifier.testTag("record-play-film"))
+            }
+        }
         ltr(String.format(java.util.Locale.US, "%d:%02d", elapsed / 60_000, elapsed / 1000 % 60)).let {
             Text(it, style = MaterialTheme.typography.headlineMedium)
         }
@@ -104,14 +157,13 @@ fun RecordPanel(onRecorded: (File) -> Unit, onClose: () -> Unit) {
                 .background(if (recording) MpColors.Danger else MpColors.Violet)
                 .clickable(role = Role.Button, onClickLabel = label) {
                     if (recording) {
-                        recording = false
-                        recorder.stop()?.let(onRecorded)
-                        elapsed = 0
-                        level = 0f
+                        finish()
+                    } else if (counting != null) {
+                        counting = null
                     } else {
                         val has = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
                             PackageManager.PERMISSION_GRANTED
-                        if (has) begin() else permission.launch(Manifest.permission.RECORD_AUDIO)
+                        if (has) go() else permission.launch(Manifest.permission.RECORD_AUDIO)
                     }
                 }
                 .testTag("record-button"),
@@ -127,3 +179,4 @@ fun RecordPanel(onRecorded: (File) -> Unit, onClose: () -> Unit) {
 }
 
 private const val MAX_MS = 30 * 60_000L
+private const val COUNT_FROM = 3

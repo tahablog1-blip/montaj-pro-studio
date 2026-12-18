@@ -665,6 +665,9 @@ private fun tipFor(panel: EditorPanel): Int? = when (panel) {
     EditorPanel.AI -> R.string.tip_ai
     EditorPanel.CAMERA -> R.string.tip_camera
     EditorPanel.NOTES -> R.string.tip_notes
+    EditorPanel.SOUNDS -> R.string.tip_sounds
+    EditorPanel.CHECKS -> R.string.tip_checks
+    EditorPanel.LIBRARY -> R.string.tip_library
 }
 
 @Composable
@@ -784,7 +787,12 @@ private fun Controls(
                 CoverPanel(frame, state.brand, viewModel::saveCover, viewModel::closePanel)
             }
 
-            state.panel == EditorPanel.RECORD -> RecordPanel(viewModel::addRecording, viewModel::closePanel)
+            state.panel == EditorPanel.RECORD -> RecordPanel(
+                onBegin = viewModel::beginVoiceover,
+                onEnd = viewModel::endVoiceover,
+                onRecorded = viewModel::addRecordingAt,
+                onClose = viewModel::closePanel,
+            )
 
             state.panel == EditorPanel.BEAT -> {
                 val beat by viewModel.beat.state.collectAsStateWithLifecycle()
@@ -810,6 +818,17 @@ private fun Controls(
             }
             state.panel == EditorPanel.NOTES -> {
                 NotesPanel(project, state.revision, viewModel::setNotes, viewModel::clearMarkers, viewModel::closePanel)
+            }
+            state.panel == EditorPanel.LIBRARY -> {
+                val library by viewModel.library.collectAsStateWithLifecycle()
+                LibraryPanel(library, viewModel::addFromLibrary, viewModel::removeFromLibrary, viewModel::closePanel)
+            }
+            state.panel == EditorPanel.SOUNDS -> {
+                SoundsPanel(viewModel::addMadeSound, viewModel::closePanel)
+            }
+            state.panel == EditorPanel.CHECKS -> {
+                val checks by viewModel.checks.collectAsStateWithLifecycle()
+                ChecksPanel(checks, viewModel::seekTo, viewModel::runChecks, viewModel::closePanel)
             }
 
             state.panel == EditorPanel.GRAPHIC && selection?.second?.graphic != null -> {

@@ -74,6 +74,9 @@ const val CROSSFADE_CUT_US = 60_000L
 /** Two clips this close or closer are taken as meeting at one cut. */
 private const val CUT_TOUCH_US = 2_000L
 
+/** The shortest stretch that [TimelineEditor.bleep] hides. */
+private const val MIN_BLEEP_US = MIN_CLIP_US
+
 private val SOUND_TRACKS = setOf(TrackType.VIDEO, TrackType.MUSIC, TrackType.VOICE, TrackType.SFX)
 
 /** The longest video shown over the main one. */
@@ -1359,7 +1362,79 @@ class TimelineEditor(private val newId: () -> String) {
         return success(working.withTrack(working.mainTrack.copy(clips = ripple(clips))), clip.id)
     }
 
-    // endregion
+    /**
+     * Censors stretches of a clip's sound: [ranges] (in source time) are cut out as pieces of their
+     * own with no sound, and [beep], when given, plays over each one on a sound-effects track.
+     */
+    fun bleep(project: Project, clipId: String, ranges: List<Pair<Long, Long>>, beep: MediaRef?): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return reject(RejectReason.NOT_FOUND)
+        if (track.locked) return reject(RejectReason.TRACK_LOCKED)
+        if (clip.media == null || clip.isStill) return reject(RejectReason.WRONG_KIND)
+        // Edges close to the clip's ends, and gaps too short to keep, are joined so no sliver is left.
+        fun snap(us: Long): Long = when {
+            us - clip.sourceInUs < MIN_CLIP_US -> clip.sourceInUs
+            clip.sourceOutUs - us < MIN_CLIP_US -> clip.sourceOutUs
+            else -> us
+        }
+        val quiet = mergeRanges(
+            ranges.map { (a, b) -> snap(a.coerceIn(clip.sourceInUs, clip.sourceOutUs)) to snap(b.coerceIn(clip.sourceInUs, clip.sourceOutUs)) }
+                .filter { (a, b) -> b - a >= MIN_BLEEP_US },
+        )
+        if (quiet.isEmpty()) return reject(RejectReason.TOO_SHORT)
+        val edges = (listOf(clip.sourceInUs, clip.sourceOutUs) + quiet.flatMap { listOf(it.first, it.second) })
+            .distinct().sorted()
+        val bounds = edges.zipWithNext().filter { (a, b) -> b > a }
+        var start = clip.startUs
+        val silent = mutableListOf<Clip>()
+        val pieces = bounds.mapIndexed { i, (a, b) ->
+            val hush = quiet.any { (qa, qb) -> a >= qa && b <= qb }
+            val piece = clip.copy(
+                id = if (i == 0) clip.id else newId(),
+                startUs = start,
+                sourceInUs = a,
+                sourceOutUs = b,
+                speedCurve = SpeedCurve.NONE,
+                volumePercent = if (hush) 0 else clip.volumePercent,
+                fadeInUs = if (i == 0) clip.fadeInUs else 0,
+                fadeOutUs = if (i == bounds.lastIndex) clip.fadeOutUs else 0,
+                transition = if (i == 0) clip.transition else TransitionSpec(),
+                motion = clip.motion.copy(
+                    enter = if (i == 0) clip.motion.enter else EdgeMotion.NONE,
+                    exit = if (i == bounds.lastIndex) clip.motion.exit else EdgeMotion.NONE,
+                ),
+                audio = clip.audio.copy(ducks = emptyList()),
+            ).clampFades()
+            start += piece.durationUs
+            if (hush) silent += piece
+            piece
+        }
+        val clips = track.clips.toMutableList()
+        val index = clips.indexOfFirst { it.id == clipId }
+        clips.removeAt(index)
+        clips.addAll(index, pieces)
+        var working = project.withTrack(track.copy(clips = arrange(track, clips)))
+        if (beep != null) {
+            for (piece in silent) {
+                val placedPiece = working.findClip(piece.id)?.second ?: continue
+                val length = minOf(placedPiece.durationUs, beep.durationUs)
+                if (length < MIN_BLEEP_US) continue
+                val sound = Clip(newId(), placedPiece.startUs, 0, length, media = beep, volumePercent = 70)
+                val placed = placeOnFreeTrack(working, sound, TrackType.SFX)
+                if (placed is EditResult.Success) working = placed.project
+            }
+        }
+        return success(working, clip.id)
+    }
+
+    private fun mergeRanges(ranges: List<Pair<Long, Long>>): List<Pair<Long, Long>> {
+        val out = mutableListOf<Pair<Long, Long>>()
+        for (r in ranges.sortedBy { it.first }) {
+            val last = out.lastOrNull()
+            if (last != null && r.first - last.second < MIN_CLIP_US) out[out.lastIndex] = last.first to maxOf(last.second, r.second)
+            else out += r
+        }
+        return out
+    }
 
     fun setAspect(project: Project, aspect: AspectRatio): EditResult =
         if (project.aspect == aspect) reject(RejectReason.NO_CHANGE) else success(project.copy(aspect = aspect), null)

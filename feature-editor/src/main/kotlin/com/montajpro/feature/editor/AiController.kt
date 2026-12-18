@@ -49,7 +49,7 @@ import java.net.URL
 enum class AiTool { SCRIPT, VOICE, TRANSLATE, KARAOKE, FILLERS, TEXT_EDIT, YOUTUBE, SHORTS, DUB, IMAGE }
 
 /** What a tool did, shown under it. */
-enum class AiDone { TRANSLATED, KARAOKE_ON, KARAOKE_OFF, FILLERS_CUT, NO_FILLERS, VOICE_ADDED, DUB_ADDED, IMAGE_ADDED, NO_CAPTIONS, NO_CLIP, NO_VOICE, NO_SOUND, WORDS_READY, WORDS_CUT }
+enum class AiDone { TRANSLATED, KARAOKE_ON, KARAOKE_OFF, FILLERS_CUT, NO_FILLERS, WORDS_BLEEPED, VOICE_ADDED, DUB_ADDED, IMAGE_ADDED, NO_CAPTIONS, NO_CLIP, NO_VOICE, NO_SOUND, WORDS_READY, WORDS_CUT }
 
 data class AiState(
     val tool: AiTool = AiTool.SCRIPT,
@@ -428,6 +428,21 @@ class AiController(
         commit(editor.cutOutRanges(p, clip.id, cuts))
         // The clip was cut into pieces, so the old word times no longer point at one clip.
         mutable.update { it.copy(words = emptyList(), wordsClipId = null, struck = emptySet(), result = AiDone.WORDS_CUT, count = s.struck.size) }
+    }
+
+    /** Hides the struck words under a beep instead of cutting them out, so the film keeps its length. */
+    fun bleepStruck() {
+        val s = mutable.value
+        val p = project() ?: return
+        val clip = s.wordsClipId?.let { p.findClip(it)?.second } ?: return finish(AiDone.NO_CLIP)
+        val ranges = TranscriptCut.cuts(s.words, s.struck, padSec = 0.02)
+        if (ranges.isEmpty()) return
+        scope.launch {
+            val beep = MadeSounds.media(context, com.montajpro.core.audio.MadeSound.BLEEP, context.getString(com.montajpro.ui.R.string.sound_bleep))
+            val now = project() ?: return@launch
+            commit(editor.bleep(now, clip.id, ranges, beep))
+            mutable.update { it.copy(words = emptyList(), wordsClipId = null, struck = emptySet(), result = AiDone.WORDS_BLEEPED, count = s.struck.size) }
+        }
     }
 
     // endregion

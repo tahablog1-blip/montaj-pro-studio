@@ -70,6 +70,7 @@ fun EditorToolbar(
 
 private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): List<Tool> = listOf(
     Tool("add", MpIcons.Plus, R.string.tool_add) { vm.openPicker(PickTarget.Main) },
+    Tool("my-clips", MpIcons.StarFull, R.string.tool_my_clips) { vm.openPanel(EditorPanel.LIBRARY) },
     Tool("tactics", MpIcons.Tactics, R.string.tool_tactics) { onTactics(null) },
     Tool("football", MpIcons.Ball, R.string.tool_football) { vm.showStudio(StudioPage.BROWSE) },
     Tool("text", MpIcons.Text, R.string.tool_text) { vm.newText() },
@@ -84,6 +85,7 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("music", MpIcons.Music, R.string.tool_music) { vm.openPicker(PickTarget.Audio(TrackType.MUSIC)) },
     Tool("beat-sync", MpIcons.Music, R.string.tool_beat) { vm.openPanel(EditorPanel.BEAT) },
     Tool("sfx", MpIcons.Sfx, R.string.tool_sfx) { vm.openPicker(PickTarget.Audio(TrackType.SFX)) },
+    Tool("stadium-sounds", MpIcons.Ball, R.string.tool_stadium_sounds) { vm.openPanel(EditorPanel.SOUNDS) },
     Tool("voice", MpIcons.Mic, R.string.tool_voice) { vm.openPicker(PickTarget.Audio(TrackType.VOICE)) },
     Tool("record", MpIcons.Mic, R.string.tool_record) { vm.openPanel(EditorPanel.RECORD) },
     Tool("camera-record", MpIcons.Camera, R.string.tool_film) { vm.openCamera() },
@@ -99,6 +101,7 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("cover", MpIcons.Cover, R.string.tool_cover) { vm.openCover() },
     Tool("brand", MpIcons.Brand, R.string.tool_brand) { vm.openPanel(EditorPanel.BRAND) },
     Tool("smooth-cuts", MpIcons.Wave, R.string.tool_smooth_cuts) { vm.smoothCuts() },
+    Tool("checks", MpIcons.Check, R.string.tool_checks) { vm.openPanel(EditorPanel.CHECKS) },
     Tool("safe-zones", MpIcons.SafeArea, R.string.tool_safe_zones, selected = vm.state.value.safeZones) { vm.toggleSafeZones() },
 )
 
@@ -136,6 +139,7 @@ private fun clipTools(
                 Tool("replace", MpIcons.Replace, R.string.tool_replace, free) {
                     vm.openPicker(PickTarget.Replace(clip.id, audioOnly = false))
                 },
+                Tool("to-library", MpIcons.Star, R.string.tool_to_library, clip.media != null) { vm.saveToLibrary() },
                 Tool("volume", MpIcons.Volume, R.string.tool_volume, free && clip.media?.hasAudio == true) {
                     vm.openPanel(EditorPanel.VOLUME)
                 },
@@ -193,6 +197,7 @@ private fun clipTools(
             Tool("split-screen", MpIcons.SplitScreen, R.string.tool_split_screen, free) { vm.splitScreen() },
             Tool("grid-screen", MpIcons.Grid, R.string.tool_grid_screen, free) { vm.gridScreen() },
             Tool("corner", MpIcons.Pip, R.string.overlay_corner, free) { vm.overlayToCorner() },
+            Tool("to-library", MpIcons.Star, R.string.tool_to_library, clip.media != null) { vm.saveToLibrary() },
             Tool("rotate", MpIcons.Rotate, R.string.tool_rotate, free) { vm.rotate() },
             Tool("mirror", MpIcons.Mirror, R.string.tool_mirror, free) { vm.mirror() },
         ) + common

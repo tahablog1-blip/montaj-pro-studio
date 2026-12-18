@@ -1172,6 +1172,107 @@ class EditorViewModel @Inject constructor(
 
     // endregion
 
+    /** Recording has begun: plays the film under the voice when asked, and gives where it began. */
+    fun beginVoiceover(playFilm: Boolean): Long {
+        val at = preview.positionUs.value
+        if (playFilm) preview.play()
+        return at
+    }
+
+    fun endVoiceover() = preview.pause()
+
+    /** A voice recording goes on the voice track at [atUs], where it was started. */
+    fun addRecordingAt(file: java.io.File, atUs: Long) {
+        viewModelScope.launch {
+            when (val result = probe.probe(Uri.fromFile(file))) {
+                is ProbeResult.Ok -> {
+                    val current = project ?: return@launch
+                    val added = editor.addAudio(current, result.media, TrackType.VOICE, atUs)
+                    commit(added)
+                    if (added is EditResult.Success) note(R.string.record_added)
+                    checkMedia(project ?: current)
+                }
+                is ProbeResult.Unsupported -> note(R.string.record_failed)
+            }
+        }
+    }
+
+    /** Adds a sound the app makes itself at the playhead, on a sound-effects track. */
+    fun addMadeSound(sound: com.montajpro.core.audio.MadeSound) {
+        viewModelScope.launch {
+            val media = MadeSounds.media(context, sound, context.getString(madeSoundName(sound)))
+            val current = project ?: return@launch
+            val added = editor.addAudio(current, media, TrackType.SFX, preview.positionUs.value)
+            commit(added)
+            if (added is EditResult.Success) note(R.string.sounds_added)
+        }
+    }
+
+    // region My clips
+
+    private val clipLibrary = ClipLibrary(context)
+    private val mutableLibrary = MutableStateFlow<List<MediaRef>>(emptyList())
+    val library: StateFlow<List<MediaRef>> = mutableLibrary.asStateFlow()
+
+    private fun loadLibrary() {
+        viewModelScope.launch { mutableLibrary.value = clipLibrary.all() }
+    }
+
+    /** Keeps the selected clip's file in the library shared by every project. */
+    fun saveToLibrary() {
+        val media = selectedClipOrNull()?.media ?: return
+        viewModelScope.launch {
+            mutableLibrary.value = clipLibrary.add(media)
+            note(R.string.library_saved)
+        }
+    }
+
+    fun removeFromLibrary(media: MediaRef) {
+        viewModelScope.launch { mutableLibrary.value = clipLibrary.remove(media.uri) }
+    }
+
+    /** A kept picture or video joins the film at the playhead; a kept sound goes on the music track. */
+    fun addFromLibrary(media: MediaRef) {
+        val target = if (media.kind == MediaKind.AUDIO) PickTarget.Audio(TrackType.MUSIC) else PickTarget.Main
+        addPicked(target, listOf(media))
+    }
+
+    // endregion
+
+    // region Checks before export
+
+    private val mutableChecks = MutableStateFlow(ChecksState())
+    val checks: StateFlow<ChecksState> = mutableChecks.asStateFlow()
+
+    /** Looks over the film for a weak start, shots that sit too long and the wrong loudness. */
+    fun runChecks() {
+        val current = project ?: return
+        val picture = com.montajpro.core.checks.FilmChecks.hook(current) +
+            com.montajpro.core.checks.FilmChecks.longShots(current)
+        mutableChecks.value = ChecksState(items = picture, measuring = true)
+        viewModelScope.launch {
+            val peaks = mutableMapOf<String, ByteArray>()
+            for (track in current.tracks) {
+                if (track.muted) continue
+                for (clip in track.clips) {
+                    val media = clip.media ?: continue
+                    if (media.kind == MediaKind.IMAGE || !media.hasAudio || media.uri in peaks) continue
+                    peaksOf(media.uri)?.let { peaks[media.uri] = it }
+                }
+            }
+            val levels = com.montajpro.core.checks.FilmChecks.mixLevels(current, peaks)
+            val items = com.montajpro.core.checks.FilmChecks.hook(current, levels) +
+                com.montajpro.core.checks.FilmChecks.longShots(current)
+            mutableChecks.value = ChecksState(
+                items = items,
+                loudness = com.montajpro.core.checks.FilmChecks.loudness(levels),
+                measured = true,
+            )
+        }
+    }
+
+    // endregion
+
     /** A voice recording just made in the app goes on the voice track at the playhead. */
     fun addRecording(file: java.io.File) {
         viewModelScope.launch {
@@ -1320,6 +1421,8 @@ class EditorViewModel @Inject constructor(
         if (panel == EditorPanel.PIN || panel == EditorPanel.MATTE) pin.refresh()
         if (panel == EditorPanel.AI) ai.refresh()
         if (panel == EditorPanel.CAMERA) camera.refresh()
+        if (panel == EditorPanel.CHECKS) runChecks()
+        if (panel == EditorPanel.LIBRARY) loadLibrary()
         mutableState.update { it.copy(panel = panel) }
     }
 
