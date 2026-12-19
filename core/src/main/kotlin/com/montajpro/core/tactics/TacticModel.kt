@@ -152,6 +152,10 @@ data class TacticSpec(
     val textPercent: Int = 100,
     /** A dark edge around every line, so that it stands out on a bright picture. */
     val outline: Boolean = false,
+    /** A line that ends in [head], like a run of passes. */
+    val lineHead: Boolean = false,
+    /** How long the measured run takes, in tenths of a second; above 0 a measure can show a speed. */
+    val spanTenths: Int = 0,
 ) {
     val pointCount: Int get() = points.size / 2
 }
@@ -166,6 +170,7 @@ object TacticRanges {
     val PERCENT = 0..100
     val SPREAD = 10..170
     val SCALE_METRES = 5..150
+    val SPAN_TENTHS = 0..600
     val COLUMNS = 1..8
     val ROWS = 1..6
     val ROTATION = -180..180
@@ -215,6 +220,7 @@ fun TacticSpec.sanitised(): TacticSpec {
         dimPercent = dimPercent.coerceIn(ranges.PERCENT),
         spreadDegrees = spreadDegrees.coerceIn(ranges.SPREAD),
         scaleMetres = scaleMetres.coerceIn(ranges.SCALE_METRES),
+        spanTenths = spanTenths.coerceIn(ranges.SPAN_TENTHS),
         columns = columns.coerceIn(ranges.COLUMNS),
         rows = rows.coerceIn(ranges.ROWS),
         rotationDegrees = rotationDegrees.coerceIn(ranges.ROTATION),

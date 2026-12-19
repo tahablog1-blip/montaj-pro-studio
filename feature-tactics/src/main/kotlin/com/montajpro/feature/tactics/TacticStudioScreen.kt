@@ -96,6 +96,7 @@ fun TacticStudioScreen(
             onBack()
         }
     }
+    LaunchedEffect(Unit) { viewModel.loadLibrary() }
     BackHandler {
         when {
             state.following != null -> viewModel.cancelFollowing()
@@ -217,6 +218,9 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
                 onAuto = { viewModel.startAuto() },
                 onCoach = viewModel::openCoach,
                 onTemplate = viewModel::addTemplate,
+                library = state.library,
+                onLibrary = viewModel::addFromLibrary,
+                onLibraryDelete = viewModel::deleteFromLibrary,
             )
         }
     }
@@ -330,10 +334,12 @@ private fun Messages(viewModel: TacticStudioViewModel, state: StudioUiState) {
                     StudioMessage.LOCKED -> R.string.edit_locked
                     StudioMessage.SAVE_FAILED -> R.string.editor_save_failed
                     StudioMessage.NOT_TOGETHER -> R.string.tactics_link_not_together
+                    StudioMessage.LIBRARY_SAVED -> R.string.tactics_library_saved
+                    StudioMessage.LIBRARY_FAILED -> R.string.tactics_library_failed
                 },
             ),
             onDismiss = viewModel::dismissMessage,
-            isError = true,
+            isError = message != StudioMessage.LIBRARY_SAVED,
             modifier = Modifier.padding(horizontal = MpDimens.SpaceS),
         )
     }

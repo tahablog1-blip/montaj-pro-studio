@@ -20,9 +20,11 @@ val TacticTool.placement: Placement
         TacticTool.PLAYER_RING, TacticTool.PULSE_RING, TacticTool.DIRECTION_RING, TacticTool.SPOTLIGHT,
         TacticTool.NAME_TAG, TacticTool.LABEL, TacticTool.RING_DOUBLE, TacticTool.RING_SPIN, TacticTool.RING_DISC,
         TacticTool.TITLE_BANNER, TacticTool.TEXT_PLAIN, TacticTool.TEXT_BUBBLE, TacticTool.TEXT_OUTLINE,
+        TacticTool.EXPLAIN_NOTE, TacticTool.EXPLAIN_STAR_PLAYER,
         -> Placement.TAP
         TacticTool.LINE_UNIT, TacticTool.LINE_PRESS, TacticTool.ZONE_FREE, TacticTool.LINE_DEFENCE,
         TacticTool.LINE_CHAIN, TacticTool.ZONE_TRIANGLE, TacticTool.MEASURE_ANGLE,
+        TacticTool.PASS_CHAIN, TacticTool.PASS_ONE_TWO, TacticTool.DEF_TRAP,
         -> Placement.POINTS
         TacticTool.PEN, TacticTool.PEN_ARROW, TacticTool.PEN_MARKER -> Placement.STROKE
         else -> if (kind == TacticKind.MARKER) Placement.TAP else Placement.DRAG

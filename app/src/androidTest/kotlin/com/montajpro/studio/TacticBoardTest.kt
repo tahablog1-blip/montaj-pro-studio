@@ -7,6 +7,7 @@ import androidx.test.filters.SdkSuppress
 import com.montajpro.core.model.TrackType
 import com.montajpro.studio.support.DeviceSetup
 import com.montajpro.studio.support.EditorRobot
+import com.montajpro.ui.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -74,6 +75,29 @@ class TacticBoardTest {
             app.await("every element unlocked", 30_000) { tactics().none { it.locked } }
             app.click("tactics-group-close")
             app.await("the group panel to close") { !app.exists("tactics-group") }
+        }
+        step("87-board-new-tools") {
+            app.choose("tactics-group-PASSING")
+            app.awaitTag("tactics-tool-PASS_CHAIN")
+            app.choose("tactics-group-DEFENCE")
+            app.awaitTag("tactics-tool-DEF_TRAP")
+            app.choose("tactics-group-ATTACK")
+            app.awaitTag("tactics-tool-ATT_OVERLOAD")
+            app.choose("tactics-group-EXPLAIN")
+            app.awaitTag("tactics-tool-EXPLAIN_NOTE")
+        }
+        step("88-board-library") {
+            app.click("tactics-list")
+            app.click("tactics-library-save")
+            app.clickText(R.string.common_save)
+            app.awaitTag("tactics-list")
+            app.click("tactics-list")
+            app.await("the list to close") { !app.exists("tactics-elements") }
+            app.choose("tactics-group-LIBRARY")
+            app.await("a saved tactic") { app.existsStartingWith("tactics-library-add-") }
+            val before = tactics().size
+            app.clickFirstStartingWith("tactics-library-add-")
+            app.await("the saved tactic added again", 30_000) { tactics().size == before * 2 }
         }
     }
 

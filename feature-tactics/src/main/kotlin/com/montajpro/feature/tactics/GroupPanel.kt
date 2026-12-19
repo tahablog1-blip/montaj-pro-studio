@@ -12,6 +12,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -22,6 +26,7 @@ import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpTextDialog
 import com.montajpro.ui.R
 
 /** Several elements chosen together: moved by dragging any of them, and lined up or changed as one. */
@@ -30,6 +35,7 @@ import com.montajpro.ui.R
 internal fun GroupPanel(viewModel: TacticStudioViewModel, state: StudioUiState) {
     val count = state.group.size
     val some = count > 0
+    var naming by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(MpDimens.SpaceM).testTag("tactics-group"),
         verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
@@ -52,6 +58,18 @@ internal fun GroupPanel(viewModel: TacticStudioViewModel, state: StudioUiState) 
             MpActionButton(MpIcons.Lock, stringResource(R.string.tactics_group_lock), { viewModel.setGroupLocked(true) }, Modifier.testTag("tactics-group-lock"), enabled = some)
             MpActionButton(MpIcons.Unlock, stringResource(R.string.tactics_group_unlock), { viewModel.setGroupLocked(false) }, Modifier.testTag("tactics-group-unlock"), enabled = some)
             MpActionButton(MpIcons.Trash, stringResource(R.string.tactics_group_delete), viewModel::deleteGroup, Modifier.testTag("tactics-group-delete"), enabled = some)
+            MpActionButton(MpIcons.SaveTactic, stringResource(R.string.tactics_library_save), { naming = true }, Modifier.testTag("tactics-group-save"), enabled = some)
+        }
+        if (naming) {
+            MpTextDialog(
+                title = stringResource(R.string.tactics_library_name),
+                initial = stringResource(R.string.tactics_library_default_name),
+                onConfirm = { name ->
+                    viewModel.saveToLibrary(name)
+                    naming = false
+                },
+                onDismiss = { naming = false },
+            )
         }
         Text(stringResource(R.string.tactics_group_align), style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS), verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {

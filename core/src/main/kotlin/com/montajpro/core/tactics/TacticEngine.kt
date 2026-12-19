@@ -584,6 +584,13 @@ object TacticEngine {
         if (visible.size >= 2) {
             brush.add(ShapeNode(Shape.Line(flat(visible)), stroke = brush.stroke(brush.colour()), shadow = brush.shade()))
             brush.runners(visible)
+            if (spec.lineHead) {
+                val tip = visible.last()
+                val heading = (tip - visible[visible.size - 2]).unit()
+                val headLength = minOf(maxOf(brush.width * 3.4f, 24f) * spec.headPercent / 100f, total * 0.3f)
+                val kind = if (spec.head == ArrowHead.NONE) ArrowHead.TRIANGLE else spec.head
+                end(brush, kind, tip, heading, headLength, brush.style.color)
+            }
         }
         if (!spec.dots) return
         val w = maxOf(brush.width * 6f, 36f)
@@ -678,7 +685,23 @@ object TacticEngine {
         } else {
             brush.add(ShapeNode(closed, stroke = brush.stroke(brush.colour()), shadow = brush.shade()))
             brush.runners(outline)
+            if (spec.text.isNotBlank()) zoneWords(brush, box)
         }
+    }
+
+    /** A zone's own words, such as +1 for an overload, on a dark tab in its middle. */
+    private fun zoneWords(brush: Brush, box: Box) {
+        val text = brush.spec.text
+        val unit = brush.spec.sizePermille / 110f
+        val size = 32f * unit * brush.textScale
+        val tab = Box.centred(box.cx, box.cy, wide(text, size) + 26f * unit, size * 1.5f)
+        brush.add(ShapeNode(Shape.Rect(tab, 8f * unit), fill = Fill.Solid(brush.colour(Colors.INK, 0.75f))))
+        brush.add(
+            TextNode(
+                brush.words(text), tab.cx, tab.cy, size, Fill.Solid(brush.colour()), Anchor.CENTER,
+                tab.w, bold = true, font = FONT,
+            ),
+        )
     }
 
     /** Roughly how wide a line of Cairo is; the renderer shrinks anything that turns out wider. */
@@ -1072,6 +1095,16 @@ object TacticEngine {
     fun metres(spec: TacticSpec, a: Dot, b: Dot, frameWidth: Float): Float =
         (b - a).length / frameWidth.coerceAtLeast(1f) * spec.scaleMetres
 
+    /**
+     * The speed of a run of [metres] over [spanTenths] tenths of a second, in km/h, put where ~
+     * stands in [text]. Only a guide, like the distance it comes from.
+     */
+    internal fun speedIn(text: String, metres: Float, spanTenths: Int): String {
+        if (!text.contains('~')) return text
+        val shown = if (spanTenths <= 0) "?" else (metres / (spanTenths / 10f) * 3.6f).roundToInt().toString()
+        return text.replace("~", shown)
+    }
+
     /** The words a measure shows: its own, with # standing for the number, or the number alone. */
     internal fun measured(template: String, value: String): String =
         if (template.contains('#')) template.replace("#", value) else template.ifBlank { value }
@@ -1096,7 +1129,7 @@ object TacticEngine {
         if (brush.state.drawn < 1f) return
         val value = metres(brush.spec, a, b, frameWidth)
         val number = if (value < 10f) "%.1f".format(java.util.Locale.ROOT, value) else value.roundToInt().toString()
-        val text = measured(brush.spec.text, number)
+        val text = speedIn(measured(brush.spec.text, number), value, brush.spec.spanTenths)
         val middle = (a + b) * 0.5f
         val unit = brush.spec.sizePermille / 110f
         val size = 30f * unit * brush.textScale

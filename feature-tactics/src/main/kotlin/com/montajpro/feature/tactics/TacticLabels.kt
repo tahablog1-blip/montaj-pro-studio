@@ -23,6 +23,10 @@ internal val TacticGroup.labelRes: Int
     get() = when (this) {
         TacticGroup.PLAYERS -> R.string.tactics_group_players
         TacticGroup.ARROWS -> R.string.tactics_group_arrows
+        TacticGroup.PASSING -> R.string.tactics_group_passing
+        TacticGroup.DEFENCE -> R.string.tactics_group_defence
+        TacticGroup.ATTACK -> R.string.tactics_group_attack
+        TacticGroup.EXPLAIN -> R.string.tactics_group_explain
         TacticGroup.LINES -> R.string.tactics_group_lines
         TacticGroup.ZONES -> R.string.tactics_group_zones
         TacticGroup.TEXT -> R.string.tactics_group_text
@@ -91,6 +95,35 @@ internal val TacticTool.labelRes: Int
         TacticTool.PEN_ARROW -> R.string.tactics_tool_pen_arrow
         TacticTool.PEN_MARKER -> R.string.tactics_tool_pen_marker
         TacticTool.PLAYER_TOKEN -> R.string.tactics_tool_player_token
+        TacticTool.PASS_SHORT -> R.string.tactics_tool_pass_short
+        TacticTool.PASS_LONG -> R.string.tactics_tool_pass_long
+        TacticTool.PASS_THROUGH -> R.string.tactics_tool_pass_through
+        TacticTool.PASS_LOW_CROSS -> R.string.tactics_tool_pass_low_cross
+        TacticTool.PASS_ASSIST -> R.string.tactics_tool_pass_assist
+        TacticTool.PASS_CHAIN -> R.string.tactics_tool_pass_chain
+        TacticTool.PASS_ONE_TWO -> R.string.tactics_tool_pass_one_two
+        TacticTool.DEF_TRAP -> R.string.tactics_tool_def_trap
+        TacticTool.DEF_COVER -> R.string.tactics_tool_def_cover
+        TacticTool.DEF_COMPACT -> R.string.tactics_tool_def_compact
+        TacticTool.DEF_MARK -> R.string.tactics_tool_def_mark
+        TacticTool.DEF_BLOCK -> R.string.tactics_tool_def_block
+        TacticTool.DEF_STEP_UP -> R.string.tactics_tool_def_step_up
+        TacticTool.ATT_PENETRATE -> R.string.tactics_tool_att_penetrate
+        TacticTool.ATT_OVERLAP -> R.string.tactics_tool_att_overlap
+        TacticTool.ATT_DECOY -> R.string.tactics_tool_att_decoy
+        TacticTool.ATT_OVERLOAD -> R.string.tactics_tool_att_overload
+        TacticTool.ATT_SWAP -> R.string.tactics_tool_att_swap
+        TacticTool.ATT_OPEN_SPACE -> R.string.tactics_tool_att_open_space
+        TacticTool.ZONE_PRESS -> R.string.tactics_tool_zone_press
+        TacticTool.ZONE_CONTROL -> R.string.tactics_tool_zone_control
+        TacticTool.ZONE_RECEIVE -> R.string.tactics_tool_zone_receive
+        TacticTool.ZONE_POSITION -> R.string.tactics_tool_zone_position
+        TacticTool.MEASURE_SPEED -> R.string.tactics_tool_measure_speed
+        TacticTool.MEASURE_REFERENCE -> R.string.tactics_tool_measure_reference
+        TacticTool.EXPLAIN_STEP -> R.string.tactics_tool_explain_step
+        TacticTool.EXPLAIN_NOTE -> R.string.tactics_tool_explain_note
+        TacticTool.EXPLAIN_FOCUS -> R.string.tactics_tool_explain_focus
+        TacticTool.EXPLAIN_STAR_PLAYER -> R.string.tactics_tool_explain_star_player
     }
 
 internal val TacticTemplate.labelRes: Int

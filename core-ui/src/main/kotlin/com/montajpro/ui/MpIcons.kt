@@ -118,6 +118,11 @@ object MpIcons {
     val Tail by icon("M3 17l9-5M5 21l8-7M8 13l6-2M17 10a3 3 0 1 0 0 .01")
     /** An arrow that leaves a dot where the run began. */
     val RunArrow by icon("M5 18a1.5 1.5 0 1 0 0 .01M7 16l10-9M12 7h5v5")
+    val PassArrow by icon("M5 8a2 2 0 1 0 0 .01M4 16h12M13 13l3 3-3 3")
+    val SaveTactic by icon("M6 4h12v16l-6-4-6 4zM12 7v6M9 10h6")
+    val Shield by icon("M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z")
+    val Attack by icon("M4 12h11M11 7l5 5-5 5M19 5v14")
+    val Explain by icon("M4 5h16v11H4zM9 20l3-4 3 4M8 9h8M8 12h5")
     /** Three players joined by one line. */
     val LinkLine by icon("M5 15a2 2 0 1 0 0 .01M12 10a2 2 0 1 0 0 .01M19 15a2 2 0 1 0 0 .01M6.8 13.8l3.4-2.6M13.8 11.2l3.4 2.6")
     /** The area held between players. */

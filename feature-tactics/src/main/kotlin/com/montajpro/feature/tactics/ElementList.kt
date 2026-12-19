@@ -38,6 +38,7 @@ import com.montajpro.ui.MpConfirmDialog
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpTextDialog
 import com.montajpro.ui.R
 import com.montajpro.ui.ltr
 
@@ -53,6 +54,22 @@ internal fun ElementList(viewModel: TacticStudioViewModel, state: StudioUiState)
             )
             if (state.elements.isNotEmpty()) {
                 var confirming by rememberSaveable { mutableStateOf(false) }
+                var naming by rememberSaveable { mutableStateOf(false) }
+                MpIconButton(
+                    MpIcons.SaveTactic, stringResource(R.string.tactics_library_save), { naming = true },
+                    Modifier.testTag("tactics-library-save"),
+                )
+                if (naming) {
+                    MpTextDialog(
+                        title = stringResource(R.string.tactics_library_name),
+                        initial = stringResource(R.string.tactics_library_default_name),
+                        onConfirm = { name ->
+                            viewModel.saveToLibrary(name)
+                            naming = false
+                        },
+                        onDismiss = { naming = false },
+                    )
+                }
                 MpIconButton(
                     MpIcons.SelectMany, stringResource(R.string.tactics_multi), viewModel::toggleMulti,
                     Modifier.testTag("tactics-multi"),

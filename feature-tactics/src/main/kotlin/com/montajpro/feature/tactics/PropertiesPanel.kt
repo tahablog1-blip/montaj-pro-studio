@@ -207,6 +207,17 @@ private fun ShapeSettings(viewModel: TacticStudioViewModel, element: StudioEleme
         Words(element.clip.id, "tactics-measure-text", R.string.tactics_measure_text, spec.text, TacticRanges.MAX_TEXT,
             false, { value -> slide("text") { it.copy(text = value) } }, viewModel::gestureEnd)
     }
+    if (kind == TacticKind.MEASURE && (spec.spanTenths > 0 || spec.text.contains('~'))) {
+        val seconds = "%.1f".format(java.util.Locale.ROOT, spec.spanTenths / 10f)
+        Value(viewModel, R.string.tactics_span_seconds, spec.spanTenths, TacticRanges.SPAN_TENTHS, seconds) { value ->
+            slide("span") { it.copy(spanTenths = value) }
+        }
+        Text(stringResource(R.string.tactics_speed_hint), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+    }
+    if (kind == TacticKind.ZONE && spec.zone != ZoneForm.FRAME) {
+        Words(element.clip.id, "tactics-zone-text", R.string.tactics_zone_text, spec.text, TacticRanges.MAX_TEXT, false,
+            { value -> slide("text") { it.copy(text = value) } }, viewModel::gestureEnd)
+    }
     if (kind == TacticKind.MARKER) {
         Choice(R.string.tactics_glyph, MarkerGlyph.entries, spec.glyph, { it.labelRes }, "tactics-glyph") { glyph ->
             set { it.copy(glyph = glyph) }
@@ -270,6 +281,7 @@ private fun ShapeSettings(viewModel: TacticStudioViewModel, element: StudioEleme
     if (kind == TacticKind.LINE) {
         Toggle(R.string.tactics_smooth, spec.smooth, "tactics-smooth") { on -> set { it.copy(smooth = on) } }
         Toggle(R.string.tactics_dots, spec.dots, "tactics-dots") { on -> set { it.copy(dots = on) } }
+        Toggle(R.string.tactics_line_head, spec.lineHead, "tactics-line-head") { on -> set { it.copy(lineHead = on) } }
     }
     if (kind == TacticKind.LINE || kind == TacticKind.ZONE) {
         val add = TacticEditing.canAddPoint(spec)

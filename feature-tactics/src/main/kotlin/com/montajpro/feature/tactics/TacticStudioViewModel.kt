@@ -90,6 +90,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import com.montajpro.core.tactics.SavedTactic
+import com.montajpro.core.tactics.TacticLibrary
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 /** Navigation arguments: the project, and optionally where to start and what to select. */
@@ -129,7 +134,7 @@ enum class FollowDirection { FORWARD, BACKWARD, BOTH }
 
 enum class StudioTab { SHAPE, MOTION, TIME }
 
-enum class StudioMessage { LOCKED, SAVE_FAILED, NOT_TOGETHER }
+enum class StudioMessage { LOCKED, SAVE_FAILED, NOT_TOGETHER, LIBRARY_SAVED, LIBRARY_FAILED }
 
 /** Following a player, from choosing him to the end of the run. */
 sealed interface Following {
@@ -241,6 +246,8 @@ data class StudioUiState(
     val group: Set<String> = emptySet(),
     /** The grid moved elements snap to. */
     val grid: GridStep = GridStep.OFF,
+    /** The user's own saved tactics, newest first. */
+    val library: List<SavedTactic> = emptyList(),
 ) {
     val selected: StudioElement? get() = elements.firstOrNull { it.clip.id == selectedId }
     val grouped: List<StudioElement> get() = elements.filter { it.clip.id in group }
@@ -332,6 +339,7 @@ class TacticStudioViewModel @Inject constructor(
     private val openElement: String? = savedState.get<String>(TACTICS_ELEMENT_ARG)?.takeIf { it.isNotBlank() }
 
     val preview = PreviewController(context, compositions, viewModelScope)
+    private val library = TacticLibraryStore(context.filesDir)
 
     private val mutableState = MutableStateFlow(StudioUiState())
     val state: StateFlow<StudioUiState> = mutableState.asStateFlow()
@@ -1729,6 +1737,68 @@ class TacticStudioViewModel @Inject constructor(
             } else if (position >= end) {
                 seekTo((end - FRAME_US).coerceAtLeast(at))
             }
+        }
+    }
+
+    // endregion
+
+    // region the user's own library
+
+    fun loadLibrary() {
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) { library.list() }
+            mutableState.update { it.copy(library = saved) }
+        }
+    }
+
+    /** Keeps the elements chosen together, or all of them when none are, as one tactic under [name]. */
+    fun saveToLibrary(name: String) {
+        val now = state.value
+        val elements = if (now.multi && now.group.isNotEmpty()) now.grouped else now.elements
+        val tactic = TacticLibrary.of(
+            "t" + UUID.randomUUID().toString().replace("-", "").take(12),
+            name,
+            System.currentTimeMillis(),
+            elements.map { Triple(it.clip.startUs, it.clip.durationUs, it.spec) },
+        ) ?: return
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) { library.save(tactic) }
+            mutableState.update {
+                it.copy(
+                    message = if (ok) StudioMessage.LIBRARY_SAVED else StudioMessage.LIBRARY_FAILED,
+                    library = if (ok) listOf(tactic) + it.library else it.library,
+                )
+            }
+        }
+    }
+
+    fun deleteFromLibrary(id: String) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { library.delete(id) }
+            mutableState.update { state -> state.copy(library = state.library.filterNot { it.id == id }) }
+        }
+    }
+
+    /** Puts a saved tactic at the playhead, each element at its own time after it, as one step. */
+    fun addFromLibrary(tactic: SavedTactic) {
+        val current = project ?: return
+        val total = current.durationUs
+        if (total <= 0 || working) return
+        preview.pause()
+        val at = preview.positionUs.value.coerceIn(0, (total - SHORTEST_NEW_US).coerceAtLeast(0))
+        var base = current
+        var last: String? = null
+        for (piece in tactic.pieces) {
+            val start = at + piece.offsetUs
+            if (start > total - SHORTEST_NEW_US) continue
+            val length = piece.lengthUs.coerceAtMost(total - start).coerceAtLeast(SHORTEST_NEW_US)
+            val added = editor.addTactic(base, piece.spec, start, length) as? EditResult.Success ?: continue
+            base = added.project
+            last = added.selectedClipId
+        }
+        if (base != current && commit(EditResult.Success(base, last))) {
+            mutableState.update { it.copy(armed = null, points = emptyList(), stroke = null, selectedId = last) }
+            playFrom(at)
         }
     }
 

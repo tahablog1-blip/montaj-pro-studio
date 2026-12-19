@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
@@ -180,6 +181,24 @@ class EditorRobot(private val rule: MontajRule) {
     fun playheadMs(): Long = times()[0]
 
     fun totalMs(): Long = times()[1]
+
+    private fun tagStarting(prefix: String) = SemanticsMatcher("test tag starts with $prefix") {
+        it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
+    }
+
+    fun existsStartingWith(prefix: String): Boolean = rule.onAllNodes(tagStarting(prefix)).fetchSemanticsNodes().isNotEmpty()
+
+    fun clickFirstStartingWith(prefix: String) {
+        rule.onAllNodes(tagStarting(prefix))[0].performClick()
+        rule.waitForIdle()
+    }
+
+    /** Presses the button that shows the words of [id], such as a dialog's Save. */
+    fun clickText(id: Int) {
+        rule.waitForIdle()
+        rule.onNodeWithText(rule.activity.getString(id)).performClick()
+        rule.waitForIdle()
+    }
 
     private fun clickDescription(id: Int) =
         rule.onNodeWithContentDescription(rule.activity.getString(id)).performClick()

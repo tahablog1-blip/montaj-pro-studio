@@ -66,6 +66,8 @@ internal object TacticCodec {
         if (s.rotationDegrees != plain.rotationDegrees) put("rotation", s.rotationDegrees)
         if (s.textPercent != plain.textPercent) put("textSize", s.textPercent)
         if (s.outline) put("outline", true)
+        if (s.lineHead) put("lineHead", true)
+        if (s.spanTenths != plain.spanTenths) put("span", s.spanTenths)
         if (s.keys.isNotEmpty()) {
             put("keys", s.keys.map { mapOf("at" to it.atUs, "points" to it.points, "easing" to it.easing.name) })
         }
@@ -136,6 +138,8 @@ internal object TacticCodec {
             rotationDegrees = map.int("rotation", plain.rotationDegrees),
             textPercent = map.int("textSize", plain.textPercent),
             outline = map["outline"] == true,
+            lineHead = map["lineHead"] == true,
+            spanTenths = map.int("span", plain.spanTenths),
         ).sanitised()
     }
 

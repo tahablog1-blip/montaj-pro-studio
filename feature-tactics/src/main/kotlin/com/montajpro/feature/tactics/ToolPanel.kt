@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.montajpro.core.tactics.ArrowHead
+import com.montajpro.core.tactics.SavedTactic
 import com.montajpro.core.tactics.Placement
 import com.montajpro.core.tactics.TacticEngine
 import com.montajpro.core.tactics.TacticGroup
@@ -66,6 +68,7 @@ import com.montajpro.core.tactics.placement
 import com.montajpro.core.tactics.sanitised
 import com.montajpro.rendering.GraphicRenderer
 import com.montajpro.ui.MpColors
+import com.montajpro.ui.MpConfirmDialog
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
@@ -83,12 +86,17 @@ private const val GRASS = 0xFF1E4A2B.toInt()
 
 private const val RECENT = "RECENT"
 private const val TEMPLATES = "TEMPLATES"
+private const val LIBRARY = "LIBRARY"
 
 /** The icon that stands for each group of tools on the dock. */
 private val TacticGroup.icon: ImageVector
     get() = when (this) {
         TacticGroup.PLAYERS -> MpIcons.Locate
         TacticGroup.ARROWS -> MpIcons.RunArrow
+        TacticGroup.PASSING -> MpIcons.PassArrow
+        TacticGroup.DEFENCE -> MpIcons.Shield
+        TacticGroup.ATTACK -> MpIcons.Attack
+        TacticGroup.EXPLAIN -> MpIcons.Explain
         TacticGroup.LINES -> MpIcons.Lines
         TacticGroup.ZONES -> MpIcons.LinkZone
         TacticGroup.TEXT -> MpIcons.Text
@@ -113,6 +121,9 @@ internal fun ToolPanel(
     onAuto: () -> Unit,
     onCoach: () -> Unit,
     onTemplate: (TacticTemplate, String) -> Unit,
+    library: List<SavedTactic>,
+    onLibrary: (SavedTactic) -> Unit,
+    onLibraryDelete: (String) -> Unit,
 ) {
     var shelf by rememberSaveable { mutableStateOf(TacticGroup.PLAYERS.name) }
     val labelText = stringResource(R.string.tactics_label_default)
@@ -148,6 +159,13 @@ internal fun ToolPanel(
             DockItem(MpIcons.Templates, stringResource(R.string.tactics_group_templates), "tactics-group-$TEMPLATES", selected = shelf == TEMPLATES) {
                 shelf = TEMPLATES
             }
+            DockItem(MpIcons.Folder, stringResource(R.string.tactics_group_library), "tactics-group-$LIBRARY", selected = shelf == LIBRARY) {
+                shelf = LIBRARY
+            }
+        }
+        if (shelf == LIBRARY) {
+            LibraryShelf(library, onLibrary, onLibraryDelete, Modifier.weight(1f))
+            return@Column
         }
         val tools = when (shelf) {
             RECENT -> recent
@@ -473,5 +491,59 @@ internal fun PlacingPanel(
         }
         Text(stringResource(R.string.tactics_new_color), style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
         QuickColors(newColor, "tactics-new-color", allowNone = true, onChoose = onNewColor)
+    }
+}
+
+/** The user's own tactics: each put at the playhead with a touch, or removed. */
+@Composable
+private fun LibraryShelf(
+    library: List<SavedTactic>,
+    onAdd: (SavedTactic) -> Unit,
+    onDelete: (String) -> Unit,
+    modifier: Modifier,
+) {
+    var deleting by remember { mutableStateOf<SavedTactic?>(null) }
+    Column(
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(MpDimens.SpaceM).testTag("tactics-library"),
+        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+    ) {
+        if (library.isEmpty()) {
+            Text(
+                stringResource(R.string.tactics_library_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MpColors.Muted,
+                modifier = Modifier.testTag("tactics-library-empty"),
+            )
+        }
+        library.forEach { tactic ->
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MpColors.SurfaceHigh)
+                    .clickable { onAdd(tactic) }.padding(start = MpDimens.SpaceM).testTag("tactics-library-${tactic.id}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(vertical = MpDimens.SpaceS)) {
+                    Text(tactic.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    Text(
+                        stringResource(R.string.tactics_library_count, tactic.pieces.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MpColors.Muted,
+                    )
+                }
+                MpIconButton(MpIcons.Plus, stringResource(R.string.tactics_library_add), { onAdd(tactic) }, Modifier.testTag("tactics-library-add-${tactic.id}"))
+                MpIconButton(MpIcons.Trash, stringResource(R.string.tactics_library_delete), { deleting = tactic }, Modifier.testTag("tactics-library-delete-${tactic.id}"))
+            }
+        }
+    }
+    deleting?.let { tactic ->
+        MpConfirmDialog(
+            title = stringResource(R.string.tactics_library_delete),
+            body = tactic.name,
+            confirmLabel = stringResource(R.string.tactics_library_delete),
+            onConfirm = {
+                onDelete(tactic.id)
+                deleting = null
+            },
+            onDismiss = { deleting = null },
+        )
     }
 }
