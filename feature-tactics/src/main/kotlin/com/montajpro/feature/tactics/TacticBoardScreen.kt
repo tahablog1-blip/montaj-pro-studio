@@ -9,7 +9,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -326,7 +325,7 @@ private fun BoardPreview(setup: BoardSetup, modifier: Modifier) {
         value = withContext(Dispatchers.Default) { PitchPainter.draw(setup.shape, setup.look, scale = 0.35f).asImageBitmap() }
     }
     val specs = remember(setup) { TacticBoard.specs(setup) }
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         val ratio = setup.shape.width.toFloat() / setup.shape.height
         Box(
             Modifier.aspectRatio(ratio).clip(MaterialTheme.shapes.medium).background(Color.Black).testTag("board-preview"),
