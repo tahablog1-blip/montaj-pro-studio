@@ -54,6 +54,10 @@ internal fun ElementList(viewModel: TacticStudioViewModel, state: StudioUiState)
             if (state.elements.isNotEmpty()) {
                 var confirming by rememberSaveable { mutableStateOf(false) }
                 MpIconButton(
+                    MpIcons.SelectMany, stringResource(R.string.tactics_multi), viewModel::toggleMulti,
+                    Modifier.testTag("tactics-multi"),
+                )
+                MpIconButton(
                     MpIcons.EyeOff, stringResource(R.string.tactics_hide_all), { viewModel.setAllHidden(true) },
                     Modifier.testTag("tactics-hide-all"),
                 )

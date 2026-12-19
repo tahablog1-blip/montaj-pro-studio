@@ -53,6 +53,28 @@ class TacticBoardTest {
             assertEquals(24, tactics.size)
             assertTrue(board.mainTrack.clips.single().media?.uri.orEmpty().contains("boards/"))
         }
+        val id = (app.projectIds() - before).single()
+        fun tactics() = app.load(id).tracks.filter { it.type == TrackType.TACTIC }
+        step("84-board-grid") {
+            app.click("tactics-guides-toggle")
+            app.choose("tactics-grid-MEDIUM")
+            app.awaitTag("tactics-grid")
+        }
+        step("85-board-group-lock") {
+            app.click("tactics-list")
+            app.awaitTag("tactics-multi")
+            app.click("tactics-multi")
+            app.awaitTag("tactics-group")
+            app.choose("tactics-group-all")
+            app.choose("tactics-group-lock")
+            app.await("every element locked", 30_000) { tactics().all { it.locked } }
+        }
+        step("86-board-group-unlock") {
+            app.choose("tactics-group-unlock")
+            app.await("every element unlocked", 30_000) { tactics().none { it.locked } }
+            app.click("tactics-group-close")
+            app.await("the group panel to close") { !app.exists("tactics-group") }
+        }
     }
 
     private fun step(name: String, body: () -> Unit) {

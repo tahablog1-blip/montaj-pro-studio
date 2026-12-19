@@ -5,6 +5,9 @@
 
 package com.montajpro.feature.tactics
 
+import com.montajpro.core.tactics.TacticGeometry
+import com.montajpro.core.tactics.TacticArrange
+import com.montajpro.core.tactics.GridStep
 import android.graphics.Bitmap
 import android.view.SurfaceView
 import androidx.compose.animation.core.LinearEasing
@@ -126,6 +129,7 @@ internal fun TacticStage(viewModel: TacticStudioViewModel, state: StudioUiState,
                 val shots = shots(state, position, playing)
                 Overlay(shots, widthPx, heightPx, viewModel.renderer, Modifier.fillMaxSize())
                 if (state.guides) Guides(Modifier.fillMaxSize())
+                if (state.grid != GridStep.OFF) GridLines(state.grid, frame.width, frame.height, Modifier.fillMaxSize())
                 (state.following as? Following.Picking)?.let { Spots(it, Modifier.fillMaxSize()) }
                 (state.following as? Following.Working)?.live?.let { LiveRings(it, Modifier.fillMaxSize()) }
                 if (!playing) Marks(viewModel, state, position, Modifier.fillMaxSize())
@@ -272,7 +276,23 @@ private fun Marks(viewModel: TacticStudioViewModel, state: StudioUiState, positi
         val at = viewModel.localUs(element.clip, positionUs) ?: return@mapNotNull null
         TacticLinking.anchor(element.spec, at)
     }
+    // The bounds of every element chosen together, so the group can be seen at a glance.
+    val grouped = state.grouped.mapNotNull { element ->
+        val at = viewModel.localUs(element.clip, positionUs) ?: return@mapNotNull null
+        val points = TacticGeometry.pointsAt(element.spec, at)
+        val xs = points.filterIndexed { i, _ -> i % 2 == 0 }
+        val ys = points.filterIndexed { i, _ -> i % 2 == 1 }
+        floatArrayOf(xs.min(), ys.min(), xs.max(), ys.max())
+    }
     Canvas(modifier) {
+        val pad = 16.dp.toPx()
+        val dash = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 5.dp.toPx()))
+        grouped.forEach { (l, t, r, b) ->
+            val topLeft = Offset(l * size.width - pad, t * size.height - pad)
+            val box = androidx.compose.ui.geometry.Size((r - l) * size.width + 2 * pad, (b - t) * size.height + 2 * pad)
+            drawRect(Color.Black.copy(alpha = 0.5f), topLeft, box, style = Stroke(4.dp.toPx()))
+            drawRect(MpColors.VioletLight, topLeft, box, style = Stroke(2.dp.toPx(), pathEffect = dash))
+        }
         chosen.forEachIndexed { index, (x, y) ->
             val centre = Offset(x * size.width, y * size.height)
             drawCircle(Color.Black.copy(alpha = 0.45f), 17.dp.toPx(), centre, style = Stroke(5.dp.toPx()))
@@ -405,6 +425,27 @@ private fun Spots(picking: Following.Picking, modifier: Modifier) {
                 style = Stroke(line),
             )
             drawCircle(colour, 3.dp.toPx(), Offset(head.x, head.y - 4.dp.toPx()))
+        }
+    }
+}
+
+/** The grid that moved elements snap to: square cells over the whole picture. */
+@Composable
+private fun GridLines(step: GridStep, width: Int, height: Int, modifier: Modifier) {
+    val (cellX, cellY) = TacticArrange.cell(step, width, height)
+    Canvas(modifier.testTag("tactics-grid")) {
+        if (cellX <= 0f || cellY <= 0f) return@Canvas
+        val faint = Color.White.copy(alpha = 0.16f)
+        val line = 1.dp.toPx()
+        var x = cellX
+        while (x < 1f) {
+            drawLine(faint, Offset(x * size.width, 0f), Offset(x * size.width, size.height), line)
+            x += cellX
+        }
+        var y = cellY
+        while (y < 1f) {
+            drawLine(faint, Offset(0f, y * size.height), Offset(size.width, y * size.height), line)
+            y += cellY
         }
     }
 }

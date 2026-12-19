@@ -5,6 +5,10 @@
 
 package com.montajpro.feature.tactics
 
+import com.montajpro.core.tactics.GridStep
+import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
@@ -97,6 +101,7 @@ fun TacticStudioScreen(
             state.following != null -> viewModel.cancelFollowing()
             state.coach != null -> viewModel.closeCoach()
             state.listOpen -> viewModel.openList(false)
+            state.multi -> viewModel.toggleMulti()
             state.armed != null -> viewModel.disarm()
             state.selectedId != null -> viewModel.select(null)
             else -> leave()
@@ -120,7 +125,7 @@ fun TacticStudioScreen(
                 BoxWithConstraints(Modifier.imePadding()) {
                     val panelHeight = when {
                         state.following != null || state.armed != null ||
-                            (state.selected == null && !state.listOpen && state.coach == null) -> ToolsHeight
+                            (state.selected == null && !state.listOpen && state.coach == null && !state.multi) -> ToolsHeight
                         // With the keyboard up there is little left, and the box being typed in needs it.
                         maxHeight < 560.dp -> maxHeight * 0.62f
                         else -> (maxHeight * 0.46f).coerceAtMost(420.dp)
@@ -200,6 +205,7 @@ private fun Panel(viewModel: TacticStudioViewModel, state: StudioUiState, wide: 
             )
 
             state.listOpen -> ElementList(viewModel, state)
+            state.multi -> GroupPanel(viewModel, state)
             selected != null -> PropertiesPanel(viewModel, state, selected)
             else -> ToolPanel(
                 renderer = viewModel.renderer,
@@ -247,13 +253,43 @@ private fun TopBar(
             Modifier.testTag("tactics-list"),
             tint = if (state.listOpen) MpColors.VioletLight else MpColors.OnSurface,
         )
-        MpIconButton(
-            MpIcons.Guides,
-            stringResource(R.string.tactics_guides),
-            viewModel::toggleGuides,
-            Modifier.testTag("tactics-guides-toggle"),
-            tint = if (state.guides) MpColors.VioletLight else MpColors.OnSurface,
-        )
+        Box {
+            var open by remember { mutableStateOf(false) }
+            MpIconButton(
+                MpIcons.Guides,
+                stringResource(R.string.tactics_guides),
+                { open = true },
+                Modifier.testTag("tactics-guides-toggle"),
+                tint = if (state.guides || state.grid != GridStep.OFF) MpColors.VioletLight else MpColors.OnSurface,
+            )
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tactics_guides)) },
+                    onClick = {
+                        viewModel.toggleGuides()
+                        open = false
+                    },
+                    trailingIcon = if (state.guides) {
+                        { Icon(MpIcons.Check, contentDescription = null) }
+                    } else null,
+                    modifier = Modifier.testTag("tactics-guides"),
+                )
+                GridStep.entries.forEach { step ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(gridName(step))) },
+                        onClick = {
+                            viewModel.setGrid(step)
+                            open = false
+                        },
+                        leadingIcon = { Icon(MpIcons.Grid, contentDescription = null) },
+                        trailingIcon = if (state.grid == step) {
+                            { Icon(MpIcons.Check, contentDescription = null) }
+                        } else null,
+                        modifier = Modifier.testTag("tactics-grid-${step.name}"),
+                    )
+                }
+            }
+        }
         MpIconButton(
             MpIcons.Undo,
             stringResource(R.string.editor_undo),
@@ -408,4 +444,11 @@ private fun Unavailable(title: Int, body: Int, onBack: () -> Unit) {
             MpIconAction(MpIcons.Back, stringResource(R.string.common_back), onBack)
         }
     }
+}
+
+private fun gridName(step: GridStep) = when (step) {
+    GridStep.OFF -> R.string.tactics_grid_off
+    GridStep.FINE -> R.string.tactics_grid_fine
+    GridStep.MEDIUM -> R.string.tactics_grid_medium
+    GridStep.COARSE -> R.string.tactics_grid_coarse
 }

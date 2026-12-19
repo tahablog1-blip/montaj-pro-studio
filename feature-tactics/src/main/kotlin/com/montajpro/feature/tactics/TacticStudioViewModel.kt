@@ -39,6 +39,10 @@ import com.montajpro.core.tactics.through
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.core.graphics.Colors
 import com.montajpro.core.tactics.TacticKind
+import com.montajpro.core.tactics.TacticGeometry
+import com.montajpro.core.tactics.TacticArrange
+import com.montajpro.core.tactics.AlignEdge
+import com.montajpro.core.tactics.GridStep
 import com.montajpro.core.tactics.AutoPlan
 import com.montajpro.core.tactics.AutoTactics
 import com.montajpro.core.tactics.PlayerMark
@@ -231,8 +235,15 @@ data class StudioUiState(
     val newColor: Int? = null,
     /** The tools chosen last, newest first. */
     val recent: List<TacticTool> = RecentTools.list,
+    /** Taps add elements to [group] and take them out, instead of choosing one. */
+    val multi: Boolean = false,
+    /** The elements chosen together, moved, lined up and changed as one. */
+    val group: Set<String> = emptySet(),
+    /** The grid moved elements snap to. */
+    val grid: GridStep = GridStep.OFF,
 ) {
     val selected: StudioElement? get() = elements.firstOrNull { it.clip.id == selectedId }
+    val grouped: List<StudioElement> get() = elements.filter { it.clip.id in group }
 }
 
 /** The panel for a written reading of the part that starts at the playhead. */
@@ -289,10 +300,17 @@ private sealed interface Touch {
     /** Touching a followed player to join him to a moving shape. */
     data class Link(override val x: Float, override val y: Float, val slop: Float) : Touch
 
+    /** One of the chosen group under the finger: the whole group moves with it. */
+    data class Group(val bases: List<GroupBase>, val anchor: Pair<Float, Float>, val tapId: String?,
+        override val x: Float, override val y: Float) : Touch
+
     /** [tapId] is what a touch without movement selects. */
     data class Move(val id: String?, val base: TacticSpec?, val atUs: Long, val tapId: String?,
         override val x: Float, override val y: Float) : Touch
 }
+
+/** An element of the group as it stood when the finger went down. */
+private data class GroupBase(val id: String, val spec: TacticSpec, val atUs: Long)
 
 @HiltViewModel
 class TacticStudioViewModel @Inject constructor(
@@ -435,6 +453,7 @@ class TacticStudioViewModel @Inject constructor(
                 elements = elements,
                 cues = plan?.tactics.orEmpty(),
                 selectedId = state.selectedId?.takeIf { id -> elements.any { it.clip.id == id } },
+                group = state.group.filterTo(mutableSetOf()) { id -> elements.any { it.clip.id == id } },
                 canUndo = current.canUndo,
                 canRedo = current.canRedo,
                 unsaved = present != savedProject,
@@ -642,6 +661,20 @@ class TacticStudioViewModel @Inject constructor(
         val position = preview.positionUs.value
         val frame = current.frame
         val picked = TacticEditing.pick(current.cues, position, x, y, frame.width, frame.height, slop)
+        if (current.multi) {
+            // A drag on a chosen element moves the whole group; a tap adds or takes out.
+            val bases = current.grouped.filterNot { it.track.locked }.mapNotNull { element ->
+                localUs(element.clip, position)?.let { GroupBase(element.clip.id, element.spec, it) }
+            }
+            val lead = bases.firstOrNull { it.id == picked }
+            touch = if (lead != null) {
+                val first = TacticGeometry.pointsAt(lead.spec, lead.atUs)
+                Touch.Group(bases, first[0] to first[1], picked, x, y)
+            } else {
+                Touch.Move(null, null, 0, picked, x, y)
+            }
+            return
+        }
         val selected = current.selected
         val local = selected?.let { localUs(it.clip, position) }
         if (selected != null && local != null && !selected.track.muted && !selected.track.locked) {
@@ -679,9 +712,16 @@ class TacticStudioViewModel @Inject constructor(
 
             is Touch.Move -> if (now.id != null && now.base != null) {
                 mutableState.update { it.copy(selectedId = now.id, listOpen = false) }
+                val first = TacticGeometry.pointsAt(now.base, now.atUs)
+                val (dx, dy) = TacticArrange.snapped(first[0] to first[1], x - now.x, y - now.y, gridCell())
                 change(now.id, "touch-${now.id}") {
-                    TacticEditing.moveBy(now.base, x - now.x, y - now.y, now.atUs)
+                    TacticEditing.moveBy(now.base, dx, dy, now.atUs)
                 }
+            }
+
+            is Touch.Group -> {
+                val (dx, dy) = TacticArrange.snapped(now.anchor, x - now.x, y - now.y, gridCell())
+                moveGroup(now.bases.map { it to (dx to dy) }, "group-move")
             }
 
             is Touch.Stroke -> {
@@ -735,9 +775,13 @@ class TacticStudioViewModel @Inject constructor(
 
             is Touch.Move -> if (moved) {
                 gestureEnd()
+            } else if (current.multi) {
+                now.tapId?.let(::toggleInGroup)
             } else {
                 mutableState.update { it.copy(selectedId = now.tapId, listOpen = false) }
             }
+
+            is Touch.Group -> if (moved) gestureEnd() else now.tapId?.let(::toggleInGroup)
         }
     }
 
@@ -1686,6 +1730,125 @@ class TacticStudioViewModel @Inject constructor(
                 seekTo((end - FRAME_US).coerceAtLeast(at))
             }
         }
+    }
+
+    // endregion
+
+    // region choosing several
+
+    private fun gridCell(): Pair<Float, Float> {
+        val now = state.value
+        return TacticArrange.cell(now.grid, now.frame.width, now.frame.height)
+    }
+
+    fun setGrid(step: GridStep) = mutableState.update { it.copy(grid = step) }
+
+    /** Turns choosing several on, starting from the element already chosen, or off. */
+    fun toggleMulti() {
+        if (working) return
+        mutableState.update {
+            if (it.multi) {
+                it.copy(multi = false, group = emptySet())
+            } else {
+                it.copy(multi = true, group = setOfNotNull(it.selectedId), selectedId = null, armed = null,
+                    points = emptyList(), stroke = null, listOpen = false)
+            }
+        }
+    }
+
+    fun toggleInGroup(id: String) = mutableState.update {
+        it.copy(group = if (id in it.group) it.group - id else it.group + id)
+    }
+
+    fun chooseAll() = mutableState.update { state ->
+        state.copy(group = state.elements.filterNot { it.track.locked }.mapTo(mutableSetOf()) { it.clip.id })
+    }
+
+    fun clearGroup() = mutableState.update { it.copy(group = emptySet()) }
+
+    /** Moves each element by its own amount, as one change. */
+    private fun moveGroup(moves: List<Pair<GroupBase, Pair<Float, Float>>>, coalesceKey: String?) {
+        val current = project ?: return
+        var base = current
+        for ((element, by) in moves) {
+            val moved = TacticEditing.moveBy(element.spec, by.first, by.second, element.atUs)
+            (editor.updateTactic(base, element.id, moved) as? EditResult.Success)?.let { base = it.project }
+        }
+        if (base != current) commit(EditResult.Success(base, state.value.selectedId), coalesceKey)
+    }
+
+    private fun groupBases(): List<GroupBase> {
+        val position = preview.positionUs.value
+        return state.value.grouped.filterNot { it.track.locked }.mapNotNull { element ->
+            localUs(element.clip, position)?.let { GroupBase(element.clip.id, element.spec, it) }
+        }
+    }
+
+    fun alignGroup(edge: AlignEdge) {
+        preview.pause()
+        val bases = groupBases()
+        val moves = TacticArrange.align(bases.map { TacticArrange.centre(it.spec, it.atUs) }, edge)
+        moveGroup(bases.zip(moves), null)
+    }
+
+    fun distributeGroup(across: Boolean) {
+        preview.pause()
+        val bases = groupBases()
+        val moves = TacticArrange.distribute(bases.map { TacticArrange.centre(it.spec, it.atUs) }, across)
+        moveGroup(bases.zip(moves), null)
+    }
+
+    /** One step for everything chosen, so that one undo takes it back. */
+    private fun forGroup(change: (Project, StudioElement) -> EditResult): Project? {
+        val current = project ?: return null
+        var base = current
+        for (element in state.value.grouped) {
+            (change(base, element) as? EditResult.Success)?.let { base = it.project }
+        }
+        return base.takeIf { it != current }
+    }
+
+    fun colourGroup(argb: Int) {
+        val next = forGroup { base, element ->
+            if (element.track.locked) EditResult.Rejected(RejectReason.TRACK_LOCKED)
+            else editor.updateTactic(base, element.clip.id, element.spec.copy(style = element.spec.style.copy(color = argb)))
+        } ?: return
+        commit(EditResult.Success(next, state.value.selectedId))
+    }
+
+    fun setGroupHidden(hidden: Boolean) {
+        val next = forGroup { base, element -> editor.setTrackMuted(base, element.track.id, hidden) } ?: return
+        commit(EditResult.Success(next, state.value.selectedId))
+    }
+
+    fun setGroupLocked(locked: Boolean) {
+        val next = forGroup { base, element -> editor.setTrackLocked(base, element.track.id, locked) } ?: return
+        commit(EditResult.Success(next, state.value.selectedId))
+    }
+
+    fun deleteGroup() {
+        preview.pause()
+        val next = forGroup { base, element ->
+            if (element.track.locked) EditResult.Rejected(RejectReason.TRACK_LOCKED) else editor.delete(base, element.clip.id)
+        } ?: return
+        if (commit(EditResult.Success(next, null))) mutableState.update { it.copy(group = emptySet()) }
+    }
+
+    /** Copies of everything chosen, a little to the side, which become the new group. */
+    fun duplicateGroup() {
+        val current = project ?: return
+        preview.pause()
+        val frame = state.value.frame
+        val (cellX, cellY) = TacticArrange.cell(GridStep.MEDIUM, frame.width, frame.height)
+        var base = current
+        val copies = mutableSetOf<String>()
+        for (element in state.value.grouped) {
+            val copy = TacticEditing.nudge(element.spec, cellX, cellY)
+            val added = editor.addTactic(base, copy, element.clip.startUs, element.clip.durationUs) as? EditResult.Success ?: continue
+            base = added.project
+            added.selectedClipId?.let(copies::add)
+        }
+        if (base != current && commit(EditResult.Success(base, null))) mutableState.update { it.copy(group = copies) }
     }
 
     // endregion
