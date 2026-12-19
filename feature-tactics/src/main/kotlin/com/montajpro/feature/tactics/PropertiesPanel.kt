@@ -214,6 +214,9 @@ private fun ShapeSettings(viewModel: TacticStudioViewModel, element: StudioEleme
         if (spec.glyph == MarkerGlyph.STEP) {
             Words(element.clip.id, "tactics-step", R.string.tactics_step_number, spec.number, TacticRanges.MAX_NUMBER,
                 true, { value -> slide("number") { it.copy(number = value) } }, viewModel::gestureEnd)
+            // A numbered disc is also a player of a board, whose name shows under it.
+            Words(element.clip.id, "tactics-player-name", R.string.tactics_name, spec.text, TacticRanges.MAX_TEXT, false,
+                { value -> slide("name") { it.copy(text = value) } }, viewModel::gestureEnd)
         }
     }
 

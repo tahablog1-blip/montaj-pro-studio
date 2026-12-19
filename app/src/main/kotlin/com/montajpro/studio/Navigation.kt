@@ -63,6 +63,8 @@ import com.montajpro.feature.settings.SettingsScreen
 import com.montajpro.feature.tactics.TACTICS_AT_ARG
 import com.montajpro.feature.tactics.TACTICS_ELEMENT_ARG
 import com.montajpro.feature.tactics.TACTICS_PROJECT_ARG
+import com.montajpro.feature.tactics.TacticBoardScreen
+import com.montajpro.feature.tactics.TacticBoardViewModel
 import com.montajpro.feature.tactics.TacticStudioScreen
 import com.montajpro.feature.templates.TEMPLATE_ID_ARG
 import com.montajpro.feature.templates.TemplateDetailScreen
@@ -91,6 +93,7 @@ private object Routes {
     const val QURAN = "quran"
     const val RECITATIONS = "recitations/{$RECITER_ARG}"
     const val ANALYSIS = "analysis"
+    const val BOARD = "board"
     const val TACTICS = "tactics/{$TACTICS_PROJECT_ARG}" +
         "?$TACTICS_AT_ARG={$TACTICS_AT_ARG}&$TACTICS_ELEMENT_ARG={$TACTICS_ELEMENT_ARG}"
 
@@ -213,6 +216,7 @@ private fun Screens(nav: NavHostController) {
                 onTemplates = { nav.open(Routes.TEMPLATES) },
                 onQuran = { nav.open(Routes.QURAN) },
                 onTactics = { nav.open(Routes.ANALYSIS) },
+                onBoard = { nav.open(Routes.BOARD) },
                 onOpenProject = { nav.open(Routes.editor(it)) },
                 onSettings = { nav.open(Routes.SETTINGS) },
             )
@@ -233,6 +237,20 @@ private fun Screens(nav: NavHostController) {
                 onBack = { nav.back(entry) },
                 onExport = { nav.open(Routes.export(it)) },
                 onTactics = { id, atUs, element -> nav.open(Routes.tactics(id, atUs, element)) },
+            )
+        }
+        composable(Routes.BOARD) { entry ->
+            val context = LocalContext.current
+            val date = DateUtils.formatDateTime(
+                context,
+                System.currentTimeMillis(),
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
+            )
+            TacticBoardScreen(
+                viewModel = hiltViewModel<TacticBoardViewModel>(),
+                projectName = stringResource(R.string.board_project_name, date),
+                onCreated = { id -> nav.navigate(Routes.tactics(id)) { popUpTo(Routes.HOME) } },
+                onBack = { nav.back(entry) },
             )
         }
         composable(Routes.ANALYSIS) { entry ->

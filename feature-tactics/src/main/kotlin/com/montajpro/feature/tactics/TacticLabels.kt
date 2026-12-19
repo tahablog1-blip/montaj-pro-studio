@@ -90,6 +90,7 @@ internal val TacticTool.labelRes: Int
         TacticTool.PEN -> R.string.tactics_tool_pen
         TacticTool.PEN_ARROW -> R.string.tactics_tool_pen_arrow
         TacticTool.PEN_MARKER -> R.string.tactics_tool_pen_marker
+        TacticTool.PLAYER_TOKEN -> R.string.tactics_tool_player_token
     }
 
 internal val TacticTemplate.labelRes: Int

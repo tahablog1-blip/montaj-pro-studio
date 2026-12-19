@@ -66,6 +66,9 @@ enum class TacticTool(val group: TacticGroup, val kind: TacticKind) {
     PEN(TacticGroup.DRAW, TacticKind.FREEHAND),
     PEN_ARROW(TacticGroup.DRAW, TacticKind.FREEHAND),
     PEN_MARKER(TacticGroup.DRAW, TacticKind.FREEHAND),
+
+    /** A player of a board: a disc in the team's colour with his number, and his name under it. */
+    PLAYER_TOKEN(TacticGroup.PLAYERS, TacticKind.MARKER),
     ;
 
     /**
@@ -384,6 +387,7 @@ enum class TacticTool(val group: TacticGroup, val kind: TacticKind) {
                 motion = draw,
                 head = ArrowHead.NONE,
             )
+            PLAYER_TOKEN -> mark(MarkerGlyph.STEP, Colors.RED).copy(number = "10", sizePermille = 78)
         }
     }
 

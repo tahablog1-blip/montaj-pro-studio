@@ -97,6 +97,7 @@ fun HomeScreen(
     onTemplates: () -> Unit,
     onQuran: () -> Unit,
     onTactics: () -> Unit,
+    onBoard: () -> Unit,
     onOpenProject: (String) -> Unit,
     onSettings: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -186,6 +187,7 @@ fun HomeScreen(
                             SectionTile(MpIcons.Templates, R.string.home_templates, "home-templates", onTemplates, Modifier.weight(1f))
                             SectionTile(MpIcons.Book, R.string.home_quran, "home-quran", onQuran, Modifier.weight(1f))
                             SectionTile(MpIcons.Tactics, R.string.tactics_home, "home-tactics", onTactics, Modifier.weight(1f))
+                            SectionTile(MpIcons.Ball, R.string.home_board, "home-board", onBoard, Modifier.weight(1f))
                         }
                     }
                 }

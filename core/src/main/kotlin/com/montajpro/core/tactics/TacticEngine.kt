@@ -972,8 +972,19 @@ object TacticEngine {
                 sign("!", brush.colour(Colors.on(brush.style.color or Colors.BLACK)))
             }
             MarkerGlyph.STEP -> {
-                disc(brush.colour())
+                // A player on a board: a disc in the team's colour with a light edge, the number on it
+                // and, when given, the name under it.
+                disc(brush.colour(), brush.colour(Colors.WHITE, 0.9f))
                 sign(spec.number.ifBlank { "1" }, brush.colour(Colors.on(brush.style.color or Colors.BLACK)))
+                if (spec.text.isNotBlank()) {
+                    brush.add(
+                        TextNode(
+                            brush.words(spec.text), centre.x, centre.y + r * 1.75f, r * 0.78f * brush.textScale,
+                            Fill.Solid(brush.colour(Colors.WHITE)), Anchor.CENTER, box.w * 4f, bold = true, font = FONT,
+                            stroke = Stroke(brush.colour(Colors.INK, 0.85f), maxOf(2f, r * 0.12f)),
+                        ),
+                    )
+                }
             }
             MarkerGlyph.STAR -> {
                 val corners = List(10) { i ->
