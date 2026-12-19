@@ -17,6 +17,9 @@ video montaj_a red 440
 video montaj_b 0x00c000 660
 video montaj_c blue 880
 
+# A still photograph, to change between a film and a picture.
+ffmpeg -y -loglevel error -f lavfi -i "color=c=0xffdc00:s=360x640" -frames:v 1 -map_metadata -1 "$out/montaj_photo.png"
+
 ffmpeg -y -loglevel error -f lavfi -i "sine=frequency=220:sample_rate=44100:duration=12" \
   -c:a aac -b:a 64k -ac 2 -map_metadata -1 "$out/montaj_music.m4a"
 ls -l "$out"

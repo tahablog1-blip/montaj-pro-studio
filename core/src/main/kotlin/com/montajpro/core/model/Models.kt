@@ -1,5 +1,9 @@
 package com.montajpro.core.model
 
+import com.montajpro.core.graphics.GraphicSpec
+import com.montajpro.core.graphics.MatchIdentity
+import com.montajpro.core.tactics.TacticSpec
+
 /** Every time value in the project is an integral number of microseconds. No floating point. */
 const val US_PER_MS = 1_000L
 const val US_PER_SECOND = 1_000_000L
@@ -29,7 +33,19 @@ data class MediaRef(
 )
 
 enum class TrackType {
-    VIDEO, TEXT, MUSIC, SFX, VOICE;
+    VIDEO, TEXT, MUSIC, SFX, VOICE,
+
+    /** Match graphics, drawn over the video and under the captions. */
+    GRAPHIC,
+
+    /** Tactical drawing: one element to a track, so that each is a layer of its own. */
+    TACTIC,
+
+    /** A video or picture shown over the main video, such as a face in a corner or a split screen. */
+    OVERLAY,
+
+    /** An adjustment layer: its colour and effects change the main video under it, with no picture of its own. */
+    ADJUST;
 
     val isAudio: Boolean get() = this == MUSIC || this == SFX || this == VOICE
 }
@@ -54,8 +70,38 @@ data class TextStyleSpec(
     val posXPermille: Int = 500,
     val posYPermille: Int = 500,
     val rotationDegrees: Int = 0,
+    /** Ignored for Arabic text, whose letters must stay joined. */
     val letterSpacingPermille: Int = 0,
+    /** Second colour of a gradient fill; fully transparent means a plain fill. */
+    val gradientArgb: Long = 0x00000000,
+    val gradientVertical: Boolean = true,
+    val shadowArgb: Long = 0xFF000000,
+    val shadowOpacityPercent: Int = 65,
+    /** Shadow softness and distance as thousandths of the font size. */
+    val shadowBlurPermille: Int = 100,
+    val shadowDistancePermille: Int = 50,
+    /** Direction the shadow falls, clockwise from the right; 90 is straight down. */
+    val shadowAngleDegrees: Int = 90,
+    /** Coloured halo; fully transparent means none. */
+    val glowArgb: Long = 0x00000000,
+    val glowPermille: Int = 300,
+    /** Corner radius and padding of the background, as thousandths of the font size. */
+    val backgroundRadiusPermille: Int = 250,
+    val backgroundPaddingPermille: Int = 250,
+    val lineSpacingPercent: Int = 100,
+    /** Widest the text block may be before wrapping, as a percentage of the frame width. */
+    val maxWidthPercent: Int = 92,
+    /** Bends one line of text into an arch; positive bulges up, negative sags down, zero is straight. */
+    val curvePercent: Int = 0,
+    /** Who is speaking, shown as a small coloured tag above the caption; blank means none. */
+    val speaker: String = "",
+    val speakerArgb: Long = 0xFFE53935,
+    /** Colour of the word being spoken, TikTok style; fully transparent means no highlight. */
+    val karaokeArgb: Long = 0x00000000,
 )
+
+/** The ayah a caption shows. [ayah] is 0 for the basmala that opens a surah. */
+data class VerseRef(val surah: Int, val ayah: Int)
 
 data class Clip(
     val id: String,
@@ -70,13 +116,65 @@ data class Clip(
     val fadeOutUs: Long = 0,
     val rotationDegrees: Int = 0,
     val mirrored: Boolean = false,
+    /** A main-track clip cropped to cover the frame, instead of shown whole with bars beside it. */
+    val fillFrame: Boolean = false,
+    /** Visual effects and colour grading apply to clips on the main video track. */
+    val effects: List<ClipEffect> = emptyList(),
+    val color: ColorSpec = ColorSpec(),
+    /** Animation of a main-track clip or of a caption. */
+    val motion: MotionSpec = MotionSpec(),
+    /** How a main-track clip takes over from the one before it. */
+    val transition: TransitionSpec = TransitionSpec(),
+    /** Fixed position, size, turn and opacity of a main-track clip; absent entries are at rest. */
+    val transform: Map<TransformValue, Int> = emptyMap(),
+    /** A value with keyframes follows them and ignores [transform]. */
+    val transformKeys: Map<TransformValue, List<Keyframe>> = emptyMap(),
+    /** A match graphic of a [TrackType.GRAPHIC] track. */
+    val graphic: GraphicSpec? = null,
+    /** Set on a caption that shows Quran text, whose words and letters the editor does not change. */
+    val verse: VerseRef? = null,
+    /** A tactical element of a [TrackType.TACTIC] track. */
+    val tactic: TacticSpec? = null,
+    /**
+     * Percent of normal speed. Only a video on the video track plays at another speed; its place on
+     * the timeline is then its source length divided by the speed.
+     */
+    val speedPercent: Int = 100,
+    /** Whether the voice keeps its pitch when the speed changes. */
+    val keepPitch: Boolean = true,
+    /** A colour key, a cut-out person or a shape mask on a main-track clip. */
+    val matte: Matte = Matte(),
+    /** For a text or graphic: how it moves to follow something in the video. */
+    val pin: List<PinPoint> = emptyList(),
+    /** A colour mark on the timeline that only helps the person sort clips: 0 is none. */
+    val label: Int = 0,
+    /** Speeds up and slows down inside the clip, around [speedPercent]. */
+    val speedCurve: SpeedCurve = SpeedCurve.NONE,
+    /** Tone, voice effect, left and right, noise reduction and ducking of the clip's sound. */
+    val audio: AudioFx = AudioFx(),
 ) {
-    val durationUs: Long get() = sourceOutUs - sourceInUs
+    fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
+
+    /** The length of the source the clip plays. */
+    val sourceSpanUs: Long get() = sourceOutUs - sourceInUs
+
+    /** The length on the timeline. */
+    val durationUs: Long get() = ClipSpeed.onTimeline(sourceSpanUs, speedPercent, speedCurve, sourceSpanUs)
     val endUs: Long get() = startUs + durationUs
+
+    /** The source time shown [localUs] after the clip begins on the timeline. */
+    fun sourceAt(localUs: Long): Long =
+        sourceInUs + ClipSpeed.inSource(localUs, speedPercent, speedCurve, sourceSpanUs)
+
+    /** How long after the clip begins on the timeline the source moment [sourceUs] shows. */
+    fun offsetOf(sourceUs: Long): Long =
+        ClipSpeed.onTimeline(sourceUs - sourceInUs, speedPercent, speedCurve, sourceSpanUs)
 
     /** Images and text have no source length, so they can be stretched freely. */
     val isStill: Boolean get() = media == null || media.kind == MediaKind.IMAGE
     val isText: Boolean get() = text != null
+    val isGraphic: Boolean get() = graphic != null
+    val isTactic: Boolean get() = tactic != null
 }
 
 data class Track(
@@ -104,6 +202,14 @@ data class Project(
     val tracks: List<Track> = listOf(Track(MAIN_TRACK_ID, TrackType.VIDEO)),
     val createdAtMs: Long = 0,
     val updatedAtMs: Long = 0,
+    /** Teams, colours, players and numbers that every match graphic of this project reads. */
+    val match: MatchIdentity = MatchIdentity(),
+    /** Marks on the timeline, such as music beats, that clips snap to. Sorted, in microseconds. */
+    val markers: List<Long> = emptyList(),
+    /** The person's own notes about the project. */
+    val notes: String = "",
+    /** The planned shots, in order. */
+    val storyboard: List<StoryShot> = emptyList(),
 ) {
     val mainTrack: Track get() = tracks.first { it.id == MAIN_TRACK_ID }
 
@@ -117,4 +223,87 @@ data class Project(
         }
         return null
     }
+}
+
+/** Most markers, characters of notes and planned shots a project keeps. */
+object ProjectLimits {
+    const val MAX_MARKERS = 2_000
+    const val MAX_NOTES = 20_000
+    const val MAX_SHOTS = 200
+}
+
+/** One planned shot of the storyboard. */
+data class StoryShot(val text: String, val done: Boolean = false)
+
+/** Clip speed: the timeline and the source run at different rates when it is not 100%. */
+object ClipSpeed {
+    const val MIN_PERCENT = 10
+    const val MAX_PERCENT = 1000
+    const val NORMAL = 100
+
+    /** The ready-made speeds offered in the editor. */
+    val PRESETS = listOf(10, 25, 50, 75, 100, 125, 150, 200, 300, 400, 600, 1000)
+
+    fun clamp(percent: Int): Int = percent.coerceIn(MIN_PERCENT, MAX_PERCENT)
+
+    /** Timeline length of [sourceUs] of source; rounded down, as the player does. */
+    fun onTimeline(sourceUs: Long, percent: Int): Long =
+        if (percent == NORMAL) sourceUs else sourceUs * NORMAL / clamp(percent)
+
+    /** Source length played during [timelineUs] of the timeline. */
+    fun inSource(timelineUs: Long, percent: Int): Long =
+        if (percent == NORMAL) timelineUs else timelineUs * clamp(percent) / NORMAL
+
+    /** The speed of each equal part of the source under [curve]; one part when there is no curve. */
+    fun steps(percent: Int, curve: SpeedCurve): IntArray =
+        curve.factors?.let { factors -> IntArray(factors.size) { clamp(Math.round(percent * factors[it])) } }
+            ?: intArrayOf(clamp(percent))
+
+    /** Timeline length of the first [sourceUs] of a clip whose source is [spanUs] long. */
+    fun onTimeline(sourceUs: Long, percent: Int, curve: SpeedCurve, spanUs: Long): Long {
+        if (curve == SpeedCurve.NONE || spanUs <= 0) return onTimeline(sourceUs, percent)
+        val speeds = steps(percent, curve)
+        val part = spanUs.toDouble() / speeds.size
+        var left = sourceUs.coerceAtLeast(0).toDouble()
+        var total = 0.0
+        for (speed in speeds) {
+            val take = minOf(left, part)
+            total += take * NORMAL / speed
+            left -= take
+            if (left <= 0) break
+        }
+        if (left > 0) total += left * NORMAL / speeds.last()
+        return total.toLong()
+    }
+
+    /** Source played during the first [timelineUs] of a clip whose source is [spanUs] long. */
+    fun inSource(timelineUs: Long, percent: Int, curve: SpeedCurve, spanUs: Long): Long {
+        if (curve == SpeedCurve.NONE || spanUs <= 0) return inSource(timelineUs, percent)
+        val speeds = steps(percent, curve)
+        val part = spanUs.toDouble() / speeds.size
+        var left = timelineUs.coerceAtLeast(0).toDouble()
+        var source = 0.0
+        for (speed in speeds) {
+            val partOnTimeline = part * NORMAL / speed
+            if (left <= partOnTimeline) return (source + left * speed / NORMAL).toLong()
+            source += part
+            left -= partOnTimeline
+        }
+        return (source + left * speeds.last() / NORMAL).toLong()
+    }
+}
+
+/**
+ * A speed that changes inside the clip. The source is cut into equal parts, each played at the
+ * clip's speed times its factor. Stored by name: entries may be added, never renamed.
+ */
+enum class SpeedCurve(val factors: FloatArray?) {
+    NONE(null),
+    RAMP_UP(floatArrayOf(0.5f, 0.6f, 0.75f, 0.9f, 1.1f, 1.35f, 1.6f, 2f)),
+    RAMP_DOWN(floatArrayOf(2f, 1.6f, 1.35f, 1.1f, 0.9f, 0.75f, 0.6f, 0.5f)),
+    BULLET(floatArrayOf(2f, 1.6f, 1f, 0.35f, 0.35f, 1f, 1.6f, 2f)),
+    MONTAGE(floatArrayOf(0.5f, 0.8f, 1.5f, 2.5f, 2.5f, 1.5f, 0.8f, 0.5f)),
+    HERO(floatArrayOf(1f, 1f, 1f, 0.3f, 0.3f, 1f, 1f, 1f)),
+    FLASH_IN(floatArrayOf(3f, 2.5f, 2f, 1.5f, 1f, 1f, 1f, 1f)),
+    FLASH_OUT(floatArrayOf(1f, 1f, 1f, 1f, 1.5f, 2f, 2.5f, 3f)),
 }

@@ -1,0 +1,62 @@
+package com.montajpro.ui
+
+// Written by tools/import_fonts.py from github.com/google/fonts at
+// 968634d4d33dfa242e85beec3f738fbe5db237c4
+
+/** A family shipped as a file under assets/fonts, under the SIL Open Font License. */
+internal data class BundledFont(
+    val id: String,
+    val label: String,
+    val hasBoldFile: Boolean,
+    val hasWeightAxis: Boolean,
+)
+
+internal val BUNDLED_FONTS = listOf(
+    BundledFont("alansans", "Alan Sans", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("alexandria", "Alexandria", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("alkalami", "Alkalami", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("almarai", "Almarai", hasBoldFile = true, hasWeightAxis = false),
+    BundledFont("alyamama", "Alyamama", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("amiriquran", "Amiri Quran", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("arefruqaa", "Aref Ruqaa", hasBoldFile = true, hasWeightAxis = false),
+    BundledFont("badeendisplay", "Badeen Display", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("baloobhaijaan2", "Baloo Bhaijaan 2", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("beiruti", "Beiruti", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("blaka", "Blaka", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("blakahollow", "Blaka Hollow", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("changa", "Changa", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("elmessiri", "El Messiri", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("estedad", "Estedad", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("firjar", "Firjar", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("fustat", "Fustat", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("gulzar", "Gulzar", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("handjet", "Handjet", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("harmattan", "Harmattan", hasBoldFile = true, hasWeightAxis = false),
+    BundledFont("ibmplexsansarabic", "IBM Plex Sans Arabic", hasBoldFile = true, hasWeightAxis = false),
+    BundledFont("jomhuria", "Jomhuria", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("katibeh", "Katibeh", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("kufam", "Kufam", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("lateef", "Lateef", hasBoldFile = true, hasWeightAxis = false),
+    BundledFont("lemonada", "Lemonada", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("mada", "Mada", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("marhey", "Marhey", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("markazitext", "Markazi Text", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("mirza", "Mirza", hasBoldFile = true, hasWeightAxis = false),
+    BundledFont("notokufiarabic", "Noto Kufi Arabic", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("notonaskharabic", "Noto Naskh Arabic", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("notonastaliqurdu", "Noto Nastaliq Urdu", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("notosansarabic", "Noto Sans Arabic", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("oi", "Oi", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("parastoo", "Parastoo", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("playpensansarabic", "Playpen Sans Arabic", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("qahiri", "Qahiri", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("rakkas", "Rakkas", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("readexpro", "Readex Pro", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("rubik", "Rubik", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("ruwudu", "Ruwudu", hasBoldFile = true, hasWeightAxis = false),
+    BundledFont("scheherazadenew", "Scheherazade New", hasBoldFile = true, hasWeightAxis = false),
+    BundledFont("thabit", "Thabit", hasBoldFile = true, hasWeightAxis = false),
+    BundledFont("vazirmatn", "Vazirmatn", hasBoldFile = false, hasWeightAxis = true),
+    BundledFont("vibes", "Vibes", hasBoldFile = false, hasWeightAxis = false),
+    BundledFont("zain", "Zain", hasBoldFile = true, hasWeightAxis = false),
+)

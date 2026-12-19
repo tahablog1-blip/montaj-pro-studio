@@ -17,4 +17,5 @@ dependencies {
     implementation(project(":core-ui"))
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.coroutines.android)
 }

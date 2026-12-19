@@ -41,12 +41,15 @@ import androidx.core.os.LocaleListCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.montajpro.core.domain.AppSettings
+import com.montajpro.core.domain.AppTheme
 import com.montajpro.core.domain.PreviewQuality
 import com.montajpro.core.export.FRAME_RATES
 import com.montajpro.core.export.Quality
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.export.VideoCodecChoice
+import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpChoiceRow
+import com.montajpro.ui.MpSection
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpIconButton
@@ -69,7 +72,8 @@ private val LIBRARIES = listOf(
     "AndroidX Room, DataStore, WorkManager" to "Apache-2.0",
     "Dagger Hilt" to "Apache-2.0",
     "Kotlin & kotlinx.coroutines" to "Apache-2.0",
-    "Cairo, Tajawal, Amiri, Reem Kufi, Lalezar fonts" to "OFL-1.1",
+    "Cairo, Tajawal, Amiri, Reem Kufi, Lalezar and the other caption fonts" to "OFL-1.1",
+    "Quran text: Tanzil Project, tanzil.net (Uthmani 1.1, unchanged)" to "CC-BY-3.0",
 )
 
 @Composable
@@ -119,7 +123,10 @@ private fun MainPage(viewModel: SettingsViewModel, open: (Page) -> Unit) {
     val storage by viewModel.storage.collectAsStateWithLifecycle()
     val current = settings ?: return
 
-    Card(R.string.settings_language) {
+    val context = LocalContext.current
+    val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+
+    MpSection(stringResource(R.string.settings_section_general), icon = MpIcons.Settings, tag = "settings-general") {
         val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
         val selected = Language.entries.firstOrNull { it.tag.isNotEmpty() && tag.startsWith(it.tag) } ?: Language.SYSTEM
         MpChoiceRow(
@@ -141,16 +148,38 @@ private fun MainPage(viewModel: SettingsViewModel, open: (Page) -> Unit) {
                     },
                 )
             },
+            title = stringResource(R.string.settings_language),
+            menu = true,
+            tag = { "settings-language-${it.name.lowercase()}" },
         )
+        MpChoiceRow(
+            options = AppTheme.entries,
+            selected = current.theme,
+            label = {
+                stringResource(
+                    when (it) {
+                        AppTheme.DARK -> R.string.theme_dark
+                        AppTheme.LIGHT -> R.string.theme_light
+                        AppTheme.SYSTEM -> R.string.theme_system
+                    },
+                )
+            },
+            onSelect = { value -> viewModel.update { it.copy(theme = value) } },
+            tag = { "settings-theme-${it.name.lowercase()}" },
+            title = stringResource(R.string.settings_theme),
+            menu = false,
+        )
+        Note(stringResource(R.string.settings_theme_hint))
     }
 
-    Card(R.string.settings_preview_quality) {
+    MpSection(stringResource(R.string.settings_section_editing), icon = MpIcons.Adjust, tag = "settings-editing") {
         MpChoiceRow(
             options = PreviewQuality.entries,
             selected = current.previewQuality,
             label = {
                 stringResource(
                     when (it) {
+                        PreviewQuality.LIGHT -> R.string.preview_light
                         PreviewQuality.PERFORMANCE -> R.string.preview_performance
                         PreviewQuality.BALANCED -> R.string.preview_balanced
                         PreviewQuality.HIGH -> R.string.preview_high
@@ -158,35 +187,43 @@ private fun MainPage(viewModel: SettingsViewModel, open: (Page) -> Unit) {
                 )
             },
             onSelect = { value -> viewModel.update { it.copy(previewQuality = value) } },
+            title = stringResource(R.string.settings_preview_quality),
+            menu = true,
+            tag = { "settings-preview-${it.name.lowercase()}" },
         )
         Note(stringResource(R.string.settings_preview_hint))
-    }
-
-    Card(R.string.settings_editing) {
         Toggle(R.string.settings_ripple, current.rippleEdit) { value -> viewModel.update { it.copy(rippleEdit = value) } }
         Toggle(R.string.settings_snapping, current.snapping) { value -> viewModel.update { it.copy(snapping = value) } }
     }
 
     ExportDefaults(current, viewModel)
 
-    Card(R.string.settings_storage) {
+    MpSection(
+        stringResource(R.string.settings_section_storage),
+        icon = MpIcons.Folder,
+        startOpen = false,
+        summary = storage?.let { stringResource(R.string.settings_free_space, ltr(formatBytes(it.freeBytes))) },
+        tag = "settings-storage",
+    ) {
         val info = storage
         if (info != null) {
             Note(stringResource(R.string.settings_cache_size, ltr(formatBytes(info.cacheBytes))))
             Note(stringResource(R.string.settings_free_space, ltr(formatBytes(info.freeBytes))))
         }
-        OutlinedButton(onClick = viewModel::clearCache) { Text(stringResource(R.string.settings_clear_cache)) }
-    }
-
-    Card(R.string.settings_projects) {
+        MpActionButton(MpIcons.Clean, stringResource(R.string.settings_clear_cache), viewModel::clearCache)
+        Text(stringResource(R.string.settings_projects), style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
         Note(stringResource(R.string.settings_backup_note))
     }
 
-    Card(R.string.settings_about) {
+    MpSection(
+        stringResource(R.string.settings_section_about),
+        icon = MpIcons.Info,
+        startOpen = false,
+        summary = stringResource(R.string.settings_version, ltr(version)),
+        tag = "settings-about",
+    ) {
         Link(R.string.settings_privacy) { open(Page.PRIVACY) }
         Link(R.string.settings_licenses) { open(Page.LICENSES) }
-        val context = LocalContext.current
-        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
         Note(stringResource(R.string.settings_version, ltr(version)))
         Note(stringResource(R.string.export_free_note))
     }
@@ -195,29 +232,39 @@ private fun MainPage(viewModel: SettingsViewModel, open: (Page) -> Unit) {
 @Composable
 private fun ExportDefaults(current: AppSettings, viewModel: SettingsViewModel) {
     val export = current.export
-    Card(R.string.settings_default_export) {
-        Note(stringResource(R.string.export_resolution))
+    MpSection(
+        stringResource(R.string.settings_default_export),
+        icon = MpIcons.Export,
+        startOpen = false,
+        summary = ltr("${export.resolution.label} · ${export.frameRate} · ${export.codec.label}"),
+        tag = "settings-export",
+    ) {
         MpChoiceRow(
             options = Resolution.entries,
             selected = export.resolution,
             label = { ltr(it.label) },
             onSelect = { value -> viewModel.update { it.copy(export = it.export.copy(resolution = value)) } },
+            title = stringResource(R.string.export_resolution),
+            menu = true,
+            tag = { "settings-resolution-${it.name.lowercase()}" },
         )
-        Note(stringResource(R.string.export_frame_rate))
         MpChoiceRow(
             options = FRAME_RATES,
             selected = export.frameRate,
             label = { ltr("$it") },
             onSelect = { value -> viewModel.update { it.copy(export = it.export.copy(frameRate = value)) } },
+            title = stringResource(R.string.export_frame_rate),
+            menu = true,
+            tag = { "settings-fps-$it" },
         )
-        Note(stringResource(R.string.export_codec))
         MpChoiceRow(
             options = VideoCodecChoice.entries,
             selected = export.codec,
             label = { ltr(it.label) },
             onSelect = { value -> viewModel.update { it.copy(export = it.export.copy(codec = value)) } },
+            title = stringResource(R.string.export_codec),
+            menu = false,
         )
-        Note(stringResource(R.string.export_quality))
         MpChoiceRow(
             options = Quality.entries,
             selected = export.quality,
@@ -231,6 +278,8 @@ private fun ExportDefaults(current: AppSettings, viewModel: SettingsViewModel) {
                 )
             },
             onSelect = { value -> viewModel.update { it.copy(export = it.export.copy(quality = value)) } },
+            title = stringResource(R.string.export_quality),
+            menu = false,
         )
     }
 }
@@ -257,21 +306,6 @@ private fun Licenses() {
             style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
             color = MpColors.Muted,
         )
-    }
-}
-
-@Composable
-private fun Card(title: Int, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MpColors.Surface)
-            .padding(MpDimens.SpaceL),
-        verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
-    ) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
-        content()
     }
 }
 

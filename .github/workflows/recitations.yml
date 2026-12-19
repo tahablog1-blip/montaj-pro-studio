@@ -1,0 +1,21 @@
+name: Recitation sources
+
+on:
+  push:
+    branches: [feature/quran]
+    paths: [tools/check_recitations.sh, .github/workflows/recitations.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+      - name: Ask the server
+        run: bash tools/check_recitations.sh

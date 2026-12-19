@@ -33,6 +33,9 @@ interface TimelineActions {
 
     fun onSelect(clipId: String?)
 
+    /** The button between [clipId] and the clip before it was pressed. */
+    fun onTransition(clipId: String)
+
     /** [totalDeltaUs] is measured from where the gesture began. */
     fun onTrim(clipId: String, startEdge: Boolean, totalDeltaUs: Long, snapThresholdUs: Long)
 

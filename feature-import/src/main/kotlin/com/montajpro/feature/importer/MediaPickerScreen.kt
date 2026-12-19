@@ -84,6 +84,7 @@ import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpEmptyState
+import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpPrimaryButton
@@ -114,13 +115,19 @@ fun MediaPickerScreen(
     onConfirm: (List<MediaRef>) -> Unit,
     onClose: () -> Unit,
     viewModel: MediaPickerViewModel = hiltViewModel(),
+    stock: StockViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val stockState by stock.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var preview by remember { mutableStateOf<PreviewTarget?>(null) }
     var permissionRound by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(request) { viewModel.start(request) }
+    LaunchedEffect(request) {
+        viewModel.start(request)
+        stock.configure(request.kinds)
+    }
+    DisposableEffect(Unit) { onDispose { stock.cancelDownloads() } }
     BackHandler(onBack = onClose)
     // Permissions may change in system settings while the app is in the background.
     LifecycleResumeEffect(Unit) {
@@ -180,6 +187,14 @@ fun MediaPickerScreen(
                         onPreview = { preview = it },
                     )
 
+                    state.tab == PickerTab.LIBRARY -> StockTab(
+                        stock = stock,
+                        state = stockState,
+                        selection = state.selection,
+                        onReady = viewModel::addChecked,
+                        onRemove = viewModel::toggle,
+                    )
+
                     access == Access.NONE -> MpEmptyState(
                         icon = MpIcons.Lock,
                         title = stringResource(R.string.picker_permission_title),
@@ -188,6 +203,7 @@ fun MediaPickerScreen(
                         MpPrimaryButton(
                             text = stringResource(R.string.picker_permission_action),
                             onClick = { permissions.launch(permissionsFor(kind!!)) },
+                            icon = MpIcons.Permission,
                         )
                     }
 
@@ -203,13 +219,15 @@ fun MediaPickerScreen(
                                     color = MpColors.Muted,
                                     modifier = Modifier.weight(1f),
                                 )
-                                TextButton(onClick = { permissions.launch(permissionsFor(kind!!)) }) {
-                                    Text(stringResource(R.string.picker_partial_action))
-                                }
+                                MpIconAction(
+                                    MpIcons.Permission,
+                                    stringResource(R.string.picker_partial_action),
+                                    { permissions.launch(permissionsFor(kind!!)) },
+                                )
                             }
                         }
                         Filters(state, viewModel)
-                        LibraryContent(state, viewModel.thumbnails, viewModel::toggle) { preview = it }
+                        LibraryContent(state, viewModel.thumbnails, viewModel::toggle, viewModel::toggleStar) { preview = it }
                     }
                 }
             }
@@ -231,7 +249,8 @@ fun MediaPickerScreen(
                             viewModel.start(request)
                             onConfirm(chosen)
                         },
-                        enabled = state.selection.isNotEmpty() && state.checking.isEmpty(),
+                        enabled = state.selection.isNotEmpty() && state.checking.isEmpty() &&
+                            stockState.downloading.isEmpty(),
                         icon = MpIcons.Check,
                         modifier = Modifier.testTag("picker-confirm"),
                     )
@@ -317,6 +336,7 @@ private fun LibraryContent(
     state: PickerUiState,
     thumbnails: ThumbnailLoader,
     onToggle: (String) -> Unit,
+    onStar: (String) -> Unit,
     onPreview: (PreviewTarget) -> Unit,
 ) {
     when {
@@ -337,7 +357,10 @@ private fun LibraryContent(
 
         state.tab == PickerTab.AUDIO -> LazyColumn(Modifier.fillMaxSize()) {
             items(state.items, key = { it.uri }) { item ->
-                AudioRow(item.toTarget(), state.order(item.uri), item.uri in state.checking, onToggle, onPreview)
+                AudioRow(
+                    item.toTarget(), state.order(item.uri), item.uri in state.checking, onToggle, onPreview,
+                    starred = item.uri in state.starred, onStar = onStar,
+                )
             }
         }
 
@@ -457,6 +480,8 @@ private fun AudioRow(
     checking: Boolean,
     onToggle: (String) -> Unit,
     onPreview: (PreviewTarget) -> Unit,
+    starred: Boolean = false,
+    onStar: ((String) -> Unit)? = null,
 ) {
     Row(
         Modifier
@@ -477,6 +502,13 @@ private fun AudioRow(
             ).joinToString(" · ")
             Text(ltr(details), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
         }
+        if (onStar != null) {
+            MpIconButton(
+                if (starred) MpIcons.StarFull else MpIcons.Star,
+                stringResource(R.string.sound_favorite),
+                { onStar(target.uri) },
+            )
+        }
         MpIconButton(MpIcons.Play, stringResource(R.string.picker_preview), { onPreview(target) })
     }
 }
@@ -496,7 +528,7 @@ private fun FilesTab(
             title = stringResource(R.string.picker_browse_files),
             body = stringResource(R.string.picker_files_body),
         ) {
-            MpPrimaryButton(text = stringResource(R.string.picker_browse_files), onClick = onBrowse)
+            MpPrimaryButton(text = stringResource(R.string.picker_browse_files), onClick = onBrowse, icon = MpIcons.Folder)
         }
         LazyColumn {
             items(documents, key = { it.uri }) { media ->
@@ -624,6 +656,7 @@ private fun tabLabel(tab: PickerTab): Int = when (tab) {
     PickerTab.IMAGE -> R.string.picker_tab_image
     PickerTab.AUDIO -> R.string.picker_tab_audio
     PickerTab.FILES -> R.string.picker_tab_files
+    PickerTab.LIBRARY -> R.string.picker_tab_library
 }
 
 private fun sortLabel(sort: LibrarySort): Int = when (sort) {

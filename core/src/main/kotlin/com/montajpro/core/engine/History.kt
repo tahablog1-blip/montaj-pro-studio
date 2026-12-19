@@ -38,4 +38,15 @@ data class History<T>(
         if (!canRedo) return this
         return copy(present = future.first(), past = past + present, future = future.drop(1), openKey = null)
     }
+
+    /** Every state in order, oldest first; [present] sits at [presentIndex]. */
+    val steps: List<T> get() = past + present + future
+    val presentIndex: Int get() = past.size
+
+    /** Jumps straight to one entry of [steps]; nothing is lost, the rest stays as undo or redo. */
+    fun jumpTo(index: Int): History<T> {
+        val all = steps
+        if (index !in all.indices || index == presentIndex) return this
+        return copy(present = all[index], past = all.subList(0, index), future = all.subList(index + 1, all.size), openKey = null)
+    }
 }

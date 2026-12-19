@@ -13,8 +13,9 @@ Clean Architecture مع MVVM. الواجهة تعتمد على النطاق (`co
 | `core-rendering` | بناء تركيب Media3، رسم النص، محرك التصدير |
 | `core-audio` | مغلف مستوى الصوت والتلاشي، استخراج الموجات |
 | `core-data` | Room وDataStore |
-| `feature-home` / `-import` / `-editor` / `-timeline` / `-text` / `-audio` / `-export` / `-settings` | الشاشات |
-| `core-ai`، `feature-effects`، `feature-templates` | محجوزة لمراحل لاحقة (وثيقة فقط) |
+| `feature-home` / `-import` / `-editor` / `-timeline` / `-text` / `-audio` / `-export` / `-settings` / `-football` / `-templates` / `-quran` / `-tactics` | الشاشات |
+| `core-ai` | تتبع اللاعبين: نموذج الكشف وفك إطارات الفيديو |
+| `feature-effects` | محجوزة لمراحل لاحقة (وثيقة فقط) |
 
 ## قرارات التصميم
 
@@ -33,7 +34,8 @@ Clean Architecture مع MVVM. الواجهة تعتمد على النطاق (`co
 | المعاينة تُحرَّر عند مغادرة المحرر | إفساح مفككات الفيديو للتصدير |
 | `values-ar` نسخة من `values` | حتى لا يرى من لغته الثانية الإنجليزية واجهة إنجليزية |
 | أيقونات الخط الزمني والتشغيل من اليسار لليمين دائماً | عُرف برامج المونتاج ومشغلات الوسائط |
-| `INTERNET` محذوف من المانيفست، و`allowBackup=false` | الخصوصية |
+| `INTERNET` للمكتبة المجانية وتلاوات القرآن فقط، و`usesCleartextTraffic=false`، و`allowBackup=false` | لا اتصال قبل موافقة المستخدم، ولا رفع، ولا http |
+| الشبكة بـ `HttpURLConnection` ومحلّل JSON في `core`، دون مكتبات جديدة | طلبات قراءة قليلة؛ لا حاجة إلى اعتماديات |
 | تصغير الكود (R8) معطّل | إلى أن تمر النسخة المصغرة بالاختبارات |
 
 ## تدفق البيانات
@@ -46,6 +48,69 @@ Compose  →  ViewModel  →  TimelineEditor (خالص)  →  History
                 ├─ RenderPlanner → CompositionFactory → معاينة / تصدير
                 └─ ProjectRepository (Room)  ← حفظ تلقائي
 ```
+
+## المؤثرات والانتقالات والفلاتر
+
+- كل مؤثر وانتقال برنامج GLSL ES 1.0 في `core/effects`: ‏`Shaders` و`MoreEffects` و`TransitionShaders`. قيمها من `ShaderUniforms`.
+- الفلتر مجموعة قيم (`ColorGrade`) لبرنامج تلوين واحد.
+- المعاينة والتصدير وصور القوائم المصغرة تستعمل المصادر نفسها (`core-rendering`).
+- أسماء قيم `VisualEffect` و`TransitionKind` و`ColorFilter` تُحفظ في المشاريع: تُضاف ولا يُعاد تسميتها.
+- الانتقالات نوعان. «الخافتة» تغيّر مقطعاً واحداً في كل لحظة وتمتد على جانبي القص. و«الدمج» (`kind.mixes`) تُرسم على بداية المقطع التالي فوق آخر إطار من السابق: `StageTimeline.held` يحدد الإطارات التي تُحفظ، و`MixEffect` يحفظ آخرها في الذاكرة العادية (لأن المشغّل يعيد بناء برامج OpenGL بين المقاطع)، و`StageTimeline.mix` يحدد التقدم. لا يُفك مقطعان معاً، لذلك تبقى الصورة السابقة ثابتة أثناء الانتقال.
+- إضافة مؤثر: القيمة في `model/Effects.kt` مع الإعدادات التي يقرؤها فقط، وبرنامجه، واسمه في `LookLabels.kt` و`tools/gen_strings.py`، ثم `tools/shaders/run.sh`.
+
+## المكتبة المجانية
+
+- `core/library`: عناوين البحث، وقراءة إجابات Openverse وNASA، والتراخيص، وأسماء الملفات، ونص الحقوق (Kotlin خالص ومُختبر).
+- `core-media/stock`: ‏`StockHttp` هو المكان الوحيد الذي يفتح اتصالاً (https فقط، والتحويلات تُتبع يدوياً). `StockDownloader` يحفظ في MediaStore ويحذف ما لم يكتمل. `CreditStore` يحفظ التراخيص في مساحة التطبيق.
+- `feature-import`: ‏`StockViewModel` و`StockTab`. الملف المنزَّل يدخل المشروع كأي ملف من المعرض.
+- `feature-export`: يعرض الحقوق المطلوبة لملفات المشروع.
+- Freesound لا يصنّف أصواته، لذلك يطلب قسم المؤثرات المصدر `source=freesound` لا الفئة `sound_effect`.
+- إضافة مصدر: قيمة في `StockProvider` وقارئ في `core/library` وفرع في `StockCatalog`. المصادر التي تحتاج مفتاحاً لا يُحفظ مفتاحها في Git.
+
+## القوالب
+
+- `core/templates`: ‏`TemplateCatalog` (24 قالباً بيانات خالصة) و`TemplateBuilder` الذي يبني المشروع بعمليات `TimelineEditor` نفسها، فلا يصنع القالب شيئاً لا يستطيع المحرر تعديله.
+- `feature-templates`: المعرض وشاشة القالب. صور البطاقات والرسوم التجريبية يرسمها `TemplateScenes` بالكود، والنصوص بـ `TextRenderer` المستعمل في التصدير.
+- `feature-editor`: ‏`ProjectPreview` يعرض مشروعاً متكرراً بمحرك المعاينة نفسه. يمرره `app` إلى شاشة القالب فلا تعتمد القوالب على وحدة المحرر.
+- ملء الإطار: `Clip.fillFrame` ← `VideoSegment.fillFrame` ← قص `Presentation` لكل مقطع بنسبة الإطار بعد تدويره، قبل تحجيم التركيب.
+
+## القرآن الكريم
+
+- `core/quran`: النص (`QuranText`، من ملف Tanzil غير معدَّل)، أسماء السور، القراء، الأشكال والخطوط، تقسيم الآية الطويلة (`VersePages`)، و`QuranVideoBuilder` الذي يبني المشروع بعمليات `TimelineEditor` نفسها (Kotlin خالص ومُختبر).
+- مقطع الآية نص عادي يحمل `Clip.verse`. `TimelineEditor.updateText` يرفض تغيير كلماته (`RejectReason.SCRIPTURE`)، ولوحة النص تعرضها للقراءة فقط وبخطوط المصحف.
+- `core-media/quran`: ‏`RecitationStore`، ملف لكل آية في `filesDir/recitations/<القارئ>/<رقمها>.mp3`، لا يأخذ اسمه إلا كاملاً. مدة الملف تُحسب إطاراً إطاراً حتى لا يتراكم فرق بين الصوت والكلمات.
+- `feature-quran`: شاشة القوالب، وشاشة التلاوات، و`RecitationDownloadWorker` (خدمة أمامية من نوع `dataSync`)، ورسم الخلفيات (`QuranArt`).
+
+## رسوم كرة القدم
+
+- `core/graphics` (‏Kotlin خالص): كل تصميم دالة ترسم **مشهداً** (أشكال ونصوص وصور) للحظة معينة بوحدات مستقلة عن الدقة (أقصر ضلع = 1000)، و`Motion` يطبق حركات الدخول والبقاء والخروج على أجزائه.
+- `core-rendering`: ‏`GraphicRenderer` يرسم المشهد على Canvas برمجي، وهو نفسه للمعاينة والتصدير وصور الاستوديو المتحركة وصورة PNG، و`GraphicTrackOverlay` يضعه فوق الفيديو عبر Media3.
+- المقطع على مسار `GRAPHIC` يحمل `GraphicSpec` (التصميم وما غُيّر فيه فقط)، والمشروع يحمل `MatchIdentity`.
+- `feature-football`: شاشات الاستوديو وبيانات المباراة والملخص ومحرر الرسم. المفضلة و«تصاميمي» في DataStore، والصور تُنسخ إلى `files/graphics`.
+- إضافة تصميم: دالة في ملف قوالب قسمه، واسمه في `Labels.kt` و`tools/gen_strings.py`، ثم `tools/graphics/run.sh` لمعاينته.
+- معرّفات التصاميم وأسماء قيم `model` تُحفظ في المشاريع: تُضاف ولا يُعاد تسميتها.
+
+## التحليل التكتيكي
+
+- كل عنصر (دائرة، سهم، خط، منطقة، علامة، إضاءة، كتابة) مقطع في مسار `TACTIC` خاص به، فيظهر ويُقص ويُتراجع عنه كأي مقطع. وثيقة المشروع بالإصدار 7.
+- المواضع أجزاء من الإطار، والأحجام بوحدات تصميم (الضلع القصير 1000)، فلا تتغير بتغير الدقة.
+- `core/tactics` كله Kotlin خالص: النموذج، وأدوات الوضع، والتعديل باللمس (المقابض والإصابة)، والمحرك الذي يحوّل العناصر في لحظة ما إلى مشهد رسم.
+- المشهد نفسه يرسمه `GraphicRenderer` في طبقة الاستوديو وفي التصدير.
+- مشغّل الاستوديو يعرض الفيديو دون العناصر، فلا يعاد بناؤه مع كل تعديل. النصوص ورسوم المباراة مدمجة في صورته، فحيث تتقاطع مع عنصر تكتيكي قد يختلف ترتيبهما عن الملف المصدَّر.
+- المحرر «يُعير» المشروع للاستوديو: يحفظ ثم يتوقف عن الحفظ، وعند العودة يقرأ النتيجة خطوة تراجع واحدة، فلا يكتب أحدهما فوق الآخر.
+
+## تتبع اللاعبين
+
+```
+لمسة على الصورة → FollowTarget (المقطع تحت المؤشر، من هذه اللحظة)
+VideoFrames (MediaCodec) → إطارات YUV → OnnxPlayerDetector (YOLOX-tiny)
+        → Follower / PlayerTracker (ربط، حركة الكاميرا، المظهر) → TrackSmoothing
+        → FrameMapping (من أماكن الفيديو إلى أماكن الفيلم) → TimelineEditor.followPlayer → مفاتيح حركة
+```
+
+- المنطق كله في `core/tracking` (‏Kotlin خالص). `core-ai` يوفر الكاشف و`FrameSource` فقط.
+- النتيجة مفاتيح حركة عادية على العنصر، فالمعاينة والتصدير والتعديل اليدوي والتراجع لا تحتاج كوداً خاصاً.
+- ما لم يُحسب: مؤثرات الحركة على المقطع (غير الموضع الذي يعرفه `StageTimeline`).
 
 ## قاعدة البيانات (الإصدار 1)
 
@@ -72,6 +137,6 @@ Compose  →  ViewModel  →  TimelineEditor (خالص)  →  History
 
 `Project { id, name, aspect, tracks[], createdAtMs, updatedAtMs }`
 `Track { id, type: VIDEO|TEXT|MUSIC|SFX|VOICE, muted, locked, clips[] }`
-`Clip { id, startUs, sourceInUs, sourceOutUs, media?, text?, textStyle?, volumePercent, fadeInUs, fadeOutUs, rotationDegrees, mirrored }`
+`Clip { id, startUs, sourceInUs, sourceOutUs, media?, text?, textStyle?, volumePercent, fadeInUs, fadeOutUs, rotationDegrees, mirrored, fillFrame }`
 
 الوسائط تُشار إليها بعناوين `content://` ولا تُنسخ. إذا حُذف الملف الأصلي ينبّه المحرر باسمه.

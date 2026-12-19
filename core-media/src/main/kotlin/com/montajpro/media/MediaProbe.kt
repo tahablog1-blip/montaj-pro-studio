@@ -12,9 +12,14 @@ import android.os.Build
 import android.provider.OpenableColumns
 import android.util.Log
 import android.webkit.MimeTypeMap
+import com.montajpro.core.gif.GifDecoder
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.MediaRef
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.InputStream
+import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -38,6 +43,7 @@ class MediaProbe @Inject constructor(@ApplicationContext private val context: Co
             val mime = mimeOf(uri, name)
             when {
                 mime == null -> ProbeResult.Unsupported(name, ProbeError.UNKNOWN_TYPE)
+                mime == MIME_GIF -> probeGif(uri, name)
                 mime.startsWith("image/") ->
                     if (isSupportedImage(mime)) probeImage(uri, name)
                     else ProbeResult.Unsupported(name, ProbeError.UNKNOWN_TYPE)
@@ -79,6 +85,42 @@ class MediaProbe @Inject constructor(@ApplicationContext private val context: Co
         val extension = name.substringAfterLast('.', "").lowercase()
         return MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
     }
+
+    /**
+     * A moving GIF becomes a silent video clip, made once and kept in the app's own files. A GIF with
+     * one picture is a still image.
+     */
+    private fun probeGif(uri: Uri, name: String): ProbeResult {
+        val bytes = context.contentResolver.openInputStream(uri)?.use { readAtMost(it, MOST_GIF_BYTES) }
+            ?: return ProbeResult.Unsupported(name, ProbeError.UNREADABLE)
+        if (!GifDecoder.isGif(bytes)) return ProbeResult.Unsupported(name, ProbeError.UNREADABLE)
+        if (GifDecoder.frameCount(bytes) <= 1) return probeImage(uri, name)
+        val folder = File(context.filesDir, "gifs").apply { mkdirs() }
+        val video = File(folder, "${sha1(bytes)}.mp4")
+        if (!video.exists()) GifVideo.convert(bytes, video)
+        return when (val result = probeStreams(Uri.fromFile(video), name)) {
+            is ProbeResult.Ok -> result
+            is ProbeResult.Unsupported -> {
+                video.delete()
+                result
+            }
+        }
+    }
+
+    private fun readAtMost(input: InputStream, limit: Int): ByteArray? {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            out.write(buffer, 0, read)
+            if (out.size() > limit) return null
+        }
+        return out.toByteArray()
+    }
+
+    private fun sha1(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-1").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun probeImage(uri: Uri, name: String): ProbeResult {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -204,5 +246,7 @@ class MediaProbe @Inject constructor(@ApplicationContext private val context: Co
 
     private companion object {
         const val TAG = "MediaProbe"
+        const val MIME_GIF = "image/gif"
+        const val MOST_GIF_BYTES = 40 * 1024 * 1024
     }
 }

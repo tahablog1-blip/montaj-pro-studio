@@ -18,7 +18,27 @@ object RenderingModule {
 
     @Provides
     @Singleton
-    fun compositionFactory(textRenderer: TextRenderer): CompositionFactory = CompositionFactory(textRenderer)
+    fun graphicRenderer(typefaces: TypefaceResolver): GraphicRenderer = GraphicRenderer(typefaces)
+
+    @Provides
+    @Singleton
+    fun overlayFrames(@ApplicationContext context: Context): OverlayFrames = OverlayFrames(context)
+
+    @Provides
+    @Singleton
+    fun compositionFactory(
+        @ApplicationContext context: Context,
+        textRenderer: TextRenderer,
+        graphics: GraphicRenderer,
+        overlays: OverlayFrames,
+    ): CompositionFactory {
+        val waveforms = com.montajpro.audio.WaveformExtractor(context)
+        return CompositionFactory(textRenderer, graphics, overlays, waveforms::peaksBlocking)
+    }
+
+    @Provides
+    @Singleton
+    fun shaderThumbnailer(): ShaderThumbnailer = ShaderThumbnailer()
 
     @Provides
     @Singleton

@@ -13,14 +13,16 @@
 
 ```bash
 ./gradlew :core:test                 # اختبارات المحرك
-./gradlew :app:assembleDebug         # APK التجريبي
+./gradlew :app:assembleDebug         # APK تجريبي لكل نوع معالج
 ./gradlew lintDebug                  # الفحص الساكن
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ```
+
+مكتبة تشغيل نموذج التتبع كبيرة، فيُبنى ملف لكل نوع معالج: `arm64-v8a` (هواتف السنوات الأخيرة)، و`armeabi-v7a` (القديمة)، و`x86_64` (المحاكي). المكتبات مضغوطة داخل APK ليصغر التنزيل، فيأخذ التثبيت مساحة أكبر.
 
 ## البناء السحابي (GitHub Actions)
 
-الملف `.github/workflows/android.yml` يعمل عند الدفع إلى `main` أو يدوياً. يبني التطبيق، ويتأكد أن الـ APK لا يطلب الإنترنت، ويشغل اختبارات القبول على محاكي API 34 بالعربية، ثم ينشر النتائج:
+الملف `.github/workflows/android.yml` يعمل عند الدفع إلى `main` أو يدوياً. يبني التطبيق (وينشر APK الخاص بـ arm64)، ويتأكد أن الـ APK يرفض الاتصال غير المشفّر، ويشغل اختبارات القبول على محاكي API 34 بالعربية، ثم ينشر النتائج:
 
 - ملف مرفق باسم `montaj-results` في صفحة التشغيل.
 - فرع `ci-results` (يُستبدل كل مرة): الـ APK، السجلات، لقطات الشاشة، والفيديو المصدَّر.
@@ -60,5 +62,6 @@ keyPassword=...
 | `tools/gen_strings.py` | مصدر نصوص الواجهة؛ عدّله ثم شغّله |
 | `tools/check_resources.py` | يتأكد أن كل نص مستعمل معرَّف |
 | `tools/test-core.sh` | اختبار `core` دون Android SDK |
+| `tools/check_generated.py` | بعد البناء: يتأكد أن Hilt ولّد كود كل صنف محقون |
 | `tools/make_test_media.sh` | يولد وسائط الاختبار (يحتاج ffmpeg) |
 | `tools/ci-acceptance.sh` | يشغل اختبارات المحاكي ويجمع الأدلة |

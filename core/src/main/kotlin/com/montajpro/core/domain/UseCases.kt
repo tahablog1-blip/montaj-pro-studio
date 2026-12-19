@@ -6,8 +6,15 @@ import com.montajpro.core.model.AspectRatio
 import com.montajpro.core.model.MediaRef
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.quran.QuranRequest
+import com.montajpro.core.quran.QuranText
+import com.montajpro.core.quran.QuranVideoBuilder
+import com.montajpro.core.quran.VerseFitter
 import com.montajpro.core.subtitle.Srt
 import com.montajpro.core.subtitle.SubtitleCue
+import com.montajpro.core.templates.MontageTemplate
+import com.montajpro.core.templates.TemplateBuilder
+import com.montajpro.core.templates.TemplateChoice
 
 /** Creates a project and places the chosen media on the right tracks. */
 class CreateProjectWithMedia(
@@ -19,6 +26,33 @@ class CreateProjectWithMedia(
         val filled = AddMedia(editor)(empty, media, atUs = 0)
         repository.save(filled)
         return filled
+    }
+}
+
+/** Creates a project that is already cut, moved and titled as a template says. */
+class CreateProjectFromTemplate(
+    private val repository: ProjectRepository,
+    private val editor: TimelineEditor,
+) {
+    suspend operator fun invoke(name: String, template: MontageTemplate, choice: TemplateChoice): Project {
+        val empty = repository.create(name, template.aspect)
+        val built = TemplateBuilder(editor).build(empty, template, choice)
+        repository.save(built)
+        return built
+    }
+}
+
+/** Creates a project from a choice of ayat, a reciter and a look. */
+class CreateQuranVideo(
+    private val repository: ProjectRepository,
+    private val editor: TimelineEditor,
+    private val fitter: VerseFitter,
+) {
+    suspend operator fun invoke(name: String, text: QuranText, request: QuranRequest): Project {
+        val empty = repository.create(name, request.aspect)
+        val built = QuranVideoBuilder(editor, text, fitter).build(empty, request)
+        repository.save(built)
+        return built
     }
 }
 
@@ -48,10 +82,13 @@ class SubtitleExchange(private val editor: TimelineEditor) {
     )
 
     /** Returns the updated project and how many cues were added. */
-    fun import(project: Project, srt: String): Pair<Project, Int> {
+    fun import(project: Project, srt: String): Pair<Project, Int> = addCues(project, Srt.parse(srt))
+
+    /** Adds each cue as a caption on the text track; returns the project and how many were added. */
+    fun addCues(project: Project, cues: List<SubtitleCue>): Pair<Project, Int> {
         var result = project
         var count = 0
-        for (cue in Srt.parse(srt)) {
+        for (cue in cues) {
             val added = editor.addText(
                 result,
                 cue.text,

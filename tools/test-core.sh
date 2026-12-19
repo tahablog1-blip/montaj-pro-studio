@@ -21,4 +21,4 @@ java -cp "$compiler" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   "$root/core/src/main/kotlin" "$root/core/src/test/kotlin"
 
 classes=$(cd "$out" && find . -name '*Test.class' | sed 's|^\./||; s|\.class$||; s|/|.|g' | sort)
-java -cp "$out:$stdlib:$coroutines:$junit:$hamcrest" org.junit.runner.JUnitCore $classes
+java -cp "$out:$root/core/src/main/resources:$stdlib:$coroutines:$junit:$hamcrest" org.junit.runner.JUnitCore $classes

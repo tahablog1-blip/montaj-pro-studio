@@ -26,6 +26,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(project(":core-rendering"))
     implementation(project(":core-media"))
+    implementation(project(":core-ai"))
     implementation(libs.core.ktx)
     implementation(libs.work.runtime)
     implementation(libs.hilt.work)
