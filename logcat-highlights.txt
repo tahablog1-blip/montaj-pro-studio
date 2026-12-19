@@ -1,0 +1,1132 @@
+12-19 03:08:41.761 D/AndroidRuntime( 4568): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:08:41.814 I/AndroidRuntime( 4568): Using default boot image
+12-19 03:08:41.814 I/AndroidRuntime( 4568): Leaving lock profiling enabled
+12-19 03:08:42.069 D/AndroidRuntime( 4568): Calling main entry com.android.commands.am.Am
+12-19 03:08:44.023 E/ontajpro.studio( 4582): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:08:44.024 W/ORTTelemetry( 4582): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:08:44.024 W/ORTTelemetry( 4582): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:08:44.024 W/ORTTelemetry( 4582): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:08:44.024 W/ORTTelemetry( 4582): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:08:44.024 W/ORTTelemetry( 4582): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:08:44.347 D/CoreBackPreview(  522): Window{14e5a18 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ae21963, mPriority=0, mIsAnimationCallback=false}
+12-19 03:08:45.152 D/CoreBackPreview(  522): Window{b73b29f u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c3b509b, mPriority=0, mIsAnimationCallback=false}
+12-19 03:08:46.029 D/CoreBackPreview(  522): Window{14e5a18 u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:08:48.094 I/Acceptance( 4582): PASS 01-create-project
+12-19 03:08:52.655 E/System  ( 4582): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:08:53.279 I/Acceptance( 4582): PASS 02-import-three-videos
+12-19 03:08:54.658 I/Acceptance( 4582): PASS 03-reorder
+12-19 03:09:01.383 D/PrefCtrlListHelper( 1098): Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityButtonPreviewPreferenceController
+12-19 03:09:01.397 D/PrefCtrlListHelper( 1098): Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreviewPreferenceController
+12-19 03:09:01.762 D/PrefCtrlListHelper( 1098): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPreviewPreferenceController
+12-19 03:09:01.982 D/PrefCtrlListHelper( 1098): Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityButtonPreviewPreferenceController
+12-19 03:09:02.473 I/Acceptance( 4582): PASS 04-trim
+12-19 03:09:02.690 D/PrefCtrlListHelper( 1098): Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreviewPreferenceController
+12-19 03:09:03.474 D/PrefCtrlListHelper( 1098): Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPreviewPreferenceController
+12-19 03:09:11.393 D/CoreBackPreview(  522): Window{2cfaf86 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback null
+12-19 03:09:12.439 D/CoreBackPreview(  522): Window{35c3d08 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@61cf838, mPriority=0, mIsAnimationCallback=false}
+12-19 03:09:12.504 D/CoreBackPreview(  522): Window{72fa012 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback null
+12-19 03:09:12.535 D/CoreBackPreview(  522): Window{4c79302 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cd32e6f, mPriority=0, mIsAnimationCallback=false}
+12-19 03:09:12.676 I/Acceptance( 4582): PASS 05-split-and-delete
+12-19 03:09:15.271 D/CoreBackPreview(  522): Window{b73b29f u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cdaa3b6, mPriority=0, mIsAnimationCallback=false}
+12-19 03:09:17.107 D/CoreBackPreview(  522): Window{b73b29f u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@519f8f2, mPriority=0, mIsAnimationCallback=false}
+12-19 03:09:20.215 I/Acceptance( 4582): PASS 06-arabic-text
+12-19 03:09:24.183 I/Acceptance( 4582): PASS 07-music
+12-19 03:09:35.445 I/Acceptance( 4582): PASS 08-playhead-and-preview
+12-19 03:09:38.578 I/Acceptance( 4582): PASS 09-undo-redo
+12-19 03:09:39.322 D/CoreBackPreview(  522): Window{247dd5a u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@87ae3bd, mPriority=0, mIsAnimationCallback=false}
+12-19 03:09:39.672 D/CoreBackPreview(  522): Window{247dd5a u0 نافذة منبثقة}: Setting back callback null
+12-19 03:09:40.231 I/TransformerInternal( 4582): Init 28edd60 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-19 03:09:40.782 W/ontajpro.studio( 4582): Long monitor contention with owner ExoPlayer:Playback (6245) at androidx.media3.transformer.SampleConsumer androidx.media3.transformer.TransformerInternal$SequenceAssetLoaderListener.onOutputFormat(androidx.media3.common.Format)(TransformerInternal.java:709) waiters=0 in androidx.media3.transformer.SampleConsumer androidx.media3.transformer.TransformerInternal$SequenceAssetLoaderListener.onOutputFormat(androidx.media3.common.Format) for 270ms
+12-19 03:09:48.797 I/TransformerInternal( 4582): Release 28edd60 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-19 03:09:49.498 I/Acceptance( 4582): PASS 10-export
+12-19 03:09:55.659 I/Acceptance( 4582): PASS 11-play-output
+12-19 03:09:55.678 I/Acceptance( 4582): Output: Info(videoMime=video/avc, audioMime=audio/mp4a-latm, width=480, height=854, durationMs=6000), project 6000 ms
+12-19 03:09:57.724 I/Acceptance( 4582): Levels at 0.5s: {440=0.08826515074505478, 660=5.511823894876477E-6, 880=3.4731474021778045E-6, 220=0.08797008322495237}
+12-19 03:09:57.725 I/Acceptance( 4582): Levels at 2.5s: {440=2.2921822387683084E-6, 660=7.415657444544747E-6, 880=0.08699444343572571, 220=0.08833537199577607}
+12-19 03:09:57.726 I/Acceptance( 4582): Levels at 5.0s: {440=9.063634366987853E-6, 660=0.08701059874591656, 880=1.678735631921534E-5, 220=0.08767135810905315}
+12-19 03:09:57.834 I/Acceptance( 4582): PASS 12-verify-output
+12-19 03:09:58.548 I/Acceptance( 4582): PASS 12b-save-and-leave
+12-19 03:09:58.598 D/CoreBackPreview(  522): Window{702e192 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e984de, mPriority=0, mIsAnimationCallback=false}
+12-19 03:09:59.147 D/CoreBackPreview(  522): Window{bf17f8f u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9047c20, mPriority=0, mIsAnimationCallback=false}
+12-19 03:09:59.227 D/CoreBackPreview(  522): Window{b73b29f u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:09:59.462 I/AndroidRuntime( 4568): VM exiting with result code 0.
+12-19 03:09:59.908 D/CoreBackPreview(  522): Window{702e192 u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:09:59.994 D/AndroidRuntime( 6998): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:10:00.014 I/AndroidRuntime( 6998): Using default boot image
+12-19 03:10:00.018 I/AndroidRuntime( 6998): Leaving lock profiling enabled
+12-19 03:10:00.300 D/AndroidRuntime( 6998): Calling main entry com.android.commands.am.Am
+12-19 03:10:01.619 E/ontajpro.studio( 7011): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:10:01.620 W/ORTTelemetry( 7011): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:10:01.620 W/ORTTelemetry( 7011): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:10:01.620 W/ORTTelemetry( 7011): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:10:01.620 W/ORTTelemetry( 7011): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:10:01.620 W/ORTTelemetry( 7011): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:10:01.828 D/CoreBackPreview(  522): Window{f9174aa u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fea3176, mPriority=0, mIsAnimationCallback=false}
+12-19 03:10:02.430 D/CoreBackPreview(  522): Window{6c3a875 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@45a647, mPriority=0, mIsAnimationCallback=false}
+12-19 03:10:03.298 D/CoreBackPreview(  522): Window{f9174aa u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:10:09.251 I/Acceptance( 7011): PASS 13-reopen
+12-19 03:10:09.284 D/CoreBackPreview(  522): Window{31b7a98 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ab04b0, mPriority=0, mIsAnimationCallback=false}
+12-19 03:10:09.309 D/CoreBackPreview(  522): Window{14fb84f u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1303a61, mPriority=0, mIsAnimationCallback=false}
+12-19 03:10:10.187 D/CoreBackPreview(  522): Window{31b7a98 u0 Splash Screen com.montajpro.studio.test}: Setting back callback null
+12-19 03:10:10.324 E/CompositionPlayer-0( 7011):       at com.montajpro.feature.editor.PreviewController.discardPlayer(PreviewController.kt:248)
+12-19 03:10:10.324 E/CompositionPlayer-0( 7011):       at com.montajpro.feature.editor.PreviewController.release(PreviewController.kt:207)
+12-19 03:10:10.462 E/CompositionPlayer( 7011):       at com.montajpro.feature.editor.PreviewController.discardPlayer(PreviewController.kt:248)
+12-19 03:10:10.462 E/CompositionPlayer( 7011):       at com.montajpro.feature.editor.PreviewController.release(PreviewController.kt:207)
+12-19 03:10:10.504 D/CoreBackPreview(  522): Window{14fb84f u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:10:10.773 E/System  ( 7011): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:10:10.804 D/CoreBackPreview(  522): Window{6c3a875 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:10:10.862 I/AndroidRuntime( 6998): VM exiting with result code 0.
+12-19 03:10:11.026 D/AndroidRuntime( 7238): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:10:11.028 I/AndroidRuntime( 7238): Using default boot image
+12-19 03:10:11.028 I/AndroidRuntime( 7238): Leaving lock profiling enabled
+12-19 03:10:11.083 D/AndroidRuntime( 7238): Calling main entry com.android.commands.am.Am
+12-19 03:10:11.732 E/ontajpro.studio( 7251): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:10:11.733 W/ORTTelemetry( 7251): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:10:11.733 W/ORTTelemetry( 7251): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:10:11.733 W/ORTTelemetry( 7251): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:10:11.733 W/ORTTelemetry( 7251): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:10:11.733 W/ORTTelemetry( 7251): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:10:11.909 D/CoreBackPreview(  522): Window{5573a24 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8719189, mPriority=0, mIsAnimationCallback=false}
+12-19 03:10:12.315 D/CoreBackPreview(  522): Window{df4f9ec u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f2dc8d8, mPriority=0, mIsAnimationCallback=false}
+12-19 03:10:12.895 D/CoreBackPreview(  522): Window{5573a24 u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:10:21.534 I/Acceptance( 7251): PASS gestures
+12-19 03:10:21.745 E/System  ( 7251): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:10:21.930 D/CoreBackPreview(  522): Window{95b8d17 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@101e3b3, mPriority=0, mIsAnimationCallback=false}
+12-19 03:10:22.126 D/CoreBackPreview(  522): Window{82b6aa5 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@642f734, mPriority=0, mIsAnimationCallback=false}
+12-19 03:10:22.451 D/CoreBackPreview(  522): Window{95b8d17 u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:10:23.196 D/CoreBackPreview(  522): Window{82b6aa5 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:10:23.386 D/CoreBackPreview(  522): Window{df4f9ec u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:10:23.476 I/AndroidRuntime( 7238): VM exiting with result code 0.
+12-19 03:10:23.633 D/AndroidRuntime( 7564): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:10:23.636 I/AndroidRuntime( 7564): Using default boot image
+12-19 03:10:23.637 I/AndroidRuntime( 7564): Leaving lock profiling enabled
+12-19 03:10:23.700 D/AndroidRuntime( 7564): Calling main entry com.android.commands.am.Am
+12-19 03:10:24.488 E/ontajpro.studio( 7577): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:10:24.490 W/ORTTelemetry( 7577): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:10:24.490 W/ORTTelemetry( 7577): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:10:24.490 W/ORTTelemetry( 7577): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:10:24.490 W/ORTTelemetry( 7577): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:10:24.490 W/ORTTelemetry( 7577): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:10:24.900 I/Acceptance( 7577): Shader SHAKE changed 0.45243055555555556
+12-19 03:10:25.064 I/Acceptance( 7577): Shader ZOOM_PULSE changed 0.11694444444444445
+12-19 03:10:25.209 I/Acceptance( 7577): Shader DISTORTION changed 0.12166666666666667
+12-19 03:10:25.328 I/Acceptance( 7577): Shader PIXELATE changed 0.10319444444444445
+12-19 03:10:25.463 I/Acceptance( 7577): Shader BLUR changed 0.3696527777777778
+12-19 03:10:25.635 I/Acceptance( 7577): Shader GAUSSIAN changed 0.38840277777777776
+12-19 03:10:25.765 I/Acceptance( 7577): Shader MOTION_BLUR changed 0.4179861111111111
+12-19 03:10:25.848 I/Acceptance( 7577): Shader SHARPEN changed 0.07125
+12-19 03:10:25.950 I/Acceptance( 7577): Shader NEON changed 1.0
+12-19 03:10:26.120 I/Acceptance( 7577): Shader GLOW changed 0.7225694444444445
+12-19 03:10:26.203 I/Acceptance( 7577): Shader LIGHT_LEAK changed 0.6965277777777777
+12-19 03:10:26.315 I/Acceptance( 7577): Shader PARTICLES changed 0.027083333333333334
+12-19 03:10:26.385 I/Acceptance( 7577): Shader COLOR_SHIFT changed 0.7144444444444444
+12-19 03:10:26.466 I/Acceptance( 7577): Shader RGB_SPLIT changed 0.2528472222222222
+12-19 03:10:26.571 I/Acceptance( 7577): Shader CHROMATIC changed 0.1413888888888889
+12-19 03:10:26.683 I/Acceptance( 7577): Shader GLITCH changed 0.17291666666666666
+12-19 03:10:26.829 I/Acceptance( 7577): Shader RETRO changed 1.0
+12-19 03:10:26.926 I/Acceptance( 7577): Shader VHS changed 0.97375
+12-19 03:10:27.021 I/Acceptance( 7577): Shader NOISE changed 0.9929861111111111
+12-19 03:10:27.110 I/Acceptance( 7577): Shader GRAIN changed 0.8674305555555556
+12-19 03:10:27.178 I/Acceptance( 7577): Shader VIGNETTE changed 0.7113888888888888
+12-19 03:10:27.285 I/Acceptance( 7577): Shader RADIAL_BLUR changed 0.47055555555555556
+12-19 03:10:27.426 I/Acceptance( 7577): Shader SPIN_BLUR changed 0.3809722222222222
+12-19 03:10:27.575 I/Acceptance( 7577): Shader TILT_SHIFT changed 0.738125
+12-19 03:10:27.781 I/Acceptance( 7577): Shader BOKEH_BLUR changed 0.4529861111111111
+12-19 03:10:27.941 I/Acceptance( 7577): Shader EDGE_BLUR changed 0.8554166666666667
+12-19 03:10:28.086 I/Acceptance( 7577): Shader CLARITY changed 0.30756944444444445
+12-19 03:10:28.235 I/Acceptance( 7577): Shader SUN_RAYS changed 0.9046527777777778
+12-19 03:10:28.343 I/Acceptance( 7577): Shader LENS_FLARE changed 0.4640972222222222
+12-19 03:10:28.415 I/Acceptance( 7577): Shader STROBE changed 1.0
+12-19 03:10:28.491 I/Acceptance( 7577): Shader SPOTLIGHT changed 0.9747222222222223
+12-19 03:10:28.593 I/Acceptance( 7577): Shader RAINBOW changed 0.9644444444444444
+12-19 03:10:28.759 I/Acceptance( 7577): Shader BOKEH_LIGHTS changed 0.20083333333333334
+12-19 03:10:28.865 I/Acceptance( 7577): Shader SPARKLE changed 0.04159722222222222
+12-19 03:10:28.976 I/Acceptance( 7577): Shader AURORA changed 0.9886111111111111
+12-19 03:10:29.002 E/System  ( 7577): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:10:29.083 I/Acceptance( 7577): Shader LIGHT_RING changed 0.10729166666666666
+12-19 03:10:29.243 I/Acceptance( 7577): Shader ANAMORPHIC changed 0.47631944444444446
+12-19 03:10:29.436 I/Acceptance( 7577): Shader STARBURST changed 0.4891666666666667
+12-19 03:10:29.534 I/Acceptance( 7577): Shader PRISM changed 0.45319444444444446
+12-19 03:10:29.632 I/Acceptance( 7577): Shader DISCO changed 1.0
+12-19 03:10:29.730 I/Acceptance( 7577): Shader LASER changed 0.9875
+12-19 03:10:29.851 I/Acceptance( 7577): Shader NEON_FRAME changed 0.2457638888888889
+12-19 03:10:29.923 I/Acceptance( 7577): Shader WINDOW_SHADOW changed 0.9930555555555556
+12-19 03:10:29.988 I/Acceptance( 7577): Shader INVERT changed 1.0
+12-19 03:10:30.056 I/Acceptance( 7577): Shader POSTERIZE changed 0.9647916666666667
+12-19 03:10:30.126 I/Acceptance( 7577): Shader THRESHOLD changed 0.9647916666666667
+12-19 03:10:30.193 I/Acceptance( 7577): Shader THERMAL changed 0.9647222222222223
+12-19 03:10:30.280 I/Acceptance( 7577): Shader NIGHT_VISION changed 1.0
+12-19 03:10:30.377 I/Acceptance( 7577): Shader DIGITAL_RAIN changed 1.0
+12-19 03:10:30.453 I/Acceptance( 7577): Shader SCANLINES changed 1.0
+12-19 03:10:30.544 I/Acceptance( 7577): Shader CRT changed 0.9999305555555555
+12-19 03:10:30.622 I/Acceptance( 7577): Shader LED_SCREEN changed 0.9800694444444444
+12-19 03:10:30.698 I/Acceptance( 7577): Shader HEX_PIXEL changed 0.32090277777777776
+12-19 03:10:30.780 I/Acceptance( 7577): Shader RING_PIXEL changed 0.11340277777777778
+12-19 03:10:30.866 I/Acceptance( 7577): Shader BLOCK_SHIFT changed 0.5769444444444445
+12-19 03:10:30.950 I/Acceptance( 7577): Shader COLOR_SPLASH changed 0.4677777777777778
+12-19 03:10:31.030 I/Acceptance( 7577): Shader PSYCHEDELIC changed 1.0
+12-19 03:10:31.110 I/Acceptance( 7577): Shader X_RAY changed 0.9995138888888889
+12-19 03:10:31.178 I/Acceptance( 7577): Shader SOLARIZE changed 1.0
+12-19 03:10:31.270 I/Acceptance( 7577): Shader HOLOGRAM changed 1.0
+12-19 03:10:31.348 I/Acceptance( 7577): Shader HANDHELD changed 1.0
+12-19 03:10:31.426 I/Acceptance( 7577): Shader DITHER changed 0.9998611111111111
+12-19 03:10:31.537 I/Acceptance( 7577): Shader VIEWFINDER changed 0.8784722222222222
+12-19 03:10:31.619 I/Acceptance( 7577): Shader SYNTH_GRID changed 0.8001388888888888
+12-19 03:10:31.692 I/Acceptance( 7577): Shader LETTERBOX changed 0.4
+12-19 03:10:31.778 I/Acceptance( 7577): Shader DUST changed 0.8763888888888889
+12-19 03:10:31.881 I/Acceptance( 7577): Shader FILM_BURN changed 0.7197916666666667
+12-19 03:10:31.950 I/Acceptance( 7577): Shader BLEACH changed 0.9645833333333333
+12-19 03:10:32.019 I/Acceptance( 7577): Shader DUOTONE changed 0.9840972222222222
+12-19 03:10:32.097 I/Acceptance( 7577): Shader FRAME_JUMP changed 1.0
+12-19 03:10:32.167 I/Acceptance( 7577): Shader INSTANT_PHOTO changed 1.0
+12-19 03:10:32.250 I/Acceptance( 7577): Shader FILM_STRIP changed 0.8138888888888889
+12-19 03:10:32.339 I/Acceptance( 7577): Shader SKETCH changed 0.9450694444444444
+12-19 03:10:32.488 I/Acceptance( 7577): Shader CARTOON changed 0.9672916666666667
+12-19 03:10:32.589 I/Acceptance( 7577): Shader HALFTONE changed 0.9934722222222222
+12-19 03:10:32.667 I/Acceptance( 7577): Shader CROSSHATCH changed 1.0
+12-19 03:10:32.747 I/Acceptance( 7577): Shader EMBOSS changed 0.9992361111111111
+12-19 03:10:32.997 I/Acceptance( 7577): Shader OIL_PAINT changed 0.7889583333333333
+12-19 03:10:33.083 I/Acceptance( 7577): Shader TRIANGLES changed 0.5078472222222222
+12-19 03:10:33.191 I/Acceptance( 7577): Shader STAINED_GLASS changed 0.9155555555555556
+12-19 03:10:33.273 I/Acceptance( 7577): Shader POP_ART changed 1.0
+12-19 03:10:33.371 I/Acceptance( 7577): Shader WATERCOLOR changed 0.9753472222222223
+12-19 03:10:33.455 I/Acceptance( 7577): Shader BLUEPRINT changed 1.0
+12-19 03:10:33.548 I/Acceptance( 7577): Shader CHALKBOARD changed 0.9986111111111111
+12-19 03:10:33.630 I/Acceptance( 7577): Shader SPEED_LINES changed 0.3904166666666667
+12-19 03:10:33.705 I/Acceptance( 7577): Shader MIRROR changed 0.2286111111111111
+12-19 03:10:33.794 I/Acceptance( 7577): Shader KALEIDOSCOPE changed 0.851875
+12-19 03:10:33.870 I/Acceptance( 7577): Shader FISHEYE changed 0.8804861111111111
+12-19 03:10:33.950 I/Acceptance( 7577): Shader SWIRL changed 0.315625
+12-19 03:10:34.034 I/Acceptance( 7577): Shader RIPPLE changed 0.7227777777777777
+12-19 03:10:34.113 I/Acceptance( 7577): Shader HEAT_HAZE changed 0.099375
+12-19 03:10:34.189 I/Acceptance( 7577): Shader TILE changed 0.92625
+12-19 03:10:34.267 I/Acceptance( 7577): Shader PANELS changed 0.6749305555555556
+12-19 03:10:34.336 I/Acceptance( 7577): Shader QUAD_MIRROR changed 0.9050694444444445
+12-19 03:10:34.433 I/Acceptance( 7577): Shader SPHERE changed 0.9764583333333333
+12-19 03:10:34.528 I/Acceptance( 7577): Shader TUNNEL changed 0.9890972222222222
+12-19 03:10:34.609 I/Acceptance( 7577): Shader GLASS_TILES changed 0.8303472222222222
+12-19 03:10:34.725 I/Acceptance( 7577): Shader SHATTER changed 0.9302777777777778
+12-19 03:10:34.801 I/Acceptance( 7577): Shader TILT_3D changed 0.6348611111111111
+12-19 03:10:34.884 I/Acceptance( 7577): Shader DOUBLE_VISION changed 0.45
+12-19 03:10:34.982 I/Acceptance( 7577): Shader ECHO_ZOOM changed 0.9020138888888889
+12-19 03:10:35.058 I/Acceptance( 7577): Shader ROLL changed 0.9999305555555555
+12-19 03:10:35.130 I/Acceptance( 7577): Shader SQUASH changed 0.7141666666666666
+12-19 03:10:35.224 I/Acceptance( 7577): Shader RAIN changed 0.9977777777777778
+12-19 03:10:35.329 I/Acceptance( 7577): Shader SNOW changed 0.07416666666666667
+12-19 03:10:35.412 I/Acceptance( 7577): Shader FOG changed 0.8132638888888889
+12-19 03:10:35.510 I/Acceptance( 7577): Shader LIGHTNING changed 1.0
+12-19 03:10:35.614 I/Acceptance( 7577): Shader FIRE changed 0.3310416666666667
+12-19 03:10:35.772 I/Acceptance( 7577): Shader BUBBLES changed 0.096875
+12-19 03:10:35.877 I/Acceptance( 7577): Shader CONFETTI changed 0.08597222222222223
+12-19 03:10:35.960 I/Acceptance( 7577): Shader HEARTS changed 0.085625
+12-19 03:10:36.164 I/Acceptance( 7577): Shader FIREFLIES changed 0.9466666666666667
+12-19 03:10:36.270 I/Acceptance( 7577): Shader LEAVES changed 0.14993055555555557
+12-19 03:10:36.355 I/Acceptance( 7577): Shader SMOKE changed 0.315
+12-19 03:10:36.435 I/Acceptance( 7577): Shader UNDERWATER changed 1.0
+12-19 03:10:36.608 I/Acceptance( 7577): Shader RAIN_ON_LENS changed 0.2076388888888889
+12-19 03:10:36.690 I/Acceptance( 7577): Shader FROST changed 0.8427777777777777
+12-19 03:10:36.780 I/Acceptance( 7577): Shader GALAXY changed 0.9998611111111111
+12-19 03:10:36.858 I/Acceptance( 7577): Shader SANDSTORM changed 0.8975694444444444
+12-19 03:10:37.119 I/Acceptance( 7577): Shader FIREWORKS changed 0.9719444444444445
+12-19 03:10:37.200 I/Acceptance( 7577): Shader TEAL_ORANGE changed 0.9890277777777777
+12-19 03:10:37.268 I/Acceptance( 7577): Shader SEPIA_TONE changed 1.0
+12-19 03:10:37.337 I/Acceptance( 7577): Shader CROSS_PROCESS changed 0.9472222222222222
+12-19 03:10:37.436 I/Acceptance( 7577): Shader FADED_FILM changed 0.9997222222222222
+12-19 03:10:37.548 I/Acceptance( 7577): Shader KODAK_WARM changed 1.0
+12-19 03:10:37.739 I/Acceptance( 7577): Shader FUJI_GREEN changed 1.0
+12-19 03:10:37.850 I/Acceptance( 7577): Shader CYBERPUNK changed 1.0
+12-19 03:10:38.000 I/Acceptance( 7577): Shader MATRIX_GREEN changed 1.0
+12-19 03:10:38.122 I/Acceptance( 7577): Shader GOLDEN_HOUR changed 1.0
+12-19 03:10:38.241 I/Acceptance( 7577): Shader MOONLIGHT changed 1.0
+12-19 03:10:38.354 I/Acceptance( 7577): Shader NOIR changed 0.9647916666666667
+12-19 03:10:38.477 I/Acceptance( 7577): Shader INFRARED changed 1.0
+12-19 03:10:38.590 I/Acceptance( 7577): Shader SPLIT_TONE changed 1.0
+12-19 03:10:38.698 I/Acceptance( 7577): Shader HUE_CYCLE changed 0.714375
+12-19 03:10:38.778 I/Acceptance( 7577): Shader PASTEL changed 0.9647222222222223
+12-19 03:10:38.885 I/Acceptance( 7577): Shader HIGH_KEY changed 0.9647916666666667
+12-19 03:10:38.970 I/Acceptance( 7577): Shader LOW_KEY changed 1.0
+12-19 03:10:39.041 I/Acceptance( 7577): Shader VIBRANCE changed 0.7144444444444444
+12-19 03:10:39.149 I/Acceptance( 7577): Shader GRADIENT_MAP changed 1.0
+12-19 03:10:39.251 I/Acceptance( 7577): Shader SUNSET_GRADIENT changed 1.0
+12-19 03:10:39.322 I/Acceptance( 7577): Shader COLOR_WASH changed 1.0
+12-19 03:10:39.403 I/Acceptance( 7577): Shader TECHNICOLOR changed 0.9647916666666667
+12-19 03:10:39.474 I/Acceptance( 7577): Shader CHROME changed 0.9647916666666667
+12-19 03:10:39.558 I/Acceptance( 7577): Shader AUTUMN changed 0.875
+12-19 03:10:39.627 I/Acceptance( 7577): Shader WINTER changed 1.0
+12-19 03:10:39.693 I/Acceptance( 7577): Shader SPRING changed 1.0
+12-19 03:10:39.772 I/Acceptance( 7577): Shader NEON_NIGHTS changed 1.0
+12-19 03:10:39.845 I/Acceptance( 7577): Shader LOMO changed 1.0
+12-19 03:10:39.916 I/Acceptance( 7577): Shader AQUA changed 1.0
+12-19 03:10:39.986 I/Acceptance( 7577): Shader RED_ALERT changed 1.0
+12-19 03:10:40.074 I/Acceptance( 7577): Shader LIGHT_SWEEP changed 0.17631944444444445
+12-19 03:10:40.161 I/Acceptance( 7577): Shader PULSE_GLOW changed 0.9645833333333333
+12-19 03:10:40.272 I/Acceptance( 7577): Shader FLASH changed 0.9645833333333333
+12-19 03:10:40.390 I/Acceptance( 7577): Shader HALO changed 0.6490972222222222
+12-19 03:10:40.510 I/Acceptance( 7577): Shader DREAMY changed 0.9645833333333333
+12-19 03:10:40.628 I/Acceptance( 7577): Shader STAGE_LIGHTS changed 0.9996527777777777
+12-19 03:10:40.734 I/Acceptance( 7577): Shader CAUSTICS changed 0.6123611111111111
+12-19 03:10:40.857 I/Acceptance( 7577): Shader TWINKLE changed 0.0575
+12-19 03:10:41.011 I/Acceptance( 7577): Shader ORBS changed 0.030625
+12-19 03:10:41.117 I/Acceptance( 7577): Shader EDGE_GLOW changed 1.0
+12-19 03:10:41.200 I/Acceptance( 7577): Shader COLOR_LIGHT changed 1.0
+12-19 03:10:41.275 I/Acceptance( 7577): Shader SHIMMER changed 0.12979166666666667
+12-19 03:10:41.363 I/Acceptance( 7577): Shader DATAMOSH changed 0.23506944444444444
+12-19 03:10:41.461 I/Acceptance( 7577): Shader PIXEL_SORT changed 0.26375
+12-19 03:10:41.541 I/Acceptance( 7577): Shader BIT_CRUSH changed 0.9595833333333333
+12-19 03:10:41.620 I/Acceptance( 7577): Shader GAMEBOY changed 1.0
+12-19 03:10:41.690 I/Acceptance( 7577): Shader EIGHT_BIT changed 0.9156944444444445
+12-19 03:10:41.761 I/Acceptance( 7577): Shader SIGNAL_LOSS changed 0.2679166666666667
+12-19 03:10:41.831 I/Acceptance( 7577): Shader INTERLACE changed 0.5
+12-19 03:10:41.914 I/Acceptance( 7577): Shader TV_STATIC changed 0.98375
+12-19 03:10:42.013 I/Acceptance( 7577): Shader RGB_WAVE changed 0.07104166666666667
+12-19 03:10:42.113 I/Acceptance( 7577): Shader NEGATIVE_FLASH changed 1.0
+12-19 03:10:42.213 I/Acceptance( 7577): Shader SPECTRUM changed 1.0
+12-19 03:10:42.306 I/Acceptance( 7577): Shader BINARY changed 1.0
+12-19 03:10:42.408 I/Acceptance( 7577): Shader SUPER8 changed 1.0
+12-19 03:10:42.512 I/Acceptance( 7577): Shader SILENT_FILM changed 0.9711805555555556
+12-19 03:10:42.637 I/Acceptance( 7577): Shader FILM_FLICKER changed 1.0
+12-19 03:10:42.827 I/Acceptance( 7577): Shader OLD_TV changed 0.9982638888888888
+12-19 03:10:42.966 I/Acceptance( 7577): Shader FILM_GATE changed 0.09458333333333334
+12-19 03:10:43.251 I/Acceptance( 7577): Shader HALATION changed 0.5918055555555556
+12-19 03:10:43.385 I/Acceptance( 7577): Shader OVEREXPOSED changed 0.8747916666666666
+12-19 03:10:43.567 I/Acceptance( 7577): Shader DAGUERREOTYPE changed 1.0
+12-19 03:10:43.669 I/Acceptance( 7577): Shader COLOR_PENCIL changed 0.9558333333333333
+12-19 03:10:43.760 I/Acceptance( 7577): Shader INK changed 1.0
+12-19 03:10:43.859 I/Acceptance( 7577): Shader COMIC changed 0.9672222222222222
+12-19 03:10:43.951 I/Acceptance( 7577): Shader NEON_EDGES changed 1.0
+12-19 03:10:44.024 I/Acceptance( 7577): Shader MOSAIC_TILES changed 0.6799305555555556
+12-19 03:10:44.103 I/Acceptance( 7577): Shader CROSS_STITCH changed 0.6815972222222222
+12-19 03:10:44.194 I/Acceptance( 7577): Shader CHARCOAL changed 0.9864583333333333
+12-19 03:10:44.268 I/Acceptance( 7577): Shader PAPER changed 0.9014583333333334
+12-19 03:10:44.383 I/Acceptance( 7577): Shader PAINT_DABS changed 0.17423611111111112
+12-19 03:10:44.533 I/Acceptance( 7577): Shader CELLS changed 0.24069444444444443
+12-19 03:10:44.619 I/Acceptance( 7577): Shader LINO_CUT changed 1.0
+12-19 03:10:44.707 I/Acceptance( 7577): Shader WAVE changed 0.09298611111111112
+12-19 03:10:44.790 I/Acceptance( 7577): Shader PINCH changed 0.2654166666666667
+12-19 03:10:44.865 I/Acceptance( 7577): Shader BULGE changed 0.24513888888888888
+12-19 03:10:44.935 I/Acceptance( 7577): Shader SLOW_ZOOM changed 0.6779166666666666
+12-19 03:10:45.014 I/Acceptance( 7577): Shader DRIFT changed 0.5976388888888889
+12-19 03:10:45.097 I/Acceptance( 7577): Shader VORTEX changed 0.42736111111111114
+12-19 03:10:45.179 I/Acceptance( 7577): Shader TRIPLE changed 0.6666666666666666
+12-19 03:10:45.280 I/Acceptance( 7577): Shader POLAR changed 0.8576388888888888
+12-19 03:10:45.450 I/Acceptance( 7577): Shader STARFIELD changed 1.0
+12-19 03:10:45.613 I/Acceptance( 7577): Shader PETALS changed 0.011041666666666667
+12-19 03:10:45.772 I/Acceptance( 7577): Shader EMBERS changed 0.7104861111111112
+12-19 03:10:45.848 I/Acceptance( 7577): Shader CLOUD_SHADOWS changed 0.28319444444444447
+12-19 03:10:46.045 I/Acceptance( 7577): Shader SKIN_SMOOTH changed 0.6380555555555556
+12-19 03:10:46.136 I/Acceptance( 7577): Shader ENHANCE changed 0.7622916666666667
+12-19 03:10:46.250 I/Acceptance( 7577): Shader DENOISE changed 0.465
+12-19 03:10:46.329 I/Acceptance( 7577): Shader SKY_SWAP changed 0.1373611111111111
+12-19 03:10:46.407 I/Acceptance( 7577): Shader BEAT_ZOOM changed 0.0913888888888889
+12-19 03:10:46.493 I/Acceptance( 7577): Shader BEAT_FLASH changed 0.8486111111111111
+12-19 03:10:46.592 I/Acceptance( 7577): Shader LENS_FIX changed 0.31
+12-19 03:10:46.671 I/Acceptance( 7577): Shader PHONE_FRAME changed 0.58875
+12-19 03:10:46.746 I/Acceptance( 7577): Shader TV_FRAME changed 0.9363194444444445
+12-19 03:10:46.815 I/Acceptance( 7577): Shader VIVID changed 0.9647916666666667
+12-19 03:10:46.823 I/Acceptance( 7577): Shader WARM changed 1.0
+12-19 03:10:46.831 I/Acceptance( 7577): Shader COOL changed 1.0
+12-19 03:10:46.838 I/Acceptance( 7577): Shader CINEMA changed 0.9509027777777778
+12-19 03:10:46.848 I/Acceptance( 7577): Shader MONO changed 0.9604861111111112
+12-19 03:10:46.856 I/Acceptance( 7577): Shader NOIR changed 0.9647916666666667
+12-19 03:10:46.863 I/Acceptance( 7577): Shader SEPIA changed 1.0
+12-19 03:10:46.871 I/Acceptance( 7577): Shader FADE changed 1.0
+12-19 03:10:46.878 I/Acceptance( 7577): Shader VINTAGE changed 1.0
+12-19 03:10:46.886 I/Acceptance( 7577): Shader CLEAN changed 0.9988888888888889
+12-19 03:10:46.893 I/Acceptance( 7577): Shader BRIGHT changed 0.9647916666666667
+12-19 03:10:46.901 I/Acceptance( 7577): Shader AIRY changed 0.9647916666666667
+12-19 03:10:46.909 I/Acceptance( 7577): Shader PUNCHY changed 0.9647916666666667
+12-19 03:10:46.916 I/Acceptance( 7577): Shader SOFT changed 0.9994444444444445
+12-19 03:10:46.924 I/Acceptance( 7577): Shader CRISP changed 0.96375
+12-19 03:10:46.931 I/Acceptance( 7577): Shader DEEP changed 0.8392361111111111
+12-19 03:10:46.939 I/Acceptance( 7577): Shader LIFT changed 0.8394444444444444
+12-19 03:10:46.947 I/Acceptance( 7577): Shader CALM changed 0.9999305555555555
+12-19 03:10:46.956 I/Acceptance( 7577): Shader RICH changed 1.0
+12-19 03:10:46.964 I/Acceptance( 7577): Shader PORTRAIT changed 1.0
+12-19 03:10:46.971 I/Acceptance( 7577): Shader PEACH changed 0.9648611111111111
+12-19 03:10:46.979 I/Acceptance( 7577): Shader ROSY changed 0.9033333333333333
+12-19 03:10:46.986 I/Acceptance( 7577): Shader GOLDEN_SKIN changed 1.0
+12-19 03:10:46.994 I/Acceptance( 7577): Shader PORCELAIN changed 0.9647916666666667
+12-19 03:10:47.001 I/Acceptance( 7577): Shader HONEY changed 1.0
+12-19 03:10:47.009 I/Acceptance( 7577): Shader BLUSH changed 0.8542361111111111
+12-19 03:10:47.017 I/Acceptance( 7577): Shader STUDIO changed 0.7254166666666667
+12-19 03:10:47.024 I/Acceptance( 7577): Shader MORNING changed 0.9997222222222222
+12-19 03:10:47.032 I/Acceptance( 7577): Shader BRONZE changed 0.9647222222222223
+12-19 03:10:47.039 I/Acceptance( 7577): Shader BLOCKBUSTER changed 1.0
+12-19 03:10:47.047 I/Acceptance( 7577): Shader TEAL_ORANGE changed 0.8814583333333333
+12-19 03:10:47.055 I/Acceptance( 7577): Shader DRAMA changed 0.8739583333333333
+12-19 03:10:47.066 I/Acceptance( 7577): Shader THRILLER changed 0.9640277777777778
+12-19 03:10:47.086 I/Acceptance( 7577): Shader HORROR changed 1.0
+12-19 03:10:47.094 I/Acceptance( 7577): Shader SCI_FI changed 0.8545138888888889
+12-19 03:10:47.101 I/Acceptance( 7577): Shader WESTERN changed 0.9647916666666667
+12-19 03:10:47.109 I/Acceptance( 7577): Shader EPIC changed 0.9648611111111111
+12-19 03:10:47.116 I/Acceptance( 7577): Shader INDIE changed 0.9183333333333333
+12-19 03:10:47.124 I/Acceptance( 7577): Shader NOSTALGIA changed 0.9568055555555556
+12-19 03:10:47.132 I/Acceptance( 7577): Shader ROMANCE changed 0.9647916666666667
+12-19 03:10:47.139 I/Acceptance( 7577): Shader DOCUMENTARY changed 0.813125
+12-19 03:10:47.147 I/Acceptance( 7577): Shader MIDNIGHT_BLUE changed 1.0
+12-19 03:10:47.155 I/Acceptance( 7577): Shader DIGITAL_GREEN changed 0.9644444444444444
+12-19 03:10:47.162 I/Acceptance( 7577): Shader SEVENTIES changed 0.9999305555555555
+12-19 03:10:47.170 I/Acceptance( 7577): Shader EIGHTIES changed 0.9644444444444444
+12-19 03:10:47.177 I/Acceptance( 7577): Shader NINETIES changed 1.0
+12-19 03:10:47.185 I/Acceptance( 7577): Shader OLD_PHOTO changed 1.0
+12-19 03:10:47.194 I/Acceptance( 7577): Shader FADED_PRINT changed 1.0
+12-19 03:10:47.202 I/Acceptance( 7577): Shader CROSS_PROCESS changed 1.0
+12-19 03:10:47.210 I/Acceptance( 7577): Shader INSTANT changed 1.0
+12-19 03:10:47.218 I/Acceptance( 7577): Shader SLIDE_FILM changed 0.9647916666666667
+12-19 03:10:47.226 I/Acceptance( 7577): Shader EXPIRED changed 1.0
+12-19 03:10:47.234 I/Acceptance( 7577): Shader RETRO_RED changed 0.9422222222222222
+12-19 03:10:47.241 I/Acceptance( 7577): Shader SUN_BLEACHED changed 0.9997222222222222
+12-19 03:10:47.249 I/Acceptance( 7577): Shader ARCHIVE changed 0.9647222222222223
+12-19 03:10:47.257 I/Acceptance( 7577): Shader POSTCARD changed 1.0
+12-19 03:10:47.265 I/Acceptance( 7577): Shader COFFEE changed 0.9644444444444444
+12-19 03:10:47.273 I/Acceptance( 7577): Shader SILVER changed 0.8397916666666667
+12-19 03:10:47.280 I/Acceptance( 7577): Shader SOFT_MONO changed 1.0
+12-19 03:10:47.288 I/Acceptance( 7577): Shader HARD_MONO changed 0.9647916666666667
+12-19 03:10:47.296 I/Acceptance( 7577): Shader RED_LENS changed 0.9647916666666667
+12-19 03:10:47.304 I/Acceptance( 7577): Shader GREEN_LENS changed 0.7144444444444444
+12-19 03:10:47.313 I/Acceptance( 7577): Shader BLUE_LENS changed 0.9647916666666667
+12-19 03:10:47.321 I/Acceptance( 7577): Shader SELENIUM changed 0.9647916666666667
+12-19 03:10:47.329 I/Acceptance( 7577): Shader CYANOTYPE changed 1.0
+12-19 03:10:47.337 I/Acceptance( 7577): Shader PLATINUM changed 0.9650694444444444
+12-19 03:10:47.345 I/Acceptance( 7577): Shader CHARCOAL changed 1.0
+12-19 03:10:47.353 I/Acceptance( 7577): Shader HIGH_KEY changed 0.9647916666666667
+12-19 03:10:47.361 I/Acceptance( 7577): Shader GOLD_TONE changed 1.0
+12-19 03:10:47.369 I/Acceptance( 7577): Shader SUNSET changed 1.0
+12-19 03:10:47.377 I/Acceptance( 7577): Shader GOLDEN_HOUR changed 0.875
+12-19 03:10:47.385 I/Acceptance( 7577): Shader AMBER changed 0.8804861111111111
+12-19 03:10:47.392 I/Acceptance( 7577): Shader DESERT changed 0.9647916666666667
+12-19 03:10:47.401 I/Acceptance( 7577): Shader AUTUMN changed 0.8436111111111111
+12-19 03:10:47.409 I/Acceptance( 7577): Shader CANDLE changed 1.0
+12-19 03:10:47.418 I/Acceptance( 7577): Shader TERRACOTTA changed 1.0
+12-19 03:10:47.427 I/Acceptance( 7577): Shader SUMMER changed 0.9647916666666667
+12-19 03:10:47.435 I/Acceptance( 7577): Shader COPPER changed 0.8441666666666666
+12-19 03:10:47.442 I/Acceptance( 7577): Shader ARCTIC changed 0.9647916666666667
+12-19 03:10:47.450 I/Acceptance( 7577): Shader WINTER changed 0.9647916666666667
+12-19 03:10:47.457 I/Acceptance( 7577): Shader OCEAN changed 0.6473611111111112
+12-19 03:10:47.466 I/Acceptance( 7577): Shader STEEL changed 0.9647916666666667
+12-19 03:10:47.473 I/Acceptance( 7577): Shader FROSTY changed 1.0
+12-19 03:10:47.481 I/Acceptance( 7577): Shader MINT changed 0.9647916666666667
+12-19 03:10:47.489 I/Acceptance( 7577): Shader LAVENDER changed 1.0
+12-19 03:10:47.496 I/Acceptance( 7577): Shader BLUE_HOUR changed 1.0
+12-19 03:10:47.504 I/Acceptance( 7577): Shader GLACIER changed 0.9647222222222223
+12-19 03:10:47.511 I/Acceptance( 7577): Shader FOREST changed 0.9640277777777778
+12-19 03:10:47.519 I/Acceptance( 7577): Shader SKY changed 0.9993055555555556
+12-19 03:10:47.527 I/Acceptance( 7577): Shader SEA_BREEZE changed 0.9647916666666667
+12-19 03:10:47.534 I/Acceptance( 7577): Shader SPRING changed 0.9647916666666667
+12-19 03:10:47.544 I/Acceptance( 7577): Shader MOUNTAIN changed 0.9993055555555556
+12-19 03:10:47.551 I/Acceptance( 7577): Shader OLD_TOWN changed 0.9647222222222223
+12-19 03:10:47.558 I/Acceptance( 7577): Shader URBAN changed 0.9645138888888889
+12-19 03:10:47.566 I/Acceptance( 7577): Shader GARDEN changed 0.8746527777777777
+12-19 03:10:47.574 I/Acceptance( 7577): Shader BEACH changed 0.9647916666666667
+12-19 03:10:47.582 I/Acceptance( 7577): Shader RAINY changed 0.9916666666666667
+12-19 03:10:47.590 I/Acceptance( 7577): Shader SNOWY changed 0.8748611111111111
+12-19 03:10:47.598 I/Acceptance( 7577): Shader TASTY changed 0.9647222222222223
+12-19 03:10:47.606 I/Acceptance( 7577): Shader FRESH changed 0.9647916666666667
+12-19 03:10:47.613 I/Acceptance( 7577): Shader SPICY changed 0.9647916666666667
+12-19 03:10:47.621 I/Acceptance( 7577): Shader BAKERY changed 1.0
+12-19 03:10:47.629 I/Acceptance( 7577): Shader SWEET changed 0.9647916666666667
+12-19 03:10:47.636 I/Acceptance( 7577): Shader DARK_TABLE changed 1.0
+12-19 03:10:47.644 I/Acceptance( 7577): Shader CAFE changed 0.9651388888888889
+12-19 03:10:47.654 I/Acceptance( 7577): Shader CITY_NIGHT changed 0.9647222222222223
+12-19 03:10:47.661 I/Acceptance( 7577): Shader NEON_NIGHT changed 0.9998611111111111
+12-19 03:10:47.669 I/Acceptance( 7577): Shader MOONLIGHT changed 1.0
+12-19 03:10:47.677 I/Acceptance( 7577): Shader LOW_LIGHT changed 0.9647916666666667
+12-19 03:10:47.685 I/Acceptance( 7577): Shader STREET_LAMPS changed 1.0
+12-19 03:10:47.693 I/Acceptance( 7577): Shader PARTY changed 0.9647222222222223
+12-19 03:10:47.700 I/Acceptance( 7577): Shader DUSK changed 0.9047916666666667
+12-19 03:10:47.708 I/Acceptance( 7577): Shader CANDY changed 0.9994444444444445
+12-19 03:10:47.715 I/Acceptance( 7577): Shader INFRARED changed 0.9647916666666667
+12-19 03:10:47.723 I/Acceptance( 7577): Shader ALIEN changed 0.7144444444444444
+12-19 03:10:47.730 I/Acceptance( 7577): Shader DREAM changed 1.0
+12-19 03:10:47.738 I/Acceptance( 7577): Shader ACID changed 0.9647916666666667
+12-19 03:10:47.746 I/Acceptance( 7577): Shader PINK_BLUE changed 0.9565972222222222
+12-19 03:10:47.753 I/Acceptance( 7577): Shader VIOLET changed 0.7401388888888889
+12-19 03:10:47.761 I/Acceptance( 7577): Shader HEAT changed 0.9647916666666667
+12-19 03:10:47.769 I/Acceptance( 7577): Shader EXPOSURE changed 0.9647916666666667
+12-19 03:10:47.778 I/Acceptance( 7577): Shader BRIGHTNESS changed 0.9647916666666667
+12-19 03:10:47.786 I/Acceptance( 7577): Shader CONTRAST changed 0.9647222222222223
+12-19 03:10:47.793 I/Acceptance( 7577): Shader SATURATION changed 0.7142361111111111
+12-19 03:10:47.801 I/Acceptance( 7577): Shader TEMPERATURE changed 1.0
+12-19 03:10:47.808 I/Acceptance( 7577): Shader TINT changed 1.0
+12-19 03:10:47.816 I/Acceptance( 7577): Shader HIGHLIGHTS changed 0.3351388888888889
+12-19 03:10:47.825 I/Acceptance( 7577): Shader SHADOWS changed 0.5181944444444444
+12-19 03:10:47.902 I/Acceptance( 7577): Shader MIX_DISSOLVE changed 1.0
+12-19 03:10:47.990 I/Acceptance( 7577): Shader MIX_PUSH_LEFT changed 0.9333333333333333
+12-19 03:10:48.078 I/Acceptance( 7577): Shader MIX_PUSH_UP changed 1.0
+12-19 03:10:48.190 I/Acceptance( 7577): Shader MIX_COVER changed 0.9333333333333333
+12-19 03:10:48.265 I/Acceptance( 7577): Shader MIX_WIPE changed 0.4814583333333333
+12-19 03:10:48.341 I/Acceptance( 7577): Shader MIX_CIRCLE changed 0.44854166666666667
+12-19 03:10:48.417 I/Acceptance( 7577): Shader MIX_ZOOM changed 0.9954166666666666
+12-19 03:10:48.500 I/Acceptance( 7577): Shader MIX_DOORS changed 0.4745138888888889
+12-19 03:10:48.589 I/Acceptance( 7577): Shader MIX_BLINDS changed 0.3
+12-19 03:10:48.687 I/Acceptance( 7577): Shader MIX_BLOCKS changed 0.401875
+12-19 03:10:48.757 I/Acceptance( 7577): Shader FADE_BLACK changed 1.0
+12-19 03:10:48.811 I/Acceptance( 7577): Shader FLASH changed 0.9644444444444444
+12-19 03:10:48.885 I/Acceptance( 7577): Shader ZOOM changed 0.8797916666666666
+12-19 03:10:48.944 I/Acceptance( 7577): Shader SLIDE changed 1.0
+12-19 03:10:49.010 I/Acceptance( 7577): Shader SPIN changed 0.9683333333333334
+12-19 03:10:49.100 I/Acceptance( 7577): Shader BLUR changed 0.4495138888888889
+12-19 03:10:49.178 I/Acceptance( 7577): Shader GLITCH changed 0.3834722222222222
+12-19 03:10:49.232 I/Acceptance( 7577): Shader WIPE changed 0.5444444444444444
+12-19 03:10:49.296 I/Acceptance( 7577): Shader CIRCLE changed 0.6434027777777778
+12-19 03:10:49.353 I/Acceptance( 7577): Shader FADE_GREY changed 0.875
+12-19 03:10:49.410 I/Acceptance( 7577): Shader NEGATIVE changed 1.0
+12-19 03:10:49.493 I/Acceptance( 7577): Shader FILM_BURN changed 0.9486111111111111
+12-19 03:10:49.552 I/Acceptance( 7577): Shader NOISE_DISSOLVE changed 0.5510416666666667
+12-19 03:10:49.622 I/Acceptance( 7577): Shader LUMA_FADE changed 0.7851388888888889
+12-19 03:10:49.701 I/Acceptance( 7577): Shader LIGHT_SWEEP changed 0.8247222222222222
+12-19 03:10:49.783 I/Acceptance( 7577): Shader WIPE_DOWN changed 0.55
+12-19 03:10:49.847 I/Acceptance( 7577): Shader WIPE_DIAGONAL changed 0.599375
+12-19 03:10:49.903 I/Acceptance( 7577): Shader BARN_DOORS changed 0.5555555555555556
+12-19 03:10:49.956 I/Acceptance( 7577): Shader SHUTTER changed 0.55
+12-19 03:10:50.012 I/Acceptance( 7577): Shader BLINDS changed 0.55
+12-19 03:10:50.068 I/Acceptance( 7577): Shader BLINDS_VERTICAL changed 0.6
+12-19 03:10:50.126 I/Acceptance( 7577): Shader CHECKERBOARD changed 0.5666666666666667
+12-19 03:10:50.183 I/Acceptance( 7577): Shader BLOCKS changed 0.6041666666666666
+12-19 03:10:50.246 I/Acceptance( 7577): Shader STRIPES changed 0.55
+12-19 03:10:50.320 I/Acceptance( 7577): Shader DIAMOND changed 0.578125
+12-19 03:10:50.374 I/Acceptance( 7577): Shader SQUARE changed 0.8
+12-19 03:10:50.434 I/Acceptance( 7577): Shader STAR changed 0.4033333333333333
+12-19 03:10:50.497 I/Acceptance( 7577): Shader HEART changed 0.309375
+12-19 03:10:50.596 I/Acceptance( 7577): Shader CLOCK changed 0.5704861111111111
+12-19 03:10:50.678 I/Acceptance( 7577): Shader DOTS changed 0.4930555555555556
+12-19 03:10:50.744 I/Acceptance( 7577): Shader HEXAGONS changed 0.30722222222222223
+12-19 03:10:50.821 I/Acceptance( 7577): Shader SPIRAL changed 0.5521527777777778
+12-19 03:10:50.898 I/Acceptance( 7577): Shader RINGS changed 0.54875
+12-19 03:10:50.991 I/Acceptance( 7577): Shader ZIGZAG changed 0.5701388888888889
+12-19 03:10:51.071 I/Acceptance( 7577): Shader INK changed 0.60875
+12-19 03:10:51.126 I/Acceptance( 7577): Shader CURTAIN changed 0.5555555555555556
+12-19 03:10:51.184 I/Acceptance( 7577): Shader SLIDE_UP changed 1.0
+12-19 03:10:51.241 I/Acceptance( 7577): Shader SLIDE_DOWN changed 0.9999305555555555
+12-19 03:10:51.301 I/Acceptance( 7577): Shader ZOOM_OUT changed 1.0
+12-19 03:10:51.380 I/Acceptance( 7577): Shader SWIRL changed 0.8735416666666667
+12-19 03:10:51.447 I/Acceptance( 7577): Shader FLIP changed 0.9994444444444445
+12-19 03:10:51.511 I/Acceptance( 7577): Shader FLIP_VERTICAL changed 0.9995833333333334
+12-19 03:10:51.574 I/Acceptance( 7577): Shader DOOR changed 0.9314583333333334
+12-19 03:10:51.643 I/Acceptance( 7577): Shader SHAKE changed 0.7330555555555556
+12-19 03:10:51.723 I/Acceptance( 7577): Shader WHIP_PAN changed 0.8856944444444445
+12-19 03:10:51.786 I/Acceptance( 7577): Shader STRETCH changed 0.6244444444444445
+12-19 03:10:51.858 I/Acceptance( 7577): Shader TV_OFF changed 1.0
+12-19 03:10:51.925 I/Acceptance( 7577): Shader DROP changed 0.9961111111111111
+12-19 03:10:51.985 I/Acceptance( 7577): Shader SPLIT_SLIDE changed 1.0
+12-19 03:10:52.052 I/Acceptance( 7577): Shader SLICES changed 0.93875
+12-19 03:10:52.117 I/Acceptance( 7577): Shader PIXELATE changed 0.8386111111111111
+12-19 03:10:52.181 I/Acceptance( 7577): Shader RIPPLE changed 0.1297222222222222
+12-19 03:10:52.240 I/Acceptance( 7577): Shader WAVE changed 0.31395833333333334
+12-19 03:10:52.301 I/Acceptance( 7577): Shader RGB_SPLIT changed 1.0
+12-19 03:10:52.372 I/Acceptance( 7577): Shader SCANLINES changed 0.6449305555555556
+12-19 03:10:52.449 I/Acceptance( 7577): Shader STATIC changed 0.9896527777777778
+12-19 03:10:52.517 I/Acceptance( 7577): Shader KALEIDOSCOPE changed 0.7484027777777778
+12-19 03:10:52.577 I/Acceptance( 7577): Shader FISHEYE changed 0.8841666666666667
+12-19 03:10:52.639 I/Acceptance( 7577): Shader MELT changed 0.9997916666666666
+12-19 03:10:52.715 I/Acceptance( 7577): Shader FILM_ROLL changed 0.9573611111111111
+12-19 03:10:52.842 I/Acceptance( 7577): Shader CRYSTAL changed 0.8770833333333333
+12-19 03:10:52.919 I/Acceptance( 7577): Shader FROSTED changed 0.5657638888888888
+12-19 03:10:53.235 I/Acceptance( 7577): Shader MASK changed 0.8820138888888889
+12-19 03:10:53.256 I/Acceptance( 7577): Shader KEY changed 0.9384027777777778
+12-19 03:10:54.222 I/AndroidRuntime( 7564): VM exiting with result code 0.
+12-19 03:10:54.296 D/AndroidRuntime( 7738): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:10:54.298 I/AndroidRuntime( 7738): Using default boot image
+12-19 03:10:54.298 I/AndroidRuntime( 7738): Leaving lock profiling enabled
+12-19 03:10:54.350 D/AndroidRuntime( 7738): Calling main entry com.android.commands.am.Am
+12-19 03:10:54.989 E/ontajpro.studio( 7751): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:10:54.991 W/ORTTelemetry( 7751): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:10:54.991 W/ORTTelemetry( 7751): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:10:54.991 W/ORTTelemetry( 7751): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:10:54.991 W/ORTTelemetry( 7751): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:10:54.991 W/ORTTelemetry( 7751): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:10:55.162 D/CoreBackPreview(  522): Window{82b1928 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9ac9fd4, mPriority=0, mIsAnimationCallback=false}
+12-19 03:10:55.532 D/CoreBackPreview(  522): Window{bad78b3 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cb4f26e, mPriority=0, mIsAnimationCallback=false}
+12-19 03:10:56.162 D/CoreBackPreview(  522): Window{82b1928 u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:11:01.301 I/Acceptance( 7751): PASS 20-start
+12-19 03:11:02.713 E/System  ( 7751): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:11:18.385 I/Acceptance( 7751): PASS 21-filter-and-effect
+12-19 03:11:30.395 D/CoreBackPreview(  522): Window{f35f3b2 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@297db75, mPriority=0, mIsAnimationCallback=false}
+12-19 03:11:31.190 D/CoreBackPreview(  522): Window{f35f3b2 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@88941d2, mPriority=0, mIsAnimationCallback=false}
+12-19 03:11:31.418 D/CoreBackPreview(  522): Window{f35f3b2 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b767fcc, mPriority=0, mIsAnimationCallback=false}
+12-19 03:11:31.418 D/CoreBackPreview(  522): Window{f35f3b2 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:11:32.377 I/Acceptance( 7751): PASS 21b-effect-keyframes-and-preset
+12-19 03:11:48.537 I/Acceptance( 7751): PASS 22-adjust-colour
+12-19 03:12:08.631 I/Acceptance( 7751): PASS 23-clip-motion
+12-19 03:12:18.573 I/Acceptance( 7751): PASS 24-transition
+12-19 03:12:20.494 D/CoreBackPreview(  522): Window{bad78b3 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ae41913, mPriority=0, mIsAnimationCallback=false}
+12-19 03:12:21.022 D/CoreBackPreview(  522): Window{bad78b3 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3d62975, mPriority=0, mIsAnimationCallback=false}
+12-19 03:13:28.655 I/Acceptance( 7751): PASS 25-caption-style
+12-19 03:13:38.594 I/Acceptance( 7751): PASS 26-caption-drag
+12-19 03:13:39.150 D/CoreBackPreview(  522): Window{1832a3d u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a8ffd2c, mPriority=0, mIsAnimationCallback=false}
+12-19 03:13:39.441 D/CoreBackPreview(  522): Window{1832a3d u0 نافذة منبثقة}: Setting back callback null
+12-19 03:13:39.678 I/TransformerInternal( 7751): Init 8ed529d [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-19 03:13:50.604 I/TransformerInternal( 7751): Release 8ed529d [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-19 03:13:50.923 I/Acceptance( 7751): PASS 27-export
+12-19 03:13:51.541 I/Acceptance( 7751): PASS 28-verify-output
+12-19 03:13:51.574 D/CoreBackPreview(  522): Window{4e19512 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dc5c599, mPriority=0, mIsAnimationCallback=false}
+12-19 03:13:51.661 D/CoreBackPreview(  522): Window{a1c9da4 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a180cd3, mPriority=0, mIsAnimationCallback=false}
+12-19 03:13:52.001 D/CoreBackPreview(  522): Window{bad78b3 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:13:52.213 I/AndroidRuntime( 7738): VM exiting with result code 0.
+12-19 03:13:52.705 D/CoreBackPreview(  522): Window{4e19512 u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:13:52.861 D/AndroidRuntime( 9171): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:13:52.877 I/AndroidRuntime( 9171): Using default boot image
+12-19 03:13:52.877 I/AndroidRuntime( 9171): Leaving lock profiling enabled
+12-19 03:13:52.974 D/AndroidRuntime( 9171): Calling main entry com.android.commands.am.Am
+12-19 03:13:53.609 E/ontajpro.studio( 9203): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:13:53.610 W/ORTTelemetry( 9203): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:13:53.610 W/ORTTelemetry( 9203): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:13:53.610 W/ORTTelemetry( 9203): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:13:53.610 W/ORTTelemetry( 9203): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:13:53.610 W/ORTTelemetry( 9203): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:13:53.788 D/CoreBackPreview(  522): Window{aa9519d u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ace6a99, mPriority=0, mIsAnimationCallback=false}
+12-19 03:13:54.201 D/CoreBackPreview(  522): Window{7f8e63c u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e5f004b, mPriority=0, mIsAnimationCallback=false}
+12-19 03:13:54.804 D/CoreBackPreview(  522): Window{aa9519d u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:14:00.285 I/Acceptance( 9203): PASS 30-mix-start
+12-19 03:14:01.546 E/System  ( 9203): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:14:03.888 D/MontajMix( 9203): holding clip 0 from 2766666 us (540x960)
+12-19 03:14:04.138 D/MontajMix( 9203): change from clip 0 at 3000000 us: previous picture held
+12-19 03:14:07.785 I/Acceptance( 9203): PASS 31-mix-push
+12-19 03:14:11.105 D/MontajMix( 9203): change from clip 0 at 3500000 us: previous picture held
+12-19 03:14:13.837 I/Acceptance( 9203): Preview stepped-back at 3300 ms: left ffff0000, right ffffdc00
+12-19 03:14:17.253 D/CoreBackPreview(  522): Window{35c3d08 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback null
+12-19 03:14:17.365 D/CoreBackPreview(  522): Window{ae3e914 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9fc2198, mPriority=0, mIsAnimationCallback=false}
+12-19 03:14:17.388 D/CoreBackPreview(  522): Window{4c79302 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback null
+12-19 03:14:17.410 D/CoreBackPreview(  522): Window{e667162 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4b0caba, mPriority=0, mIsAnimationCallback=false}
+12-19 03:14:17.841 I/Acceptance( 9203): Preview before-cut at 2900 ms: left ffff0000, right ffff0000
+12-19 03:14:22.504 I/Acceptance( 9203): Preview stepped-forward at 3300 ms: left ffff0000, right ffffdc00
+12-19 03:14:24.518 D/MontajMix( 9203): holding clip 0 from 2966666 us (540x960)
+12-19 03:14:31.975 D/MontajMix( 9203): holding clip 0 from 2800000 us (540x960)
+12-19 03:14:32.203 D/MontajMix( 9203): change from clip 0 at 3000000 us: previous picture held
+12-19 03:14:37.953 I/Acceptance( 9203): Preview playing showed both: false. Seen 9000:ffff0000/ff01c001
+12-19 03:14:38.292 I/Acceptance( 9203): PASS 32-mix-preview
+12-19 03:14:41.658 D/MontajMix( 9203): holding clip 0 from 2766666 us (540x960)
+12-19 03:14:41.834 D/MontajMix( 9203): change from clip 0 at 3000000 us: previous picture held
+12-19 03:14:50.402 D/MontajMix( 9203): holding clip 1 from 5766667 us (540x960)
+12-19 03:14:51.054 D/MontajMix( 9203): change from clip 1 at 6000000 us: previous picture held
+12-19 03:14:57.854 I/Acceptance( 9203): PASS 33-mix-dissolve
+12-19 03:14:58.814 D/CoreBackPreview(  522): Window{de0dbd4 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a3b6a1f, mPriority=0, mIsAnimationCallback=false}
+12-19 03:14:59.080 D/CoreBackPreview(  522): Window{de0dbd4 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:14:59.331 I/TransformerInternal( 9203): Init b1f93e5 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-19 03:15:02.099 D/MontajMix( 9203): holding clip 0 from 2766666 us (480x854)
+12-19 03:15:02.375 D/MontajMix( 9203): change from clip 0 at 3000000 us: previous picture held
+12-19 03:15:03.990 D/MontajMix( 9203): holding clip 1 from 5766667 us (480x854)
+12-19 03:15:04.109 D/MontajMix( 9203): change from clip 1 at 6000000 us: previous picture held
+12-19 03:15:05.991 I/TransformerInternal( 9203): Release b1f93e5 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-19 03:15:06.308 I/Acceptance( 9203): PASS 34-mix-export
+12-19 03:15:06.381 I/Acceptance( 9203): Frame 1-before at 2.8 s: left ffff0000, right ffff0000
+12-19 03:15:06.428 I/Acceptance( 9203): Frame 2-push at 3.3 s: left ffff0000, right ffffdf00
+12-19 03:15:06.468 I/Acceptance( 9203): Frame 3-photo at 4.2 s: left ffffdf00, right ffffdf00
+12-19 03:15:06.517 I/Acceptance( 9203): Frame 4-dissolve at 6.3 s: left ff7bcf00, right ff7bcf00
+12-19 03:15:06.573 I/Acceptance( 9203): Frame 5-after at 7.2 s: left ff00be00, right ff00be00
+12-19 03:15:06.668 I/Acceptance( 9203): PASS 35-mix-verify
+12-19 03:15:06.727 D/CoreBackPreview(  522): Window{8ea17d5 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4c15c51, mPriority=0, mIsAnimationCallback=false}
+12-19 03:15:06.862 D/CoreBackPreview(  522): Window{ec0fbc1 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b4424b5, mPriority=0, mIsAnimationCallback=false}
+12-19 03:15:07.042 D/CoreBackPreview(  522): Window{7f8e63c u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:15:07.366 I/AndroidRuntime( 9171): VM exiting with result code 0.
+12-19 03:15:08.093 D/AndroidRuntime(10555): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:15:08.152 I/AndroidRuntime(10555): Using default boot image
+12-19 03:15:08.152 I/AndroidRuntime(10555): Leaving lock profiling enabled
+12-19 03:15:08.165 D/CoreBackPreview(  522): Window{ec0fbc1 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:15:08.411 D/AndroidRuntime(10555): Calling main entry com.android.commands.am.Am
+12-19 03:15:09.070 E/ontajpro.studio(10574): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:15:09.073 W/ORTTelemetry(10574): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:15:09.073 W/ORTTelemetry(10574): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:15:09.073 W/ORTTelemetry(10574): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:15:09.073 W/ORTTelemetry(10574): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:15:09.073 W/ORTTelemetry(10574): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:15:09.164 I/Acceptance(10574): Football 4K frame: 48 ms
+12-19 03:15:11.129 E/System  (10574): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:15:11.759 I/Acceptance(10574): Football wide: 1 ms a frame, slowest 9 ms
+12-19 03:15:13.931 I/Acceptance(10574): Football upright: 1 ms a frame, slowest 9 ms
+12-19 03:15:14.011 I/AndroidRuntime(10555): VM exiting with result code 0.
+12-19 03:15:14.081 D/AndroidRuntime(10604): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:15:14.083 I/AndroidRuntime(10604): Using default boot image
+12-19 03:15:14.083 I/AndroidRuntime(10604): Leaving lock profiling enabled
+12-19 03:15:14.135 D/AndroidRuntime(10604): Calling main entry com.android.commands.am.Am
+12-19 03:15:14.775 E/ontajpro.studio(10617): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:15:14.777 W/ORTTelemetry(10617): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:15:14.777 W/ORTTelemetry(10617): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:15:14.777 W/ORTTelemetry(10617): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:15:14.777 W/ORTTelemetry(10617): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:15:14.777 W/ORTTelemetry(10617): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:15:14.956 D/CoreBackPreview(  522): Window{a67a4e0 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f522f0c, mPriority=0, mIsAnimationCallback=false}
+12-19 03:15:15.533 D/CoreBackPreview(  522): Window{a72330e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@56595e6, mPriority=0, mIsAnimationCallback=false}
+12-19 03:15:16.066 D/CoreBackPreview(  522): Window{a67a4e0 u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:15:21.559 I/Acceptance(10617): PASS 40-start
+12-19 03:15:23.939 E/System  (10617): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:16:00.009 D/CoreBackPreview(  522): Window{a72330e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3b3b4a5, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:02.420 D/CoreBackPreview(  522): Window{a72330e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5c4b5d0, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:03.256 D/CoreBackPreview(  522): Window{1875efc u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@849f1e7, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:03.730 D/CoreBackPreview(  522): Window{1875efc u0 نافذة منبثقة}: Setting back callback null
+12-19 03:16:04.251 D/CoreBackPreview(  522): Window{d12b6ad u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2160b5c, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:04.623 D/CoreBackPreview(  522): Window{d12b6ad u0 نافذة منبثقة}: Setting back callback null
+12-19 03:16:11.499 I/Acceptance(10617): PASS 41-browse
+12-19 03:16:11.909 D/CoreBackPreview(  522): Window{a72330e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@21c43a8, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:14.310 D/CoreBackPreview(  522): Window{a72330e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@eea36dd, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:18.396 I/Acceptance(10617): PASS 42-match
+12-19 03:16:34.320 I/Acceptance(10617): PASS 43-add
+12-19 03:16:35.965 D/CoreBackPreview(  522): Window{a72330e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@75d9309, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:38.496 D/CoreBackPreview(  522): Window{a72330e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8c61546, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:39.236 D/CoreBackPreview(  522): Window{5de9a5d u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c538dcc, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:39.454 D/CoreBackPreview(  522): Window{5de9a5d u0 نافذة منبثقة}: Setting back callback null
+12-19 03:16:54.430 D/CoreBackPreview(  522): Window{d9ce131 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9e5abf0, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:54.930 D/CoreBackPreview(  522): Window{d9ce131 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3fa094e, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:55.454 D/CoreBackPreview(  522): Window{d9ce131 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@32e7f80, mPriority=0, mIsAnimationCallback=false}
+12-19 03:16:55.455 D/CoreBackPreview(  522): Window{d9ce131 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:16:56.522 I/Acceptance(10617): PASS 44-edit
+12-19 03:17:18.345 I/Acceptance(10617): PASS 45-highlights
+12-19 03:17:18.878 D/CoreBackPreview(  522): Window{486baf7 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6101ece, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:19.087 D/CoreBackPreview(  522): Window{486baf7 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:17:19.302 I/TransformerInternal(10617): Init 9b4a4e0 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-19 03:17:25.109 I/TransformerInternal(10617): Release 9b4a4e0 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-19 03:17:25.436 I/Acceptance(10617): PASS 46-export
+12-19 03:17:25.701 I/Acceptance(10617): PASS 47-verify-output
+12-19 03:17:25.750 D/CoreBackPreview(  522): Window{44e47ae u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6783361, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:25.798 D/CoreBackPreview(  522): Window{5c3d6e0 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4a3ca55, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:26.059 D/CoreBackPreview(  522): Window{44e47ae u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:17:26.114 D/CoreBackPreview(  522): Window{a72330e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:17:26.355 I/AndroidRuntime(10604): VM exiting with result code 0.
+12-19 03:17:26.781 D/CoreBackPreview(  522): Window{5c3d6e0 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:17:26.791 D/AndroidRuntime(11324): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:17:26.814 I/AndroidRuntime(11324): Using default boot image
+12-19 03:17:26.815 I/AndroidRuntime(11324): Leaving lock profiling enabled
+12-19 03:17:27.063 D/AndroidRuntime(11324): Calling main entry com.android.commands.am.Am
+12-19 03:17:27.734 E/ontajpro.studio(11352): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:17:27.734 W/ORTTelemetry(11352): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:17:27.734 W/ORTTelemetry(11352): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:17:27.734 W/ORTTelemetry(11352): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:17:27.734 W/ORTTelemetry(11352): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:17:27.734 W/ORTTelemetry(11352): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:17:27.909 D/CoreBackPreview(  522): Window{bdf9017 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b4316b3, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:28.403 D/CoreBackPreview(  522): Window{163091e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@61a215, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:28.996 D/CoreBackPreview(  522): Window{bdf9017 u0 Splash Screen com.montajpro.studio}: Setting back callback null
+12-19 03:17:34.546 D/CoreBackPreview(  522): Window{3c1005c u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b9c38c7, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:34.988 D/CoreBackPreview(  522): Window{3c1005c u0 نافذة منبثقة}: Setting back callback null
+12-19 03:17:37.215 E/System  (11352): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:17:38.038 D/CoreBackPreview(  522): Window{d172242 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@de67445, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:38.379 D/CoreBackPreview(  522): Window{d172242 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:17:41.390 D/CoreBackPreview(  522): Window{34a6b31 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c075df0, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:41.682 D/CoreBackPreview(  522): Window{34a6b31 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:17:44.681 D/CoreBackPreview(  522): Window{ca67d7f u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8e90376, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:44.944 D/CoreBackPreview(  522): Window{ca67d7f u0 نافذة منبثقة}: Setting back callback null
+12-19 03:17:47.965 D/CoreBackPreview(  522): Window{a602814 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7b0a75f, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:48.233 D/CoreBackPreview(  522): Window{a602814 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:17:51.225 D/CoreBackPreview(  522): Window{2c41ba u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@25bf99d, mPriority=0, mIsAnimationCallback=false}
+12-19 03:17:51.468 D/CoreBackPreview(  522): Window{2c41ba u0 نافذة منبثقة}: Setting back callback null
+12-19 03:17:51.855 I/Acceptance(11352): PASS 50-template-gallery
+12-19 03:17:56.039 D/MontajMix(11352): holding clip 0 from 3266667 us (960x540)
+12-19 03:17:56.794 D/MontajMix(11352): change from clip 0 at 3500000 us: previous picture held
+12-19 03:17:57.768 D/CoreBackPreview(  522): Window{163091e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c106246, mPriority=0, mIsAnimationCallback=false}
+12-19 03:18:00.532 D/MontajMix(11352): holding clip 1 from 6769333 us (960x540)
+12-19 03:18:01.257 D/MontajMix(11352): change from clip 1 at 7000000 us: previous picture held
+12-19 03:18:03.971 D/MontajMix(11352): holding clip 2 from 10266667 us (960x540)
+12-19 03:18:04.716 D/MontajMix(11352): change from clip 2 at 10500000 us: previous picture held
+12-19 03:18:11.560 D/MontajMix(11352): holding clip 0 from 3266667 us (960x540)
+12-19 03:18:12.476 D/MontajMix(11352): change from clip 0 at 3500000 us: previous picture held
+12-19 03:18:15.244 D/MontajMix(11352): holding clip 1 from 6766667 us (960x540)
+12-19 03:18:15.801 D/MontajMix(11352): change from clip 1 at 7000000 us: previous picture held
+12-19 03:18:18.719 D/MontajMix(11352): holding clip 2 from 10266667 us (960x540)
+12-19 03:18:19.383 D/MontajMix(11352): change from clip 2 at 10500000 us: previous picture held
+12-19 03:18:22.612 I/Acceptance(11352): PASS 51-template-preview
+12-19 03:18:23.550 D/CoreBackPreview(  522): Window{163091e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a2de4a2, mPriority=0, mIsAnimationCallback=false}
+12-19 03:18:26.741 I/Acceptance(11352): PASS 52-template-too-few
+12-19 03:18:29.435 I/Acceptance(11352): PASS 53-template-project
+12-19 03:18:49.107 I/Acceptance(11352): PASS 54-template-fill
+12-19 03:18:49.665 D/CoreBackPreview(  522): Window{59119fc u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b1b98e7, mPriority=0, mIsAnimationCallback=false}
+12-19 03:18:49.853 D/CoreBackPreview(  522): Window{59119fc u0 نافذة منبثقة}: Setting back callback null
+12-19 03:18:50.108 I/TransformerInternal(11352): Init 5c7cc85 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-19 03:18:55.092 D/MontajMix(11352): holding clip 0 from 2766666 us (854x480)
+12-19 03:18:55.976 D/MontajMix(11352): change from clip 0 at 3000000 us: previous picture held
+12-19 03:18:59.326 I/TransformerInternal(11352): Release 5c7cc85 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-19 03:18:59.588 I/Acceptance(11352): PASS 55-template-export
+12-19 03:18:59.605 I/Acceptance(11352): Template export: Info(videoMime=video/avc, audioMime=audio/mp4a-latm, width=854, height=480, durationMs=6500), project 6500 ms
+12-19 03:18:59.789 I/Acceptance(11352): PASS 56-template-frames
+12-19 03:18:59.859 D/CoreBackPreview(  522): Window{1bd0e42 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ebea390, mPriority=0, mIsAnimationCallback=false}
+12-19 03:18:59.890 D/CoreBackPreview(  522): Window{ca81045 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@77b54a8, mPriority=0, mIsAnimationCallback=false}
+12-19 03:19:00.328 D/CoreBackPreview(  522): Window{1bd0e42 u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:19:01.089 D/CoreBackPreview(  522): Window{ca81045 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:19:01.266 D/CoreBackPreview(  522): Window{163091e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:19:01.507 D/CoreBackPreview(  522): Window{2fdd7fd u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a01df43, mPriority=0, mIsAnimationCallback=false}
+12-19 03:19:01.666 D/CoreBackPreview(  522): Window{76509b5 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d4dcf16, mPriority=0, mIsAnimationCallback=false}
+12-19 03:19:01.853 D/CoreBackPreview(  522): Window{2fdd7fd u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:19:03.031 D/CoreBackPreview(  522): Window{308f34d u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b9db950, mPriority=0, mIsAnimationCallback=false}
+12-19 03:19:03.116 D/CoreBackPreview(  522): Window{8c3d14 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ddf51f1, mPriority=0, mIsAnimationCallback=false}
+12-19 03:19:03.351 D/CoreBackPreview(  522): Window{308f34d u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:19:03.390 D/CoreBackPreview(  522): Window{76509b5 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:19:03.620 I/AndroidRuntime(11324): VM exiting with result code 0.
+12-19 03:19:04.017 D/AndroidRuntime(11962): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:19:04.019 I/AndroidRuntime(11962): Using default boot image
+12-19 03:19:04.019 I/AndroidRuntime(11962): Leaving lock profiling enabled
+12-19 03:19:04.169 D/CoreBackPreview(  522): Window{8c3d14 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:19:04.226 D/AndroidRuntime(11962): Calling main entry com.android.commands.am.Am
+12-19 03:19:04.913 E/ontajpro.studio(11975): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:19:04.914 W/ORTTelemetry(11975): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:19:04.914 W/ORTTelemetry(11975): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:19:04.914 W/ORTTelemetry(11975): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:19:04.914 W/ORTTelemetry(11975): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:19:04.914 W/ORTTelemetry(11975): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:19:05.087 D/CoreBackPreview(  522): Window{b05b201 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f1a6d3d, mPriority=0, mIsAnimationCallback=false}
+12-19 03:19:05.576 D/CoreBackPreview(  522): Window{35cb2e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3b89765, mPriority=0, mIsAnimationCallback=false}
+12-19 03:19:06.193 D/CoreBackPreview(  522): Window{b05b201 u0 Splash Screen com.montajpro.studio}: Setting back callback null
+12-19 03:19:10.595 E/System  (11975): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:19:18.356 I/Acceptance(11975): PASS 60-open
+12-19 03:19:28.790 D/CoreBackPreview(  522): Window{a351786 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9154a99, mPriority=0, mIsAnimationCallback=false}
+12-19 03:19:29.169 D/CoreBackPreview(  522): Window{a351786 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:19:39.275 I/Acceptance(11975): PASS 61-ring
+12-19 03:19:48.655 I/Acceptance(11975): PASS 62-arrow-and-zone
+12-19 03:20:16.674 I/Acceptance(11975): PASS 63-movement
+12-19 03:20:48.640 I/Acceptance(11975): PASS 64-layers
+12-19 03:20:50.898 D/CoreBackPreview(  522): Window{e667162 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback null
+12-19 03:20:51.059 D/CoreBackPreview(  522): Window{6c367ec u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@30bee97, mPriority=0, mIsAnimationCallback=false}
+12-19 03:20:58.386 I/Acceptance(11975): PASS 65-landscape
+12-19 03:21:39.207 I/Acceptance(11975): PASS 66-editor
+12-19 03:21:39.996 D/CoreBackPreview(  522): Window{100db68 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f5c6403, mPriority=0, mIsAnimationCallback=false}
+12-19 03:21:40.257 D/CoreBackPreview(  522): Window{100db68 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:21:40.488 I/TransformerInternal(11975): Init ccbc888 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-19 03:21:46.293 I/TransformerInternal(11975): Release ccbc888 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-19 03:21:46.624 I/Acceptance(11975): PASS 67-export
+12-19 03:21:46.939 I/Acceptance(11975): PASS 68-verify-output
+12-19 03:21:46.978 D/CoreBackPreview(  522): Window{8686b96 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1860ed, mPriority=0, mIsAnimationCallback=false}
+12-19 03:21:47.052 D/CoreBackPreview(  522): Window{830e646 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@870781e, mPriority=0, mIsAnimationCallback=false}
+12-19 03:21:47.315 D/CoreBackPreview(  522): Window{8686b96 u0 Splash Screen com.montajpro.studio.test}: Setting back callback null
+12-19 03:21:47.347 D/CoreBackPreview(  522): Window{35cb2e u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:21:47.530 I/AndroidRuntime(11962): VM exiting with result code 0.
+12-19 03:21:48.064 D/AndroidRuntime(12733): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:21:48.067 I/AndroidRuntime(12733): Using default boot image
+12-19 03:21:48.067 I/AndroidRuntime(12733): Leaving lock profiling enabled
+12-19 03:21:48.358 D/AndroidRuntime(12733): Calling main entry com.android.commands.am.Am
+12-19 03:21:48.390 D/CoreBackPreview(  522): Window{830e646 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:21:49.097 E/ontajpro.studio(12761): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:21:49.098 W/ORTTelemetry(12761): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:21:49.098 W/ORTTelemetry(12761): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:21:49.098 W/ORTTelemetry(12761): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:21:49.098 W/ORTTelemetry(12761): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:21:49.098 W/ORTTelemetry(12761): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:21:49.140 I/TestRunner(12761): started: playerTracking(com.montajpro.studio.PlayerTrackingTest)
+12-19 03:21:49.259 D/CoreBackPreview(  522): Window{27c1215 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a455cb8, mPriority=0, mIsAnimationCallback=false}
+12-19 03:21:49.797 D/CoreBackPreview(  522): Window{81a2ae7 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bd12132, mPriority=0, mIsAnimationCallback=false}
+12-19 03:21:50.367 D/CoreBackPreview(  522): Window{27c1215 u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:21:54.141 E/System  (12761): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:21:54.474 I/Acceptance(12761): PASS 80-open
+12-19 03:21:54.737 W/onnxruntime(12761):  [W:onnxruntime:ort-java, telemetry_1ds.cc:414 Initialize] Android telemetry is unavailable because the 1DS Java HttpClient was not initialized
+12-19 03:21:54.974 D/CoreBackPreview(  522): Window{e94e180 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1911357, mPriority=0, mIsAnimationCallback=false}
+12-19 03:21:55.434 D/CoreBackPreview(  522): Window{e94e180 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:21:55.938 D/CoreBackPreview(  522): Window{2270299 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bf50af8, mPriority=0, mIsAnimationCallback=false}
+12-19 03:21:56.308 D/CoreBackPreview(  522): Window{2270299 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:21:57.668 I/Acceptance(12761): PASS 80b-auto
+12-19 03:21:59.235 I/PlayerTracking(12761): Spotted 1 in 4.724s
+12-19 03:21:59.606 I/Acceptance(12761): PASS 80c-coach
+12-19 03:22:01.458 I/PlayerTracking(12761): Spotted 1 in 1.79s
+12-19 03:22:02.275 I/PlayerTracking(12761): Followed 1 (FORWARD) in 0.402s on 2 threads: NobodyThere
+12-19 03:22:03.069 I/Acceptance(12761): PASS 81-nobody
+12-19 03:22:11.371 I/PlayerTracking(12761): Followed 1 (FORWARD) in 8.281s on 2 threads: 40 frames, REACHED
+12-19 03:22:16.287 I/Acceptance(12761): Followed: start=0 length=4000000 keys=[GeometryKey(atUs=0, points=[0.48018578, 0.9974488], easing=LINEAR), GeometryKey(atUs=100000, points=[0.48587102, 1.0], easing=LINEAR), GeometryKey(atUs=200000, points=[0.4986455, 0.997169], easing=LINEAR), GeometryKey(atUs=400000, points=[0.5098756, 0.99860895], easing=LINEAR), GeometryKey(atUs=900000, points=[0.523451, 0.9986606], easing=LINEAR), GeometryKey(atUs=1200000, points=[0.5158053, 0.9976785], easing=LINEAR), GeometryKey(atUs=1300000, points=[0.5117137, 0.99328136], easing=LINEAR), GeometryKey(atUs=1500000, points=[0.5037732, 0.9772494], easing=LINEAR), GeometryKey(atUs=2000000, points=[0.49498537, 0.9477941], easing=LINEAR), GeometryKey(atUs=2300000, points=[0.48465124, 0.94018614], easing=LINEAR), GeometryKey(atUs=2700000, points=[0.46888554, 0.916162], easing=LINEAR), GeometryKey(atUs=3100000, points=[0.46856755, 0.91296667], easing=LINEAR), GeometryKey(atUs=3500000, points=[0.4760481, 0.9033102], easing=LINEAR), GeometryKey(atUs=3700000, points=[0.4747111, 0.9001902], easing=LINEAR), GeometryKey(atUs=3900000, points=[0.46763596, 0.9004074], easing=LINEAR)]
+12-19 03:22:16.514 I/Acceptance(12761): PASS 82-follow
+12-19 03:22:32.890 I/Acceptance(12761): PASS 83-undo
+12-19 03:22:34.573 I/Acceptance(12761): PASS 84-on-screen
+12-19 03:22:35.096 D/CoreBackPreview(  522): Window{e83fd73 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c3c9f3a, mPriority=0, mIsAnimationCallback=false}
+12-19 03:22:35.304 D/CoreBackPreview(  522): Window{e83fd73 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:22:35.531 I/TransformerInternal(12761): Init 9ec036b [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-19 03:22:37.661 I/TransformerInternal(12761): Release 9ec036b [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect, media3.transformer]
+12-19 03:22:37.917 I/Acceptance(12761): PASS 85-export
+12-19 03:22:38.269 I/Acceptance(12761): PASS 86-verify-output
+12-19 03:22:38.327 D/CoreBackPreview(  522): Window{61f2d89 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5441945, mPriority=0, mIsAnimationCallback=false}
+12-19 03:22:38.419 D/CoreBackPreview(  522): Window{21f5343 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e5a6684, mPriority=0, mIsAnimationCallback=false}
+12-19 03:22:38.770 D/CoreBackPreview(  522): Window{81a2ae7 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:22:38.796 I/TestRunner(12761): finished: playerTracking(com.montajpro.studio.PlayerTrackingTest)
+12-19 03:22:38.835 I/AndroidRuntime(12733): VM exiting with result code 0.
+12-19 03:22:38.912 D/CoreBackPreview(  522): Window{61f2d89 u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:22:39.471 D/AndroidRuntime(13077): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:22:39.484 I/AndroidRuntime(13077): Using default boot image
+12-19 03:22:39.485 I/AndroidRuntime(13077): Leaving lock profiling enabled
+12-19 03:22:39.596 D/AndroidRuntime(13077): Calling main entry com.android.commands.am.Am
+12-19 03:22:40.232 E/ontajpro.studio(13092): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:22:40.233 W/ORTTelemetry(13092): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:22:40.233 W/ORTTelemetry(13092): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:22:40.233 W/ORTTelemetry(13092): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:22:40.233 W/ORTTelemetry(13092): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:22:40.233 W/ORTTelemetry(13092): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:22:40.394 D/CoreBackPreview(  522): Window{519fce4 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@36f6513, mPriority=0, mIsAnimationCallback=false}
+12-19 03:22:40.866 D/CoreBackPreview(  522): Window{b46e25f u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6c2f90a, mPriority=0, mIsAnimationCallback=false}
+12-19 03:22:41.467 D/CoreBackPreview(  522): Window{519fce4 u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:22:43.701 I/Acceptance(13092): PASS 40-library-consent
+12-19 03:22:44.957 I/StockHttp(13092): 200 images-api.nasa.gov 
+12-19 03:22:44.992 I/StockCatalog(13092): NASA PHOTO page 1: 20 usable results
+12-19 03:22:45.302 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:22:45.311 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:22:45.327 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:22:45.331 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:22:45.373 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:22:45.381 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:22:49.743 E/System  (13092): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:22:53.558 D/CoreBackPreview(  522): Window{e694034 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d507fff, mPriority=0, mIsAnimationCallback=false}
+12-19 03:22:53.617 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:22:53.635 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:22:53.729 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:22:53.883 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:23:02.340 D/CoreBackPreview(  522): Window{e694034 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:23:02.553 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:23:02.571 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:23:04.947 I/Acceptance(13092): Result 0: Nearside of the Moon_PIA12235.jpg 1280x896 "Nearside of the Moon" by ISRO/NASA/JPL-Caltech/Brown Univ. — NASA media guidelines (https://www.nasa.gov/nasa-brand-center/images-and-media/)
+12-19 03:23:04.947 I/Acceptance(13092): https://images.nasa.gov/details/PIA12235
+12-19 03:23:06.856 I/Acceptance(13092): PASS 41-library-photo
+12-19 03:23:08.342 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_burst=99, x-ratelimit-available-anon_search=9, x-ratelimit-available-anon_sustained=999, x-ratelimit-limit-anon_burst=100/min, x-ratelimit-limit-anon_search=10/day, x-ratelimit-limit-anon_sustained=1000/day
+12-19 03:23:08.372 I/StockCatalog(13092): OPENVERSE MUSIC page 1: 20 usable results
+12-19 03:23:08.699 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_burst=98, x-ratelimit-available-anon_search=8, x-ratelimit-available-anon_sustained=998, x-ratelimit-limit-anon_burst=100/min, x-ratelimit-limit-anon_search=10/day, x-ratelimit-limit-anon_sustained=1000/day
+12-19 03:23:08.762 I/StockCatalog(13092): OPENVERSE SOUND page 1: 20 usable results
+12-19 03:23:09.146 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_burst=97, x-ratelimit-available-anon_search=7, x-ratelimit-available-anon_sustained=997, x-ratelimit-limit-anon_burst=100/min, x-ratelimit-limit-anon_search=10/day, x-ratelimit-limit-anon_sustained=1000/day
+12-19 03:23:09.217 I/StockCatalog(13092): OPENVERSE SOUND page 1: 20 usable results
+12-19 03:23:09.547 D/CoreBackPreview(  522): Window{89da6c0 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c91e4bb, mPriority=0, mIsAnimationCallback=false}
+12-19 03:23:18.412 D/CoreBackPreview(  522): Window{89da6c0 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:23:19.439 I/StockHttp(13092): 200 cdn.freesound.org 
+12-19 03:23:20.153 I/ontajpro.studio(13092): Compiler allocated 4275KB to compile kotlin.Unit com.montajpro.feature.importer.MediaPickerScreenKt.MediaPickerScreen$lambda$15(kotlin.jvm.functions.Function0, java.lang.String, androidx.compose.runtime.State, com.montajpro.feature.importer.MediaPickerViewModel, androidx.activity.compose.ManagedActivityResultLauncher, com.montajpro.feature.importer.StockViewModel, com.montajpro.feature.importer.Access, androidx.compose.runtime.MutableState, androidx.compose.runtime.State, androidx.activity.compose.ManagedActivityResultLauncher, com.montajpro.core.model.MediaKind, com.montajpro.feature.importer.PickerRequest, kotlin.jvm.functions.Function1, androidx.compose.runtime.Composer, int)
+12-19 03:23:37.538 D/CoreBackPreview(  522): Window{4a18836 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a2c8e09, mPriority=0, mIsAnimationCallback=false}
+12-19 03:23:39.441 D/CoreBackPreview(  522): Window{4a18836 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:23:44.529 I/Acceptance(13092): Sound: Rain Moderate C wav_6260c96d.mp3 60160000 us, CC BY 4.0
+12-19 03:23:44.659 I/Acceptance(13092): PASS 42-library-sound
+12-19 03:23:45.952 I/Acceptance(13092): PASS 43-library-credits
+12-19 03:23:47.621 I/StockHttp(13092): 200 images-api.nasa.gov 
+12-19 03:23:47.667 I/StockCatalog(13092): NASA VIDEO page 1: 20 usable results
+12-19 03:23:47.766 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:23:47.807 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:23:47.880 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:23:47.918 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:23:56.118 D/CoreBackPreview(  522): Window{a88192c u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d9b24d7, mPriority=0, mIsAnimationCallback=false}
+12-19 03:23:56.253 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:23:56.259 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:23:56.408 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:23:57.011 E/MediaCodecAudioRenderer(13092): Audio sink error
+12-19 03:24:09.298 D/CoreBackPreview(  522): Window{a88192c u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:24:09.787 I/StockHttp(13092): 200 images-api.nasa.gov 
+12-19 03:24:09.850 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_burst=99, x-ratelimit-available-anon_search=6, x-ratelimit-available-anon_sustained=996, x-ratelimit-limit-anon_burst=100/min, x-ratelimit-limit-anon_search=10/day, x-ratelimit-limit-anon_sustained=1000/day
+12-19 03:24:09.867 I/StockCatalog(13092): OPENVERSE PHOTO page 1: 20 usable results
+12-19 03:24:09.943 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_thumbnail=19998, x-ratelimit-limit-anon_thumbnail=20000/day
+12-19 03:24:09.972 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_thumbnail=19999, x-ratelimit-limit-anon_thumbnail=20000/day
+12-19 03:24:09.979 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_thumbnail=19997, x-ratelimit-limit-anon_thumbnail=20000/day
+12-19 03:24:09.993 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_thumbnail=19996, x-ratelimit-limit-anon_thumbnail=20000/day
+12-19 03:24:10.099 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_burst=99, x-ratelimit-available-anon_search=6, x-ratelimit-available-anon_sustained=996, x-ratelimit-limit-anon_burst=100/min, x-ratelimit-limit-anon_search=10/day, x-ratelimit-limit-anon_sustained=1000/day
+12-19 03:24:10.127 I/StockCatalog(13092): OPENVERSE PHOTO page 1: 20 usable results
+12-19 03:24:10.173 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_thumbnail=19997, x-ratelimit-limit-anon_thumbnail=20000/day
+12-19 03:24:10.181 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_thumbnail=19996, x-ratelimit-limit-anon_thumbnail=20000/day
+12-19 03:24:10.183 I/StockHttp(13092): 200 api.openverse.org x-ratelimit-available-anon_thumbnail=19999, x-ratelimit-limit-anon_thumbnail=20000/day
+12-19 03:24:19.513 I/StockHttp(13092): 200 images-api.nasa.gov 
+12-19 03:24:19.559 I/StockCatalog(13092): NASA VIDEO page 1: 20 usable results
+12-19 03:24:19.852 I/StockHttp(13092): 200 images-api.nasa.gov 
+12-19 03:24:19.878 I/StockCatalog(13092): NASA VIDEO page 1: 20 usable results
+12-19 03:24:20.413 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:20.552 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:20.660 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:20.715 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:20.778 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:20.901 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:20.975 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:21.095 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:21.160 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:21.297 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:21.416 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:21.541 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:21.641 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:21.697 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:21.763 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:21.881 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:21.994 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:22.113 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:22.179 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:22.297 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:22.367 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:22.484 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:22.548 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:22.662 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:22.662 I/Acceptance(13092): Video sizes: Earth Views from the International Space Station=55047542, JPL-20240109-NISARf-0001-Tracking Earth's Changes from Space=52795534, Safe Return to Earth from the Space Station on This Week @NASA – April 17, 2021=74785427, GSFC_20210930_NSL_Ep38_Landsat=518366663, NHQ_2019_0626_Earth Views from the ISS=776153091, jsc2022m000172_Earth_in_4K_Expedition_65_Edition=888210325, jsc2024m000163_Soyuz_MS-25_Landing_Highlights=366962115, GSFC_20170802_m12602_Dellingr_deploymentphotoseq=3008489, GSFC_20170802_m12602_Dellingr_deployment=3987202, GSFC_20170515_Sunglints_m12600=18662225, jsc2021m000225-VF_Russian_Trio_Returns_To_Earth_From_The_International_Space_Station=183401069, JPL-20201217-NISARs-0001-NISAR Mission Video=70812980
+12-19 03:24:22.662 I/Acceptance(13092): Downloading GSFC_20170802_m12602_Dellingr_deploymentphotoseq of 3008489 bytes
+12-19 03:24:22.679 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:22.852 I/StockHttp(13092): 200 images-assets.nasa.gov 
+12-19 03:24:23.126 I/Acceptance(13092): Video: NASA Set To Launch Shoebox-sized Satellite Studying Earth s_photoseq.mp4 1280x720 9833333 us
+12-19 03:24:23.389 I/Acceptance(13092): PASS 44-library-video
+12-19 03:24:28.460 W/StockViewModel(13092): Search failed
+12-19 03:24:28.895 I/Acceptance(13092): PASS 45-library-offline
+12-19 03:24:28.945 D/CoreBackPreview(  522): Window{861538e u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2a96fcb, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:29.010 D/CoreBackPreview(  522): Window{15ed5fd u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8d56ca2, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:29.266 D/CoreBackPreview(  522): Window{861538e u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:24:29.334 D/CoreBackPreview(  522): Window{b46e25f u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:24:29.587 I/AndroidRuntime(13077): VM exiting with result code 0.
+12-19 03:24:30.050 D/AndroidRuntime(13473): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:24:30.067 I/AndroidRuntime(13473): Using default boot image
+12-19 03:24:30.067 I/AndroidRuntime(13473): Leaving lock profiling enabled
+12-19 03:24:30.073 D/CoreBackPreview(  522): Window{15ed5fd u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:24:30.184 D/AndroidRuntime(13473): Calling main entry com.android.commands.am.Am
+12-19 03:24:30.842 E/ontajpro.studio(13486): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:24:30.843 W/ORTTelemetry(13486): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:24:30.843 W/ORTTelemetry(13486): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:24:30.843 W/ORTTelemetry(13486): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:24:30.843 W/ORTTelemetry(13486): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:24:30.843 W/ORTTelemetry(13486): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:24:31.004 D/CoreBackPreview(  522): Window{b10b4cd u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f00d0c9, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:31.478 D/CoreBackPreview(  522): Window{7296f32 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ecd40fb, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:32.058 D/CoreBackPreview(  522): Window{b10b4cd u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:24:38.263 I/StockHttp(13486): 200 cdn.islamic.network 
+12-19 03:24:38.274 I/StockHttp(13486): 200 cdn.islamic.network 
+12-19 03:24:38.281 I/StockHttp(13486): 200 cdn.islamic.network 
+12-19 03:24:38.362 I/StockHttp(13486): 200 cdn.islamic.network 
+12-19 03:24:38.744 D/CoreBackPreview(  522): Window{694bb81 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@514df80, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:38.938 D/CoreBackPreview(  522): Window{694bb81 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:24:39.149 D/CoreBackPreview(  522): Window{3479ba7 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f7ed8f2, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:39.282 D/CoreBackPreview(  522): Window{fe2466d u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3f106ee, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:39.698 D/CoreBackPreview(  522): Window{7296f32 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:24:39.821 D/CoreBackPreview(  522): Window{3479ba7 u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:24:39.871 D/CoreBackPreview(  522): Window{fb4360a u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bffb4f1, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:40.484 D/CoreBackPreview(  522): Window{716bc61 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7cb9474, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:40.571 E/System  (13486): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:24:40.639 D/CoreBackPreview(  522): Window{fe2466d u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:24:40.662 D/CoreBackPreview(  522): Window{fb4360a u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:24:40.734 I/StockHttp(13486): 200 cdn.islamic.network 
+12-19 03:24:40.782 I/StockHttp(13486): 200 cdn.islamic.network 
+12-19 03:24:40.819 I/StockHttp(13486): 200 cdn.islamic.network 
+12-19 03:24:40.852 I/StockHttp(13486): 200 cdn.islamic.network 
+12-19 03:24:40.876 I/TransformerInternal(13486): Init 1b424a9 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-19 03:24:50.053 I/TransformerInternal(13486): Release 1b424a9 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-19 03:24:54.372 I/Acceptance(13486): Long recitation of 116610 ms: shifts [-10, 0, -5, -5, 0, -10, 0, -5, -5, 0, -10, 0, -5, -5, 0, 5, 0, -5, -5, 0, 5, 0, -5, -5, 0, 5, 0, -5, -5, 0] ms
+12-19 03:24:54.415 D/CoreBackPreview(  522): Window{ed53077 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d71d002, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:54.631 D/CoreBackPreview(  522): Window{b0690ba u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ce1cd99, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:54.675 D/CoreBackPreview(  522): Window{716bc61 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:24:54.906 D/CoreBackPreview(  522): Window{44e5622 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d1fb26e, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:55.213 D/CoreBackPreview(  522): Window{b0690ba u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:24:55.332 D/CoreBackPreview(  522): Window{d0ed0cd u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7e24c85, mPriority=0, mIsAnimationCallback=false}
+12-19 03:24:55.572 D/CoreBackPreview(  522): Window{44e5622 u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:25:11.437 I/Acceptance(13486): Ayat al-Dayn is shown on 5 pages
+12-19 03:25:11.946 D/CoreBackPreview(  522): Window{dd389f2 u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@20c67f9, mPriority=0, mIsAnimationCallback=false}
+12-19 03:25:12.005 D/CoreBackPreview(  522): Window{265b6d u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f1207ee, mPriority=0, mIsAnimationCallback=false}
+12-19 03:25:12.234 D/CoreBackPreview(  522): Window{dd389f2 u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:25:12.370 D/CoreBackPreview(  522): Window{d0ed0cd u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:25:12.580 D/CoreBackPreview(  522): Window{ee96a98 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@88c2557, mPriority=0, mIsAnimationCallback=false}
+12-19 03:25:13.016 D/CoreBackPreview(  522): Window{58aebba u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b1247, mPriority=0, mIsAnimationCallback=false}
+12-19 03:25:13.104 D/CoreBackPreview(  522): Window{265b6d u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:25:13.158 D/CoreBackPreview(  522): Window{ee96a98 u0 Splash Screen com.montajpro.studio}: Setting back callback null
+12-19 03:25:32.735 D/CoreBackPreview(  522): Window{b820d1f u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ee3b196, mPriority=0, mIsAnimationCallback=false}
+12-19 03:25:33.503 D/CoreBackPreview(  522): Window{b820d1f u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e9c7d0, mPriority=0, mIsAnimationCallback=false}
+12-19 03:25:33.887 D/CoreBackPreview(  522): Window{b820d1f u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@226c500, mPriority=0, mIsAnimationCallback=false}
+12-19 03:25:33.901 D/CoreBackPreview(  522): Window{b820d1f u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:25:36.907 I/Acceptance(13486): PASS 60-quran-maker
+12-19 03:25:37.681 I/Acceptance(13486): PASS 61-quran-project
+12-19 03:25:47.505 I/Acceptance(13486): PASS 62-quran-editor
+12-19 03:25:48.007 D/CoreBackPreview(  522): Window{cd7e38f u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f4731c6, mPriority=0, mIsAnimationCallback=false}
+12-19 03:25:48.326 D/CoreBackPreview(  522): Window{cd7e38f u0 نافذة منبثقة}: Setting back callback null
+12-19 03:25:48.546 I/TransformerInternal(13486): Init 16c9764 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-19 03:26:06.507 I/TransformerInternal(13486): Release 16c9764 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-19 03:26:06.753 I/Acceptance(13486): PASS 63-quran-export
+12-19 03:26:06.768 I/Acceptance(13486): Quran export: Info(videoMime=video/avc, audioMime=audio/mp4a-latm, width=480, height=854, durationMs=20033), project 20035 ms
+12-19 03:26:07.486 I/Acceptance(13486): Quran sync: part 0 is -10 ms from its words, likeness 0.9563556849259287
+12-19 03:26:07.530 I/Acceptance(13486): Quran sync: part 1 is 0 ms from its words, likeness 0.9892617827745573
+12-19 03:26:07.574 I/Acceptance(13486): Quran sync: part 2 is 0 ms from its words, likeness 0.9940145855803892
+12-19 03:26:07.645 I/Acceptance(13486): Quran sync: part 3 is 10 ms from its words, likeness 0.9829191330112965
+12-19 03:26:07.721 I/Acceptance(13486): Quran sync: part 4 is 10 ms from its words, likeness 0.9849648293719002
+12-19 03:26:07.816 I/Acceptance(13486): PASS 64-quran-sync
+12-19 03:26:07.874 D/CoreBackPreview(  522): Window{78bb60b u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@43da7e7, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:07.912 D/CoreBackPreview(  522): Window{df6258a u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@639dcad, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:08.298 D/CoreBackPreview(  522): Window{58aebba u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:26:08.447 I/AndroidRuntime(13473): VM exiting with result code 0.
+12-19 03:26:08.551 D/CoreBackPreview(  522): Window{78bb60b u0 Splash Screen com.montajpro.studio.test}: Setting back callback null
+12-19 03:26:09.058 D/AndroidRuntime(15333): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:26:09.061 I/AndroidRuntime(15333): Using default boot image
+12-19 03:26:09.061 I/AndroidRuntime(15333): Leaving lock profiling enabled
+12-19 03:26:09.129 D/AndroidRuntime(15333): Calling main entry com.android.commands.am.Am
+12-19 03:26:09.785 E/ontajpro.studio(15347): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:26:09.786 W/ORTTelemetry(15347): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:26:09.786 W/ORTTelemetry(15347): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:26:09.786 W/ORTTelemetry(15347): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:26:09.786 W/ORTTelemetry(15347): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:26:09.786 W/ORTTelemetry(15347): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:26:09.936 D/CoreBackPreview(  522): Window{f8a00d6 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dfd5462, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:10.352 D/CoreBackPreview(  522): Window{2734e99 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f8160c, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:10.943 D/CoreBackPreview(  522): Window{f8a00d6 u0 Splash Screen com.montajpro.studio}: Setting back callback null
+12-19 03:26:15.040 D/CoreBackPreview(  522): Window{5f835fb u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4d90bc4, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:15.061 D/CoreBackPreview(  522): Window{bfdd1e2 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4ab2a2e, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:15.304 D/CoreBackPreview(  522): Window{5f835fb u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:26:15.768 D/CoreBackPreview(  522): Window{2734e99 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:26:16.004 I/AndroidRuntime(15333): VM exiting with result code 0.
+12-19 03:26:16.103 D/CoreBackPreview(  522): Window{bfdd1e2 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:26:16.220 D/AndroidRuntime(15452): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:26:16.222 I/AndroidRuntime(15452): Using default boot image
+12-19 03:26:16.222 I/AndroidRuntime(15452): Leaving lock profiling enabled
+12-19 03:26:16.274 D/AndroidRuntime(15452): Calling main entry com.android.commands.am.Am
+12-19 03:26:16.927 E/ontajpro.studio(15464): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:26:16.928 W/ORTTelemetry(15464): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:26:16.928 W/ORTTelemetry(15464): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:26:16.928 W/ORTTelemetry(15464): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:26:16.928 W/ORTTelemetry(15464): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:26:16.928 W/ORTTelemetry(15464): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:26:18.482 E/System  (15464): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:26:30.903 I/AndroidRuntime(15452): VM exiting with result code 0.
+12-19 03:26:30.976 D/AndroidRuntime(15525): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:26:30.978 I/AndroidRuntime(15525): Using default boot image
+12-19 03:26:30.978 I/AndroidRuntime(15525): Leaving lock profiling enabled
+12-19 03:26:31.027 D/AndroidRuntime(15525): Calling main entry com.android.commands.am.Am
+12-19 03:26:31.669 E/ontajpro.studio(15538): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:26:31.669 W/ORTTelemetry(15538): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:26:31.669 W/ORTTelemetry(15538): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:26:31.669 W/ORTTelemetry(15538): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:26:31.669 W/ORTTelemetry(15538): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:26:31.669 W/ORTTelemetry(15538): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:26:31.860 D/CoreBackPreview(  522): Window{adf2f35 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@556553b, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:32.341 D/CoreBackPreview(  522): Window{d86c15 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5a8feb8, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:32.903 D/CoreBackPreview(  522): Window{adf2f35 u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:26:34.497 D/CoreBackPreview(  522): Window{98134fb u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@357cce2, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:34.791 D/CoreBackPreview(  522): Window{98134fb u0 نافذة منبثقة}: Setting back callback null
+12-19 03:26:35.145 D/CoreBackPreview(  522): Window{55a2119 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f582378, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:35.416 D/CoreBackPreview(  522): Window{55a2119 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:26:36.159 I/Acceptance(15538): PASS 96-pages-settings
+12-19 03:26:36.844 I/Acceptance(15538): PASS 97-pages-quran
+12-19 03:26:36.882 D/CoreBackPreview(  522): Window{fc3ab3e u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@371d4bb, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:36.965 D/CoreBackPreview(  522): Window{ccf5fee u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cbd62ab, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:37.409 D/CoreBackPreview(  522): Window{d86c15 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:26:37.464 D/CoreBackPreview(  522): Window{fc3ab3e u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:26:37.959 D/CoreBackPreview(  522): Window{ccf5fee u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback null
+12-19 03:26:37.963 D/CoreBackPreview(  522): Window{6de2261 u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c3983e3, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:38.205 D/CoreBackPreview(  522): Window{a79839d u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8e78e0d, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:38.381 D/CoreBackPreview(  522): Window{6de2261 u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:26:40.291 E/System  (15538): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:26:40.793 I/Acceptance(15538): PASS 90-scroll-start
+12-19 03:26:42.357 I/Acceptance(15538): PASS 91-scroll-crowd-library
+12-19 03:26:42.705 I/Acceptance(15538): PASS 92-scroll-crowd-moments
+12-19 03:26:43.398 I/Acceptance(15538): PASS 93-scroll-stadium-sounds
+12-19 03:26:44.028 I/Acceptance(15538): PASS 94-scroll-beat
+12-19 03:26:44.535 I/Acceptance(15538): PASS 95-scroll-record
+12-19 03:26:44.563 D/CoreBackPreview(  522): Window{1fd0aee u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7ec45d9, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:44.573 D/CoreBackPreview(  522): Window{cb789c6 u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b1b467f, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:44.867 D/CoreBackPreview(  522): Window{1fd0aee u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null
+12-19 03:26:45.251 D/CoreBackPreview(  522): Window{a79839d u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:26:45.485 I/AndroidRuntime(15525): VM exiting with result code 0.
+12-19 03:26:45.778 D/AndroidRuntime(15746): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-19 03:26:45.781 I/AndroidRuntime(15746): Using default boot image
+12-19 03:26:45.781 I/AndroidRuntime(15746): Leaving lock profiling enabled
+12-19 03:26:45.835 D/AndroidRuntime(15746): Calling main entry com.android.commands.am.Am
+12-19 03:26:46.474 E/ontajpro.studio(15759): No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:26:46.475 W/ORTTelemetry(15759): java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-19 03:26:46.475 W/ORTTelemetry(15759): 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-19 03:26:46.475 W/ORTTelemetry(15759): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-19 03:26:46.475 W/ORTTelemetry(15759): 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-19 03:26:46.475 W/ORTTelemetry(15759): 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-19 03:26:46.633 D/CoreBackPreview(  522): Window{4f6812b u0 Splash Screen com.montajpro.studio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5da0507, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:47.117 D/CoreBackPreview(  522): Window{a945b82 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@39652c9, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:47.664 D/CoreBackPreview(  522): Window{4f6812b u0 Splash Screen com.montajpro.studio EXITING}: Setting back callback null
+12-19 03:26:49.212 I/Acceptance(15759): PASS 80-board-open
+12-19 03:26:49.574 D/CoreBackPreview(  522): Window{51f90c7 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a6ebbde, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:50.449 D/CoreBackPreview(  522): Window{69d54bc u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@124fea7, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:50.825 D/CoreBackPreview(  522): Window{69d54bc u0 نافذة منبثقة}: Setting back callback null
+12-19 03:26:51.759 I/Acceptance(15759): PASS 81-board-choose
+12-19 03:26:52.773 I/Acceptance(15759): PASS 82-board-create
+12-19 03:26:52.859 E/System  (15759): 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-19 03:26:53.087 I/Acceptance(15759): PASS 83-board-check
+12-19 03:26:53.312 D/CoreBackPreview(  522): Window{72a1b20 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6eb4a9b, mPriority=0, mIsAnimationCallback=false}
+12-19 03:26:53.656 D/CoreBackPreview(  522): Window{72a1b20 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:26:53.869 I/Acceptance(15759): PASS 84-board-grid
+12-19 03:27:02.116 I/Acceptance(15759): PASS 85-board-group-lock
+12-19 03:27:12.468 I/Acceptance(15759): PASS 86-board-group-unlock
+12-19 03:27:13.702 I/Acceptance(15759): PASS 87-board-new-tools
+12-19 03:27:14.156 D/CoreBackPreview(  522): Window{d7ddac u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@85f7b57, mPriority=0, mIsAnimationCallback=false}
+12-19 03:27:14.481 D/CoreBackPreview(  522): Window{d7ddac u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:27:27.615 I/Acceptance(15759): PASS 88-board-library
+12-19 03:27:27.743 D/CoreBackPreview(  522): Window{b458b87 u0 نافذة منبثقة}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@338e19e, mPriority=0, mIsAnimationCallback=false}
+12-19 03:27:28.089 D/CoreBackPreview(  522): Window{b458b87 u0 نافذة منبثقة}: Setting back callback null
+12-19 03:27:28.487 I/Acceptance(15759): PASS 89-board-png
+12-19 03:27:28.536 D/CoreBackPreview(  522): Window{8f3abae u0 Splash Screen com.montajpro.studio.test}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@15651e5, mPriority=0, mIsAnimationCallback=false}
+12-19 03:27:28.698 D/CoreBackPreview(  522): Window{4c6850c u0 com.montajpro.studio.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e027c10, mPriority=0, mIsAnimationCallback=false}
+12-19 03:27:28.815 D/CoreBackPreview(  522): Window{a945b82 u0 com.montajpro.studio/com.montajpro.studio.MainActivity}: Setting back callback null
+12-19 03:27:28.980 I/AndroidRuntime(15746): VM exiting with result code 0.
+12-19 03:27:29.245 D/CoreBackPreview(  522): Window{8f3abae u0 Splash Screen com.montajpro.studio.test EXITING}: Setting back callback null

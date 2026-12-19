@@ -1,0 +1,8 @@
+
+com.montajpro.studio.GifMediaTest:..
+
+Time: ١٣٫٩٢٢
+
+OK (2 tests)
+
+

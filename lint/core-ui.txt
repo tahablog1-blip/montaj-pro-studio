@@ -1,0 +1,191 @@
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values/strings.xml:621: Warning: Repeated word "كلمة" in message: possible typo [Typos]
+    <string name="motion_words">كلمة كلمة</string>
+                                ~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values/strings.xml:625: Warning: Repeated word "حرفاً" in message: possible typo [Typos]
+    <string name="typewriter_added">يُكتب النص حرفاً حرفاً مع صوت المفاتيح.</string>
+                                               ~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values/strings.xml:1454: Warning: Repeated word "حرفاً" in message: possible typo [Typos]
+    <string name="tactics_anim_type">كتابة حرفاً حرفاً</string>
+                                           ~~~~~~~~~~~
+
+   Explanation for issues of type "Typos":
+   This check looks through the string definitions, and if it finds any words
+   that look like likely misspellings, they are flagged.
+
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:205: Warning: Formatting %d followed by words ("silent"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="sound_silence_done">Removed %1$d silent parts</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:724: Warning: Formatting %d followed by words ("fonts"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="text_font_count">%1$d fonts</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:802: Warning: Formatting %d followed by words ("graphics"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="fb_added_many">Added %1$d graphics to the video.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1178: Warning: Formatting %d followed by words ("ayat"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="quran_range_hint">At most %1$d ayat in one video.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1213: Warning: Formatting %d followed by words ("ayat"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="quran_have">On device: %1$d of %2$d ayat (%3$s)</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1499: Warning: Formatting %d followed by words ("chosen"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="tactics_link_pick_many">Touch the followed players to join. %1$d chosen so far.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1542: Warning: Formatting %d followed by words ("players"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="tactics_follow_spotted">Found %1$d players. Touch a player or the ball.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1543: Warning: Formatting %d followed by words ("players"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="tactics_follow_spotted_team">Found %1$d players. Touch any player of the team.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1545: Warning: Formatting %d followed by words ("players"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="tactics_follow_team_done">Followed %1$d players from %2$s to %3$s.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1548: Warning: Formatting %d followed by words ("times"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="tactics_follow_refound">Lost and found again %1$d times.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1600: Warning: Formatting %d followed by words ("elements"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="tactics_auto_drawn">Analysis drawn: %1$d elements moving with the players. Each one can be changed or removed.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1658: Warning: Formatting %d followed by words ("captions"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="auto_captions_added">%1$d captions were added to the timeline.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1681: Warning: Formatting %d followed by words ("words"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="film_speed">Script speed: %1$d words a minute</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1694: Warning: Formatting %d followed by words ("beats"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="beat_every_n">%1$d beats</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1697: Warning: Formatting %d followed by words ("cuts"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="beat_done">Moved %1$d cuts onto the beat (%2$d beats a minute). Undo puts them back.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:1854: Warning: Formatting %d followed by words ("seconds"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="export_gif_hint">A moving picture with no sound, at most 480 pixels wide, and only the first %1$d seconds. It is saved with your pictures.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2024: Warning: Formatting %d followed by words ("clips"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="camera_vertical_done">The film is 9:16 now, and the camera follows the main person in %1$d clips</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2025: Warning: Formatting %d followed by words ("spoken"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="camera_talk_done">Added a zoom at %1$d spoken parts</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2027: Warning: Formatting %d followed by words ("parts"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="camera_highlights_done">The best moments are kept in %1$d parts</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2029: Warning: Formatting %d followed by words ("clips"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="camera_montage_done">Added movement and a transition to %1$d clips</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2066: Warning: Formatting %d followed by words ("seconds"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="ai_seconds">Video length: %1$d seconds</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2093: Warning: Formatting %d followed by words ("captions"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="ai_done_translated">%1$d captions translated</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2094: Warning: Formatting %d followed by words ("captions"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="ai_done_karaoke_on">%1$d captions now light up word by word</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2095: Warning: Formatting %d followed by words ("captions"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="ai_done_karaoke_off">Colouring turned off in %1$d captions</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2096: Warning: Formatting %d followed by words ("hesitations"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="ai_done_fillers">%1$d hesitations cut</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2098: Warning: Formatting %d followed by words ("parts"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="ai_done_voice">Voice added on the voice track (%1$d parts)</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2099: Warning: Formatting %d followed by words ("dubbed"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="ai_done_dub">%1$d dubbed lines added on the voice track</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2177: Warning: Formatting %d followed by words ("parts"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="export_parts_saved">%1$d parts were saved to the gallery with the full video.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2189: Warning: Formatting %d followed by words ("projects"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="home_backed_up">Saved %1$d projects. You can keep the file in Google Drive from the save window.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2190: Warning: Formatting %d followed by words ("projects"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="home_restored">Added %1$d projects from the backup.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2234: Warning: Formatting %d followed by words ("beats"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="beat_marked">Marked %1$d beats (%2$d beats a minute). Clips snap to them when dragged.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2240: Warning: Formatting %d followed by words ("words"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="ai_done_words">Wrote out %1$d words.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2241: Warning: Formatting %d followed by words ("words"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="ai_done_words_cut">Cut %1$d words from the video. Undo puts them back.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2245: Warning: Formatting %d followed by words ("words"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="ai_done_words_bleeped">Hid %1$d words under a beep; the video keeps its length.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2264: Warning: Formatting %d followed by words ("moments"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="crowd_found">Found %1$d moments. Check each one\'s kind, then place the sounds.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2267: Warning: Formatting %d followed by words ("stands"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="crowd_placed">Placed %1$d stands sounds.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2375: Warning: Formatting %d followed by words ("seconds"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="check_long_shot">At %1$s: %2$d seconds with nothing changing on screen.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2379: Warning: Formatting %d followed by words ("files"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="export_series_saved">Saved %1$d files of different shapes in the same folder. This is the last.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:2430: Warning: Formatting %d followed by words ("seconds"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="board_seconds">%1$d seconds</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "PluralsCandidate":
+   This lint check looks for potential errors in internationalization where
+   you have translated a message which involves a quantity and it looks like
+   other parts of the string may need grammatical changes.
+
+   For example, rather than something like this:
+     <string name="try_again">Try again in %d seconds.</string>
+   you should be using a plural:
+      <plurals name="try_again">
+           <item quantity="one">Try again in %d second</item>
+           <item quantity="other">Try again in %d seconds</item>
+       </plurals>
+   This will ensure that in other languages the right set of translations are
+   provided for the different quantity classes.
+
+   (This check depends on some heuristics, so it may not accurately determine
+   whether a string really should be a quantity. You can use tools:ignore to
+   filter out false positives.
+
+   https://developer.android.com/guide/topics/resources/string-resource.html#Plurals
+
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/kotlin/com/montajpro/ui/ColorChoice.kt:96: Hint: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var sent by remember { mutableStateOf(current) }
+                           ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "AutoboxingStateCreation":
+   Calling mutableStateOf<T>() when T is either backed by a primitive type on
+   the JVM or is a value class results in a state implementation that requires
+   all state values to be boxed. This usually causes an additional allocation
+   for each state write, and adds some additional work to auto-unbox values
+   when reading the value of the state. Instead, prefer to use a specialized
+   primitive state implementation for Int, Long, Float, and Double when the
+   state does not need to track null values and does not override the default
+   SnapshotMutationPolicy. See mutableIntStateOf(), mutableLongStateOf(),
+   mutableFloatStateOf(), and mutableDoubleStateOf() for more information.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.runtime
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-ar/strings.xml:831: Warning: Replace "-" with an "en dash" character (–, &#8211;) ? [TypographyDashes]
+    <string name="fb_formation_custom">خطة مخصصة: أرقام مجموعها 10 مثل 4-1-4-1</string>
+                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values-en/strings.xml:831: Warning: Replace "-" with an "en dash" character (–, &#8211;) ? [TypographyDashes]
+    <string name="fb_formation_custom">Custom: numbers adding to 10, such as 4-1-4-1</string>
+                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/res/values/strings.xml:831: Warning: Replace "-" with an "en dash" character (–, &#8211;) ? [TypographyDashes]
+    <string name="fb_formation_custom">خطة مخصصة: أرقام مجموعها 10 مثل 4-1-4-1</string>
+                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "TypographyDashes":
+   The "n dash" (u2013, &#8211;) and the "m dash" (u2014, &#8212;) characters
+   are used for ranges (n dash) and breaks (m dash). Using these instead of
+   plain hyphens can make text easier to read and your application will look
+   more polished.
+
+   https://en.wikipedia.org/wiki/Dash
+
+0 errors, 45 warnings, 1 hint

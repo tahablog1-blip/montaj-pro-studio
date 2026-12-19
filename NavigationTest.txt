@@ -1,0 +1,8 @@
+
+com.montajpro.studio.NavigationTest:.
+
+Time: 6.03
+
+OK (1 test)
+
+

@@ -1,0 +1,88 @@
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/CoachEngine.kt:60: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            VideoFrames(context, Uri.parse(target.segment.media.uri)).read(target.fromUs, endUs, stepUs) { us, picture ->
+                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/CoachKeys.kt:45: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().putString(name(provider), Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()
+        ~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/CoachKeys.kt:49: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        prefs.edit().remove(name(provider)).apply()
+        ~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/CoachKeys.kt:55: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        set(value) = prefs.edit().putString(LAST, value.name).apply()
+                     ~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/ObjectTrackingEngine.kt:23: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            val frames = VideoFrames(context, Uri.parse(job.segment.media.uri))
+                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/PlayerTrackingEngine.kt:45: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            val frames = VideoFrames(context, Uri.parse(target.segment.media.uri))
+                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/PlayerTrackingEngine.kt:65: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            val found = PlayerSpotting.spot(detector, VideoFrames(context, Uri.parse(target.segment.media.uri)), target, onPicture)
+                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/PlayerTrackingEngine.kt:73: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+        PlayerSpotting.picture(VideoFrames(context, Uri.parse(target.segment.media.uri)), target)
+                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/SmartCameraEngine.kt:24: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            AutoCamera.look(VideoFrames(context, Uri.parse(uri)), fromUs, toUs, step, onProgress = onProgress)
+                                                 ~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/SmartCameraEngine.kt:32: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+                AutoCamera.look(VideoFrames(context, Uri.parse(uri)), fromUs, toUs, step, detector, onProgress)
+                                                     ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseKtx":
+   The Android KTX libraries decorates the Android platform SDK as well as
+   various libraries with more convenient extension functions available from
+   Kotlin, allowing you to use default parameters, named parameters, and
+   more.
+
+   Available options:
+
+   **remove-defaults** (default is true):
+   Whether to skip arguments that match the defaults provided by the extension.
+
+   Extensions often provide default values for some of the parameters. For example:
+   ```kotlin
+   fun Path.readLines(charset: Charset = Charsets.UTF_8): List<String> { return Files.readAllLines(this, charset) }
+   ```
+   This lint check will by default automatically omit parameters that match the default, so if your code was calling
+
+   ```kotlin
+   Files.readAllLines(file, Charset.UTF_8)
+   ```
+   lint would replace this with
+   ```kotlin
+   file.readLines()
+   ```
+   rather than
+
+   ```kotlin
+   file.readLines(Charset.UTF_8
+   ```
+   You can turn this behavior off using this option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="remove-defaults" value="true" />
+       </issue>
+   </lint>
+   ```
+
+   **require-present** (default is true):
+   Whether to only offer extensions already available.
+
+   This option lets you only have lint suggest extension replacements if those extensions are already available on the class path (in other words, you're already depending on the library containing the extension method.)
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="require-present" value="true" />
+       </issue>
+   </lint>
+   ```
+
+0 errors, 10 warnings

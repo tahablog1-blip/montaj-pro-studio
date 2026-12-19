@@ -1,0 +1,779 @@
+> Task :core-audio:preBuild UP-TO-DATE
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-audio:preDebugBuild UP-TO-DATE
+> Task :core-ai:preBuild UP-TO-DATE
+> Task :core-ai:preDebugBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :core-audio:processDebugNavigationResources
+> Task :core-data:preBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResources
+> Task :core-ai:processDebugNavigationResources
+> Task :core-media:preBuild UP-TO-DATE
+> Task :core-media:preDebugBuild UP-TO-DATE
+> Task :core-data:processDebugNavigationResources FROM-CACHE
+> Task :core-rendering:preBuild UP-TO-DATE
+> Task :core-rendering:preDebugBuild UP-TO-DATE
+> Task :core:compileKotlin UP-TO-DATE
+> Task :core:compileJava NO-SOURCE
+> Task :core-media:processDebugNavigationResources FROM-CACHE
+> Task :core-ui:preBuild UP-TO-DATE
+> Task :core-ui:preDebugBuild UP-TO-DATE
+> Task :core:processResources UP-TO-DATE
+> Task :core:classes UP-TO-DATE
+> Task :core-rendering:processDebugNavigationResources FROM-CACHE
+> Task :feature-audio:preBuild UP-TO-DATE
+> Task :feature-audio:preDebugBuild UP-TO-DATE
+> Task :core:jar UP-TO-DATE
+> Task :core-ui:processDebugNavigationResources
+> Task :feature-editor:preBuild UP-TO-DATE
+> Task :feature-editor:preDebugBuild UP-TO-DATE
+> Task :feature-audio:processDebugNavigationResources FROM-CACHE
+> Task :feature-effects:preBuild UP-TO-DATE
+> Task :feature-effects:preDebugBuild UP-TO-DATE
+> Task :feature-export:preBuild UP-TO-DATE
+> Task :feature-export:preDebugBuild UP-TO-DATE
+> Task :feature-export:processDebugNavigationResources FROM-CACHE
+> Task :feature-football:preBuild UP-TO-DATE
+> Task :feature-football:preDebugBuild UP-TO-DATE
+> Task :feature-editor:processDebugNavigationResources FROM-CACHE
+> Task :feature-home:preBuild UP-TO-DATE
+> Task :feature-home:preDebugBuild UP-TO-DATE
+> Task :feature-effects:processDebugNavigationResources FROM-CACHE
+> Task :feature-import:preBuild UP-TO-DATE
+> Task :feature-import:preDebugBuild UP-TO-DATE
+> Task :feature-football:processDebugNavigationResources FROM-CACHE
+> Task :feature-quran:preBuild UP-TO-DATE
+> Task :feature-quran:preDebugBuild UP-TO-DATE
+> Task :feature-home:processDebugNavigationResources FROM-CACHE
+> Task :feature-settings:preBuild UP-TO-DATE
+> Task :feature-settings:preDebugBuild UP-TO-DATE
+> Task :feature-import:processDebugNavigationResources FROM-CACHE
+> Task :feature-tactics:preBuild UP-TO-DATE
+> Task :feature-tactics:preDebugBuild UP-TO-DATE
+> Task :feature-quran:processDebugNavigationResources FROM-CACHE
+> Task :feature-templates:preBuild UP-TO-DATE
+> Task :feature-settings:processDebugNavigationResources FROM-CACHE
+> Task :feature-templates:preDebugBuild UP-TO-DATE
+> Task :feature-text:preBuild UP-TO-DATE
+> Task :feature-text:preDebugBuild UP-TO-DATE
+> Task :feature-tactics:processDebugNavigationResources FROM-CACHE
+> Task :feature-timeline:preBuild UP-TO-DATE
+> Task :feature-timeline:preDebugBuild UP-TO-DATE
+> Task :feature-templates:processDebugNavigationResources FROM-CACHE
+> Task :feature-text:processDebugNavigationResources FROM-CACHE
+> Task :feature-timeline:processDebugNavigationResources FROM-CACHE
+> Task :core-ai:generateDebugResources
+> Task :core-audio:generateDebugResources
+> Task :core-data:generateDebugResources FROM-CACHE
+> Task :core-audio:packageDebugResources
+> Task :core-ai:packageDebugResources
+> Task :app:packageDebugResources
+> Task :core-ai:parseDebugLocalResources
+> Task :core-audio:parseDebugLocalResources
+> Task :core-ai:generateDebugRFile
+> Task :core-audio:generateDebugRFile
+> Task :core-data:javaPreCompileDebug
+> Task :core-audio:javaPreCompileDebug
+> Task :core-data:packageDebugResources
+> Task :core-data:parseDebugLocalResources FROM-CACHE
+> Task :core-data:generateDebugRFile
+> Task :core-media:generateDebugResources FROM-CACHE
+> Task :core-media:packageDebugResources
+> Task :core-media:parseDebugLocalResources FROM-CACHE
+> Task :core-media:generateDebugRFile
+> Task :core-audio:compileDebugKotlin
+> Task :core-audio:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-audio:bundleLibCompileToJarDebug
+> Task :core-rendering:generateDebugResources FROM-CACHE
+> Task :core-rendering:packageDebugResources
+> Task :core-rendering:parseDebugLocalResources FROM-CACHE
+> Task :core-rendering:generateDebugRFile
+> Task :core-audio:bundleLibRuntimeToJarDebug
+> Task :core-media:javaPreCompileDebug
+> Task :core-rendering:javaPreCompileDebug
+> Task :core-ui:generateDebugResources
+> Task :feature-editor:generateDebugResources FROM-CACHE
+> Task :feature-editor:packageDebugResources
+> Task :feature-editor:parseDebugLocalResources FROM-CACHE
+> Task :feature-editor:generateDebugRFile
+> Task :feature-audio:generateDebugResources FROM-CACHE
+> Task :feature-audio:packageDebugResources
+> Task :feature-audio:parseDebugLocalResources FROM-CACHE
+> Task :feature-audio:generateDebugRFile
+> Task :feature-audio:javaPreCompileDebug FROM-CACHE
+> Task :feature-effects:generateDebugResources FROM-CACHE
+> Task :feature-effects:packageDebugResources
+> Task :feature-effects:parseDebugLocalResources FROM-CACHE
+> Task :feature-effects:generateDebugRFile
+> Task :feature-effects:javaPreCompileDebug FROM-CACHE
+> Task :feature-football:generateDebugResources FROM-CACHE
+> Task :feature-football:packageDebugResources
+> Task :feature-football:parseDebugLocalResources FROM-CACHE
+> Task :feature-football:generateDebugRFile
+> Task :feature-football:javaPreCompileDebug FROM-CACHE
+> Task :feature-import:generateDebugResources FROM-CACHE
+> Task :feature-import:packageDebugResources
+> Task :feature-import:parseDebugLocalResources FROM-CACHE
+> Task :feature-import:generateDebugRFile
+> Task :feature-import:javaPreCompileDebug FROM-CACHE
+> Task :feature-text:generateDebugResources FROM-CACHE
+> Task :feature-text:packageDebugResources
+> Task :feature-text:parseDebugLocalResources FROM-CACHE
+> Task :feature-text:generateDebugRFile
+> Task :feature-text:javaPreCompileDebug FROM-CACHE
+> Task :feature-timeline:generateDebugResources FROM-CACHE
+> Task :feature-timeline:packageDebugResources
+> Task :feature-timeline:parseDebugLocalResources FROM-CACHE
+> Task :feature-timeline:generateDebugRFile
+> Task :feature-timeline:javaPreCompileDebug FROM-CACHE
+> Task :feature-editor:javaPreCompileDebug FROM-CACHE
+> Task :feature-export:generateDebugResources FROM-CACHE
+> Task :feature-export:packageDebugResources
+> Task :feature-export:parseDebugLocalResources FROM-CACHE
+> Task :feature-export:generateDebugRFile
+> Task :core-ui:packageDebugResources
+> Task :core-ui:parseDebugLocalResources
+> Task :core-ui:generateDebugRFile
+> Task :feature-export:javaPreCompileDebug
+> Task :feature-home:generateDebugResources FROM-CACHE
+> Task :feature-home:packageDebugResources
+> Task :feature-home:parseDebugLocalResources FROM-CACHE
+> Task :feature-home:generateDebugRFile
+> Task :feature-home:javaPreCompileDebug FROM-CACHE
+> Task :feature-quran:generateDebugResources FROM-CACHE
+> Task :feature-quran:packageDebugResources
+> Task :feature-quran:parseDebugLocalResources FROM-CACHE
+> Task :feature-quran:generateDebugRFile
+> Task :feature-quran:javaPreCompileDebug FROM-CACHE
+> Task :feature-settings:generateDebugResources FROM-CACHE
+> Task :feature-settings:packageDebugResources
+> Task :feature-settings:parseDebugLocalResources FROM-CACHE
+> Task :feature-settings:generateDebugRFile
+> Task :feature-settings:javaPreCompileDebug FROM-CACHE
+> Task :feature-tactics:generateDebugResources FROM-CACHE
+> Task :feature-tactics:packageDebugResources
+> Task :feature-tactics:parseDebugLocalResources FROM-CACHE
+> Task :feature-tactics:generateDebugRFile
+> Task :feature-tactics:javaPreCompileDebug FROM-CACHE
+> Task :feature-templates:generateDebugResources FROM-CACHE
+> Task :feature-templates:packageDebugResources
+> Task :feature-templates:parseDebugLocalResources FROM-CACHE
+> Task :feature-templates:generateDebugRFile
+> Task :feature-templates:javaPreCompileDebug FROM-CACHE
+> Task :core-audio:generateDebugAssets UP-TO-DATE
+> Task :core-audio:mergeDebugAssets
+> Task :core-data:generateDebugAssets UP-TO-DATE
+> Task :core-data:mergeDebugAssets
+> Task :core-media:generateDebugAssets UP-TO-DATE
+> Task :core-media:mergeDebugAssets
+> Task :core-rendering:generateDebugAssets UP-TO-DATE
+> Task :core-rendering:mergeDebugAssets
+> Task :feature-audio:generateDebugAssets UP-TO-DATE
+> Task :feature-audio:mergeDebugAssets
+> Task :feature-editor:generateDebugAssets UP-TO-DATE
+> Task :feature-editor:mergeDebugAssets
+> Task :feature-effects:generateDebugAssets UP-TO-DATE
+> Task :feature-effects:mergeDebugAssets
+> Task :feature-export:generateDebugAssets UP-TO-DATE
+> Task :feature-export:mergeDebugAssets
+> Task :feature-football:generateDebugAssets UP-TO-DATE
+> Task :feature-football:mergeDebugAssets
+> Task :feature-home:generateDebugAssets UP-TO-DATE
+> Task :feature-home:mergeDebugAssets
+> Task :feature-import:generateDebugAssets UP-TO-DATE
+> Task :feature-import:mergeDebugAssets
+> Task :feature-quran:generateDebugAssets UP-TO-DATE
+> Task :feature-quran:mergeDebugAssets
+> Task :feature-settings:generateDebugAssets UP-TO-DATE
+> Task :feature-settings:mergeDebugAssets
+> Task :feature-tactics:generateDebugAssets UP-TO-DATE
+> Task :feature-tactics:mergeDebugAssets
+> Task :feature-templates:generateDebugAssets UP-TO-DATE
+> Task :feature-templates:mergeDebugAssets
+> Task :feature-text:generateDebugAssets UP-TO-DATE
+> Task :feature-text:mergeDebugAssets
+> Task :feature-timeline:generateDebugAssets UP-TO-DATE
+> Task :feature-timeline:mergeDebugAssets
+> Task :core-audio:processDebugJavaRes
+> Task :core-audio:bundleLibRuntimeToDirDebug
+> Task :core-ai:javaPreCompileDebug FROM-CACHE
+> Task :core-ai:generateDebugAssets UP-TO-DATE
+> Task :core-ai:mergeDebugAssets
+> Task :core-ai:kspDebugKotlin
+
+> Task :core-ui:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/kotlin/com/montajpro/ui/CaptionFonts.kt:12:26 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/kotlin/com/montajpro/ui/CaptionFonts.kt:12:53 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/kotlin/com/montajpro/ui/Components.kt:326:9 'fun Slider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., valueRange: ClosedFloatingPointRange<Float> = ..., steps: Int = ..., onValueChangeFinished: (() -> Unit)? = ..., colors: SliderColors = ..., interactionSource: MutableInteractionSource = ...): Unit' is deprecated. Use the Slider overload that accepts SliderState, onValueChange, and onValueChangeFinished instead.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/src/main/kotlin/com/montajpro/ui/KeyframeControls.kt:174:17 'fun Slider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., valueRange: ClosedFloatingPointRange<Float> = ..., steps: Int = ..., onValueChangeFinished: (() -> Unit)? = ..., colors: SliderColors = ..., interactionSource: MutableInteractionSource = ...): Unit' is deprecated. Use the Slider overload that accepts SliderState, onValueChange, and onValueChangeFinished instead.
+
+> Task :core-ui:javaPreCompileDebug FROM-CACHE
+> Task :core-ui:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-ui:bundleLibCompileToJarDebug
+> Task :core-ui:bundleLibRuntimeToJarDebug
+
+> Task :core-ai:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/CoachEngine.kt:41:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/GifMaker.kt:23:36 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/GifMaker.kt:54:36 Unnecessary non-null assertion (!!) on a non-null receiver of type 'GifEncoder'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/ObjectTrackingEngine.kt:18:48 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/PlayerTrackingEngine.kt:27:48 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/src/main/kotlin/com/montajpro/ai/SmartCameraEngine.kt:17:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :feature-audio:compileDebugKotlin
+> Task :feature-audio:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-audio:bundleLibCompileToJarDebug
+> Task :feature-audio:bundleLibRuntimeToJarDebug
+> Task :app:processDebugNavigationResources
+> Task :app:parseDebugLocalResources
+> Task :app:generateDebugRFile
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :core-ui:generateDebugAssets UP-TO-DATE
+> Task :core-ui:mergeDebugAssets
+> Task :feature-text:compileDebugKotlin
+> Task :feature-text:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:mergeDebugAssets
+> Task :feature-text:bundleLibRuntimeToJarDebug
+> Task :feature-text:bundleLibCompileToJarDebug
+> Task :core-ui:processDebugJavaRes
+> Task :feature-audio:processDebugJavaRes
+> Task :feature-text:processDebugJavaRes
+> Task :core-data:kspDebugKotlin
+> Task :app:generateDebugGlobalSynthetics
+> Task :app:compressDebugAssets
+> Task :core-data:compileDebugKotlin
+> Task :core-media:kspDebugKotlin
+> Task :core-ai:compileDebugJavaWithJavac
+> Task :core-data:compileDebugJavaWithJavac
+> Task :core-ai:transformDebugClassesWithAsm
+> Task :core-ai:bundleLibCompileToJarDebug
+> Task :core-data:transformDebugClassesWithAsm
+> Task :core-data:bundleLibCompileToJarDebug
+> Task :app:checkDebugDuplicateClasses
+> Task :core-ai:bundleLibRuntimeToJarDebug
+> Task :core-data:processDebugJavaRes
+> Task :app:desugarDebugFileDependencies
+> Task :core-ai:processDebugJavaRes
+
+> Task :core-media:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/AudioExtractor.kt:23:42 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/GalleryExporter.kt:20:43 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/MediaLibrary.kt:34:40 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/MediaProbe.kt:38:38 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/PictureStore.kt:27:40 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/ReverseVideo.kt:22:40 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/SceneDetector.kt:17:41 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/ThumbnailLoader.kt:25:43 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/quran/MeaningStore.kt:25:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/quran/RecitationStore.kt:30:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/stock/CreditStore.kt:19:39 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/stock/StockDownloader.kt:33:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :core-ai:bundleLibRuntimeToDirDebug
+> Task :core-media:compileDebugJavaWithJavac
+> Task :feature-text:bundleLibRuntimeToDirDebug
+> Task :core-media:processDebugJavaRes
+> Task :core-media:transformDebugClassesWithAsm
+> Task :core-media:bundleLibRuntimeToJarDebug
+> Task :core-media:bundleLibCompileToJarDebug
+> Task :feature-audio:bundleLibRuntimeToDirDebug
+> Task :core-ui:bundleLibRuntimeToDirDebug
+> Task :feature-timeline:compileDebugKotlin
+> Task :feature-timeline:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-timeline:bundleLibCompileToJarDebug
+> Task :core-rendering:kspDebugKotlin
+> Task :feature-timeline:bundleLibRuntimeToJarDebug
+> Task :feature-timeline:processDebugJavaRes
+> Task :feature-timeline:bundleLibRuntimeToDirDebug
+> Task :feature-import:kspDebugKotlin
+> Task :core-media:bundleLibRuntimeToDirDebug
+> Task :core-rendering:compileDebugKotlin
+> Task :core-rendering:compileDebugJavaWithJavac
+
+> Task :feature-import:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-import/src/main/kotlin/com/montajpro/feature/importer/MediaPickerViewModel.kt:81:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :core-rendering:transformDebugClassesWithAsm
+> Task :core-rendering:bundleLibCompileToJarDebug
+> Task :feature-home:kspDebugKotlin
+> Task :core-rendering:bundleLibRuntimeToJarDebug
+> Task :feature-import:compileDebugJavaWithJavac
+> Task :feature-import:transformDebugClassesWithAsm
+> Task :feature-football:kspDebugKotlin
+> Task :feature-import:bundleLibCompileToJarDebug
+> Task :feature-import:bundleLibRuntimeToJarDebug
+> Task :feature-effects:compileDebugKotlin
+> Task :feature-effects:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:mergeExtDexDebug
+> Task :feature-export:kspDebugKotlin
+> Task :feature-effects:bundleLibRuntimeToJarDebug
+> Task :feature-effects:bundleLibCompileToJarDebug
+> Task :feature-football:compileDebugKotlin
+> Task :feature-football:compileDebugJavaWithJavac
+
+> Task :feature-home:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-home/src/main/kotlin/com/montajpro/feature/home/HomeViewModel.kt:49:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :feature-football:transformDebugClassesWithAsm
+> Task :feature-home:compileDebugJavaWithJavac
+> Task :feature-football:bundleLibCompileToJarDebug
+> Task :feature-football:bundleLibRuntimeToJarDebug
+> Task :feature-home:transformDebugClassesWithAsm
+
+> Task :feature-export:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-export/src/main/kotlin/com/montajpro/feature/export/ExportFailure.kt:11:26 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-export/src/main/kotlin/com/montajpro/feature/export/ExportScheduler.kt:93:43 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-export/src/main/kotlin/com/montajpro/feature/export/ExportViewModel.kt:90:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :feature-home:bundleLibCompileToJarDebug
+> Task :core-rendering:processDebugJavaRes
+> Task :feature-effects:processDebugJavaRes
+> Task :feature-football:processDebugJavaRes
+> Task :feature-home:processDebugJavaRes
+> Task :feature-import:processDebugJavaRes
+> Task :feature-export:compileDebugJavaWithJavac
+> Task :feature-home:bundleLibRuntimeToDirDebug
+> Task :feature-export:transformDebugClassesWithAsm
+> Task :feature-import:bundleLibRuntimeToDirDebug
+> Task :feature-export:processDebugJavaRes
+> Task :feature-export:bundleLibCompileToJarDebug
+> Task :feature-export:bundleLibRuntimeToDirDebug
+> Task :feature-football:bundleLibRuntimeToDirDebug
+> Task :feature-editor:kspDebugKotlin
+> Task :feature-effects:bundleLibRuntimeToDirDebug
+> Task :feature-quran:kspDebugKotlin
+> Task :core-rendering:bundleLibRuntimeToDirDebug
+
+> Task :feature-quran:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-quran/src/main/kotlin/com/montajpro/feature/quran/QuranViewModel.kt:108:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-quran/src/main/kotlin/com/montajpro/feature/quran/RecitationDownloads.kt:44:47 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :feature-quran:compileDebugJavaWithJavac
+> Task :feature-settings:kspDebugKotlin
+> Task :feature-quran:transformDebugClassesWithAsm
+> Task :feature-quran:bundleLibCompileToJarDebug
+
+> Task :feature-settings:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-settings/src/main/kotlin/com/montajpro/feature/settings/SettingsViewModel.kt:26:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :feature-settings:compileDebugJavaWithJavac
+> Task :feature-templates:kspDebugKotlin
+> Task :feature-settings:transformDebugClassesWithAsm
+> Task :feature-settings:bundleLibCompileToJarDebug
+> Task :feature-quran:processDebugJavaRes
+> Task :feature-settings:processDebugJavaRes
+
+> Task :feature-editor:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-editor/src/main/kotlin/com/montajpro/feature/editor/AiPanel.kt:47:8 'class PasswordVisualTransformation : VisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-editor/src/main/kotlin/com/montajpro/feature/editor/AiPanel.kt:129:36 'constructor(mask: Char = ...): PasswordVisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-editor/src/main/kotlin/com/montajpro/feature/editor/AiPanel.kt:171:13 'fun Slider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., valueRange: ClosedFloatingPointRange<Float> = ..., steps: Int = ..., onValueChangeFinished: (() -> Unit)? = ..., colors: SliderColors = ..., interactionSource: MutableInteractionSource = ...): Unit' is deprecated. Use the Slider overload that accepts SliderState, onValueChange, and onValueChangeFinished instead.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-editor/src/main/kotlin/com/montajpro/feature/editor/CaptionsPanel.kt:27:8 'class PasswordVisualTransformation : VisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-editor/src/main/kotlin/com/montajpro/feature/editor/CaptionsPanel.kt:170:44 'constructor(mask: Char = ...): PasswordVisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-editor/src/main/kotlin/com/montajpro/feature/editor/EditorViewModel.kt:133:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-editor/src/main/kotlin/com/montajpro/feature/editor/HelperPanels.kt:173:17 'fun RangeSlider(value: ClosedFloatingPointRange<Float>, onValueChange: (ClosedFloatingPointRange<Float>) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., valueRange: ClosedFloatingPointRange<Float> = ..., steps: Int = ..., onValueChangeFinished: (() -> Unit)? = ..., colors: SliderColors = ...): Unit' is deprecated. Use the RangeSlider overload that accepts RangeSliderState, onValueChange, and onValueChangeFinished instead.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-editor/src/main/kotlin/com/montajpro/feature/editor/TeleprompterCamera.kt:247:17 'fun Slider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., valueRange: ClosedFloatingPointRange<Float> = ..., steps: Int = ..., onValueChangeFinished: (() -> Unit)? = ..., colors: SliderColors = ..., interactionSource: MutableInteractionSource = ...): Unit' is deprecated. Use the Slider overload that accepts SliderState, onValueChange, and onValueChangeFinished instead.
+
+> Task :feature-settings:bundleLibRuntimeToDirDebug
+
+> Task :feature-templates:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-templates/src/main/kotlin/com/montajpro/feature/templates/TemplateDetailViewModel.kt:71:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-templates/src/main/kotlin/com/montajpro/feature/templates/TemplatesViewModel.kt:36:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :feature-templates:compileDebugJavaWithJavac
+> Task :feature-quran:bundleLibRuntimeToDirDebug
+> Task :feature-templates:processDebugJavaRes
+> Task :feature-templates:transformDebugClassesWithAsm
+> Task :feature-templates:bundleLibCompileToJarDebug
+> Task :feature-templates:bundleLibRuntimeToDirDebug
+> Task :core-data:bundleLibRuntimeToDirDebug
+> Task :feature-export:bundleLibRuntimeToJarDebug
+> Task :feature-home:bundleLibRuntimeToJarDebug
+> Task :feature-settings:bundleLibRuntimeToJarDebug
+> Task :feature-templates:bundleLibRuntimeToJarDebug
+> Task :feature-quran:bundleLibRuntimeToJarDebug
+> Task :core-data:bundleLibRuntimeToJarDebug
+> Task :core-ai:writeDebugAarMetadata
+> Task :core-audio:writeDebugAarMetadata
+> Task :core-data:writeDebugAarMetadata
+> Task :core-rendering:writeDebugAarMetadata
+> Task :core-ui:writeDebugAarMetadata
+> Task :core-media:writeDebugAarMetadata
+> Task :feature-audio:writeDebugAarMetadata
+> Task :feature-effects:writeDebugAarMetadata
+> Task :feature-export:writeDebugAarMetadata
+> Task :feature-football:writeDebugAarMetadata
+> Task :feature-import:writeDebugAarMetadata
+> Task :feature-home:writeDebugAarMetadata
+> Task :feature-settings:writeDebugAarMetadata
+> Task :feature-quran:writeDebugAarMetadata
+> Task :feature-templates:writeDebugAarMetadata
+> Task :feature-tactics:writeDebugAarMetadata
+> Task :feature-text:writeDebugAarMetadata
+> Task :feature-timeline:writeDebugAarMetadata
+> Task :core-audio:extractDeepLinksDebug
+> Task :core-ai:extractDeepLinksDebug
+> Task :core-ai:processDebugManifest
+> Task :core-audio:processDebugManifest
+> Task :core-data:extractDeepLinksDebug FROM-CACHE
+> Task :core-media:extractDeepLinksDebug FROM-CACHE
+> Task :core-media:processDebugManifest
+> Task :core-data:processDebugManifest
+> Task :core-rendering:extractDeepLinksDebug FROM-CACHE
+> Task :core-ui:extractDeepLinksDebug FROM-CACHE
+> Task :feature-editor:compileDebugJavaWithJavac
+> Task :core-rendering:processDebugManifest
+> Task :core-ui:processDebugManifest
+> Task :feature-effects:extractDeepLinksDebug FROM-CACHE
+> Task :feature-audio:extractDeepLinksDebug FROM-CACHE
+> Task :feature-effects:processDebugManifest
+> Task :feature-audio:processDebugManifest
+> Task :feature-export:extractDeepLinksDebug FROM-CACHE
+> Task :feature-football:extractDeepLinksDebug FROM-CACHE
+> Task :feature-football:processDebugManifest
+> Task :feature-export:processDebugManifest
+> Task :feature-import:extractDeepLinksDebug FROM-CACHE
+> Task :feature-home:extractDeepLinksDebug FROM-CACHE
+> Task :feature-home:processDebugManifest
+> Task :feature-import:processDebugManifest
+> Task :feature-quran:extractDeepLinksDebug FROM-CACHE
+> Task :feature-settings:extractDeepLinksDebug FROM-CACHE
+> Task :feature-settings:processDebugManifest
+> Task :feature-tactics:extractDeepLinksDebug FROM-CACHE
+> Task :feature-quran:processDebugManifest
+> Task :feature-templates:extractDeepLinksDebug FROM-CACHE
+> Task :feature-tactics:processDebugManifest
+> Task :feature-text:extractDeepLinksDebug FROM-CACHE
+> Task :feature-templates:processDebugManifest
+> Task :feature-timeline:extractDeepLinksDebug FROM-CACHE
+> Task :feature-text:processDebugManifest
+> Task :feature-timeline:processDebugManifest
+> Task :core-ai:mapDebugSourceSetPaths
+> Task :core-audio:mapDebugSourceSetPaths
+> Task :core-audio:compileDebugLibraryResources
+> Task :core-ai:compileDebugLibraryResources
+> Task :core-data:mapDebugSourceSetPaths
+> Task :core-data:compileDebugLibraryResources FROM-CACHE
+> Task :feature-editor:processDebugJavaRes
+> Task :core-media:mapDebugSourceSetPaths
+> Task :feature-editor:writeDebugAarMetadata
+> Task :feature-editor:extractDeepLinksDebug FROM-CACHE
+> Task :core-media:compileDebugLibraryResources FROM-CACHE
+> Task :core-rendering:mapDebugSourceSetPaths
+> Task :core-rendering:compileDebugLibraryResources FROM-CACHE
+> Task :feature-editor:processDebugManifest
+> Task :feature-audio:mapDebugSourceSetPaths
+> Task :core-ui:mapDebugSourceSetPaths
+> Task :feature-audio:compileDebugLibraryResources FROM-CACHE
+> Task :feature-editor:mapDebugSourceSetPaths
+> Task :feature-editor:compileDebugLibraryResources FROM-CACHE
+> Task :feature-effects:mapDebugSourceSetPaths
+> Task :feature-effects:compileDebugLibraryResources FROM-CACHE
+> Task :feature-export:mapDebugSourceSetPaths
+> Task :feature-export:compileDebugLibraryResources FROM-CACHE
+> Task :feature-football:mapDebugSourceSetPaths
+> Task :feature-football:compileDebugLibraryResources FROM-CACHE
+> Task :feature-home:mapDebugSourceSetPaths
+> Task :feature-home:compileDebugLibraryResources FROM-CACHE
+> Task :feature-import:mapDebugSourceSetPaths
+> Task :feature-import:compileDebugLibraryResources FROM-CACHE
+> Task :feature-quran:mapDebugSourceSetPaths
+> Task :feature-quran:compileDebugLibraryResources FROM-CACHE
+> Task :feature-settings:mapDebugSourceSetPaths
+> Task :feature-settings:compileDebugLibraryResources FROM-CACHE
+> Task :feature-tactics:mapDebugSourceSetPaths
+> Task :feature-tactics:compileDebugLibraryResources FROM-CACHE
+> Task :feature-templates:mapDebugSourceSetPaths
+> Task :feature-templates:compileDebugLibraryResources FROM-CACHE
+> Task :feature-text:mapDebugSourceSetPaths
+> Task :feature-text:compileDebugLibraryResources FROM-CACHE
+> Task :feature-timeline:mapDebugSourceSetPaths
+> Task :feature-timeline:compileDebugLibraryResources FROM-CACHE
+> Task :core-ai:mergeDebugJniLibFolders
+> Task :core-ai:mergeDebugNativeLibs NO-SOURCE
+> Task :core-ai:copyDebugJniLibsProjectOnly
+> Task :core-audio:mergeDebugJniLibFolders
+> Task :core-audio:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-editor:transformDebugClassesWithAsm
+> Task :core-audio:copyDebugJniLibsProjectOnly
+> Task :core-data:mergeDebugJniLibFolders
+> Task :feature-editor:bundleLibCompileToJarDebug
+> Task :feature-editor:bundleLibRuntimeToJarDebug
+> Task :core-ui:compileDebugLibraryResources
+> Task :core-data:mergeDebugNativeLibs NO-SOURCE
+> Task :core-data:copyDebugJniLibsProjectOnly
+> Task :core-media:mergeDebugJniLibFolders
+> Task :core-media:mergeDebugNativeLibs NO-SOURCE
+> Task :core-media:copyDebugJniLibsProjectOnly
+> Task :core-rendering:mergeDebugJniLibFolders
+> Task :core-rendering:mergeDebugNativeLibs NO-SOURCE
+> Task :core-rendering:copyDebugJniLibsProjectOnly
+> Task :core-ui:mergeDebugJniLibFolders
+> Task :core-ui:mergeDebugNativeLibs NO-SOURCE
+> Task :core-ui:copyDebugJniLibsProjectOnly
+> Task :feature-audio:mergeDebugJniLibFolders
+> Task :feature-audio:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-editor:bundleLibRuntimeToDirDebug
+> Task :feature-audio:copyDebugJniLibsProjectOnly
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources
+> Task :feature-tactics:kspDebugKotlin
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :feature-editor:mergeDebugJniLibFolders
+> Task :feature-editor:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-editor:copyDebugJniLibsProjectOnly
+> Task :feature-effects:mergeDebugJniLibFolders
+> Task :feature-effects:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-effects:copyDebugJniLibsProjectOnly
+> Task :feature-export:mergeDebugJniLibFolders
+> Task :feature-export:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-export:copyDebugJniLibsProjectOnly
+> Task :feature-football:mergeDebugJniLibFolders
+> Task :feature-football:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-football:copyDebugJniLibsProjectOnly
+> Task :feature-home:mergeDebugJniLibFolders
+> Task :feature-home:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-home:copyDebugJniLibsProjectOnly
+> Task :feature-import:mergeDebugJniLibFolders
+> Task :feature-import:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-import:copyDebugJniLibsProjectOnly
+> Task :feature-quran:mergeDebugJniLibFolders
+> Task :feature-quran:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-quran:copyDebugJniLibsProjectOnly
+> Task :feature-settings:mergeDebugJniLibFolders
+> Task :feature-settings:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-settings:copyDebugJniLibsProjectOnly
+> Task :feature-tactics:mergeDebugJniLibFolders
+> Task :feature-tactics:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-tactics:copyDebugJniLibsProjectOnly
+> Task :feature-templates:mergeDebugJniLibFolders
+> Task :feature-templates:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-templates:copyDebugJniLibsProjectOnly
+> Task :feature-text:mergeDebugJniLibFolders
+> Task :feature-text:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-text:copyDebugJniLibsProjectOnly
+> Task :feature-timeline:mergeDebugJniLibFolders
+> Task :feature-timeline:mergeDebugNativeLibs NO-SOURCE
+> Task :feature-timeline:copyDebugJniLibsProjectOnly
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:mergeDebugJniLibFolders
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugNativeLibs
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so, libimage_processing_util_jni.so, libonnxruntime.so, libonnxruntime4j_jni.so, libsurface_util_jni.so. Run with --info option to learn more.
+
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:generateDebugAndroidTestResources FROM-CACHE
+> Task :app:packageDebugAndroidTestResources
+> Task :app:processDebugAndroidTestNavigationResources FROM-CACHE
+> Task :app:parseDebugAndroidTestLocalResources FROM-CACHE
+> Task :app:generateDebugAndroidTestRFile
+> Task :app:javaPreCompileDebugAndroidTest FROM-CACHE
+> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :app:processDebugResources
+> Task :app:mergeDebugAndroidTestAssets
+> Task :app:generateDebugAndroidTestGlobalSynthetics FROM-CACHE
+> Task :app:compressDebugAndroidTestAssets
+> Task :app:desugarDebugAndroidTestFileDependencies FROM-CACHE
+> Task :app:checkDebugAndroidTestDuplicateClasses
+> Task :app:checkDebugAndroidTestAarMetadata
+
+> Task :feature-tactics:compileDebugKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-tactics/src/main/kotlin/com/montajpro/feature/tactics/CoachPanel.kt:33:8 'class PasswordVisualTransformation : VisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-tactics/src/main/kotlin/com/montajpro/feature/tactics/CoachPanel.kt:121:36 'constructor(mask: Char = ...): PasswordVisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-tactics/src/main/kotlin/com/montajpro/feature/tactics/TacticBoardScreen.kt:98:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-tactics/src/main/kotlin/com/montajpro/feature/tactics/TacticStudioScreen.kt:478:13 'fun Slider(value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., valueRange: ClosedFloatingPointRange<Float> = ..., steps: Int = ..., onValueChangeFinished: (() -> Unit)? = ..., colors: SliderColors = ..., interactionSource: MutableInteractionSource = ...): Unit' is deprecated. Use the Slider overload that accepts SliderState, onValueChange, and onValueChangeFinished instead.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-tactics/src/main/kotlin/com/montajpro/feature/tactics/TacticStudioViewModel.kt:1130:26 Condition is always 'true'.
+
+> Task :app:mapDebugAndroidTestSourceSetPaths
+> Task :app:compileDebugAndroidTestNavigationResources FROM-CACHE
+> Task :app:mergeDebugAndroidTestResources
+> Task :app:mergeDebugAndroidTestManifest
+> Task :app:processDebugAndroidTestManifest
+> Task :feature-tactics:compileDebugJavaWithJavac
+> Task :app:mergeDebugAndroidTestJniLibFolders
+> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:processDebugAndroidTestResources
+> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebugAndroidTest
+> Task :app:writeDebugAndroidTestSigningConfigVersions
+> Task :feature-tactics:processDebugJavaRes
+> Task :feature-tactics:transformDebugClassesWithAsm
+> Task :feature-tactics:bundleLibCompileToJarDebug
+> Task :app:mergeExtDexDebugAndroidTest
+> Task :feature-tactics:bundleLibRuntimeToJarDebug
+> Task :feature-tactics:bundleLibRuntimeToDirDebug
+> Task :app:mergeLibDexDebugAndroidTest
+> Task :app:kspDebugKotlin
+> Task :app:mergeLibDexDebug
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
+> Task :app:hiltCollectClassesDebug
+> Task :app:hiltAggregateDepsDebug
+> Task :app:mergeDebugJavaResource
+> Task :app:hiltJavaCompileDebug
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:transformDebugClassesWithAsm
+> Task :app:kspDebugAndroidTestKotlin
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+
+> Task :app:compileDebugAndroidTestKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/app/src/androidTest/kotlin/com/montajpro/studio/FreeLibraryTest.kt:50:19 'fun <reified A : ComponentActivity> createAndroidComposeRule(effectContext: CoroutineContext = ...): AndroidComposeTestRule<ActivityScenarioRule<A>, A>' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createAndroidComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/app/src/androidTest/kotlin/com/montajpro/studio/TemplateFlowTest.kt:264:70 Unnecessary safe call on a non-null receiver of type 'TransitionSpec'.
+
+> Task :app:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugAndroidTestJavaRes
+> Task :app:hiltCollectClassesDebugAndroidTest
+> Task :app:hiltAggregateDepsDebugAndroidTest
+> Task :app:hiltJavaCompileDebugAndroidTest NO-SOURCE
+> Task :app:mergeDebugAndroidTestJavaResource
+> Task :app:transformDebugAndroidTestClassesWithAsm
+> Task :app:dexBuilderDebugAndroidTest
+> Task :app:mergeProjectDexDebugAndroidTest
+> Task :app:packageDebugAndroidTest
+> Task :app:createDebugAndroidTestApkListingFileRedirect
+> Task :app:assembleDebugAndroidTest
+
+BUILD SUCCESSFUL in 2m 14s
+478 actionable tasks: 372 executed, 103 from cache, 3 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.0/userguide/configuration_cache_enabling.html

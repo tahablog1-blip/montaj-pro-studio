@@ -1,0 +1,3 @@
+-rw-r--r-- 1 runner runner 82029531 Dec 19 03:06 app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+-rw-r--r-- 1 runner runner 80358127 Dec 19 03:06 app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
+-rw-r--r-- 1 runner runner 85436305 Dec 19 03:06 app/build/outputs/apk/debug/app-x86_64-debug.apk
