@@ -11,6 +11,7 @@ import com.montajpro.core.tracking.TrustLevel
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.HorizontalDivider
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
@@ -295,6 +296,35 @@ private fun TopBar(
                         modifier = Modifier.testTag("tactics-grid-${step.name}"),
                     )
                 }
+                HorizontalDivider()
+                val replayWords = stringResource(R.string.tactics_replay_words)
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tactics_slow_replay)) },
+                    onClick = {
+                        viewModel.slowReplay(replayWords)
+                        open = false
+                    },
+                    leadingIcon = { Icon(MpIcons.Restore, contentDescription = null) },
+                    modifier = Modifier.testTag("tactics-slow-replay"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tactics_png_picture)) },
+                    onClick = {
+                        viewModel.exportPng(withPicture = true)
+                        open = false
+                    },
+                    leadingIcon = { Icon(MpIcons.Image, contentDescription = null) },
+                    modifier = Modifier.testTag("tactics-png-picture"),
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tactics_png_drawings)) },
+                    onClick = {
+                        viewModel.exportPng(withPicture = false)
+                        open = false
+                    },
+                    leadingIcon = { Icon(MpIcons.Image, contentDescription = null) },
+                    modifier = Modifier.testTag("tactics-png-drawings"),
+                )
             }
         }
         MpIconButton(
@@ -339,10 +369,12 @@ private fun Messages(viewModel: TacticStudioViewModel, state: StudioUiState) {
                     StudioMessage.NOT_TOGETHER -> R.string.tactics_link_not_together
                     StudioMessage.LIBRARY_SAVED -> R.string.tactics_library_saved
                     StudioMessage.LIBRARY_FAILED -> R.string.tactics_library_failed
+                    StudioMessage.PNG_SAVED -> R.string.tactics_png_saved
+                    StudioMessage.PNG_FAILED -> R.string.tactics_png_failed
                 },
             ),
             onDismiss = viewModel::dismissMessage,
-            isError = message != StudioMessage.LIBRARY_SAVED,
+            isError = message != StudioMessage.LIBRARY_SAVED && message != StudioMessage.PNG_SAVED,
             modifier = Modifier.padding(horizontal = MpDimens.SpaceS),
         )
     }

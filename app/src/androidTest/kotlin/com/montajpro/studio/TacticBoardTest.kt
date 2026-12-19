@@ -99,6 +99,11 @@ class TacticBoardTest {
             app.clickFirstStartingWith("tactics-library-add-")
             app.await("the saved tactic added again", 30_000) { tactics().size == before * 2 }
         }
+        step("89-board-png") {
+            app.click("tactics-guides-toggle")
+            app.choose("tactics-png-drawings")
+            app.await("the picture saved", 30_000) { app.existsText(R.string.tactics_png_saved) }
+        }
     }
 
     private fun step(name: String, body: () -> Unit) {

@@ -2509,4 +2509,10 @@
     <string name="tactics_follow_review">الجزء المشكوك فيه التالي</string>
     <string name="tactics_trail">إظهار المسار السابق</string>
     <string name="tactics_ends">نقطتا البداية والنهاية</string>
+    <string name="tactics_png_picture">حفظ صورة PNG للحظة الحالية</string>
+    <string name="tactics_png_drawings">حفظ الرسوم فقط PNG بخلفية شفافة</string>
+    <string name="tactics_png_saved">حُفظت الصورة في المعرض.</string>
+    <string name="tactics_png_failed">تعذر حفظ الصورة.</string>
+    <string name="tactics_slow_replay">إعادة بطيئة لهذه اللحظة</string>
+    <string name="tactics_replay_words">إعادة</string>
 </resources>

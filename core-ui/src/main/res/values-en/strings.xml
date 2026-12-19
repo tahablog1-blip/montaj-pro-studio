@@ -2509,4 +2509,10 @@
     <string name="tactics_follow_review">Next doubtful part</string>
     <string name="tactics_trail">Show the way it came</string>
     <string name="tactics_ends">Start and end points</string>
+    <string name="tactics_png_picture">Save a PNG of this moment</string>
+    <string name="tactics_png_drawings">Save the drawings only, clear PNG</string>
+    <string name="tactics_png_saved">The picture is in the gallery.</string>
+    <string name="tactics_png_failed">The picture could not be saved.</string>
+    <string name="tactics_slow_replay">Slow replay of this moment</string>
+    <string name="tactics_replay_words">Replay</string>
 </resources>

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
@@ -192,6 +193,9 @@ class EditorRobot(private val rule: MontajRule) {
         rule.onAllNodes(tagStarting(prefix))[0].performClick()
         rule.waitForIdle()
     }
+
+    fun existsText(id: Int): Boolean =
+        rule.onAllNodesWithText(rule.activity.getString(id), substring = true).fetchSemanticsNodes().isNotEmpty()
 
     /** Presses the button that shows the words of [id], such as a dialog's Save. */
     fun clickText(id: Int) {

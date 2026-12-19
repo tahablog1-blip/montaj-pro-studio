@@ -1502,6 +1502,42 @@ class TimelineEditor(private val newId: () -> String) {
     }
 
     /**
+     * A slow-motion replay of the moment at [atUs]: the stretch from [beforeUs] before it to
+     * [afterUs] after it (inside the clip shown then) plays again at [percent] speed, straight after
+     * that stretch. Everything on the other tracks from there on moves along by the replay's length,
+     * so that drawings and sounds stay on the picture they were made for.
+     */
+    fun slowReplay(project: Project, atUs: Long, beforeUs: Long, afterUs: Long, percent: Int): EditResult {
+        val main = project.mainTrack
+        if (main.locked) return reject(RejectReason.TRACK_LOCKED)
+        val clip = main.clips.firstOrNull { atUs >= it.startUs && atUs < it.endUs } ?: return reject(RejectReason.NOT_FOUND)
+        val media = clip.media
+        if (media == null || media.kind != MediaKind.VIDEO || clip.isStill) return reject(RejectReason.WRONG_KIND)
+        if (percent >= 100) return reject(RejectReason.NO_CHANGE)
+        // The clip's own steady speed; a speed curve inside it is not followed here.
+        val rate = clip.speedPercent / 100.0
+        fun source(timelineUs: Long): Long =
+            (clip.sourceInUs + ((timelineUs - clip.startUs) * rate).toLong()).coerceIn(clip.sourceInUs, clip.sourceOutUs)
+        val from = (atUs - beforeUs).coerceAtLeast(clip.startUs)
+        val to = (atUs + afterUs).coerceAtMost(clip.endUs)
+        if (to - from < MIN_CLIP_US) return reject(RejectReason.TOO_SHORT)
+        val inserted = insertRange(project, media, source(from), source(to), to)
+        if (inserted !is EditResult.Success) return inserted
+        val id = inserted.selectedClipId ?: return reject(RejectReason.NOT_FOUND)
+        val slowed = setSpeed(inserted.project, id, percent, keepPitch = false)
+        if (slowed !is EditResult.Success) return slowed
+        val added = slowed.project.mainTrack.clips.first { it.id == id }.durationUs
+        val tracks = slowed.project.tracks.map { track ->
+            if (track.id == MAIN_TRACK_ID) {
+                track
+            } else {
+                track.copy(clips = track.clips.map { if (it.startUs >= to) it.copy(startUs = it.startUs + added) else it })
+            }
+        }
+        return success(slowed.project.copy(tracks = tracks), id)
+    }
+
+    /**
      * Censors stretches of a clip's sound: [ranges] (in source time) are cut out as pieces of their
      * own with no sound, and [beep], when given, plays over each one on a sound-effects track.
      */

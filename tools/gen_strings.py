@@ -2610,6 +2610,13 @@ STRINGS = {
     "tactics_follow_review": ('الجزء المشكوك فيه التالي', 'Next doubtful part'),
     "tactics_trail": ('إظهار المسار السابق', 'Show the way it came'),
     "tactics_ends": ('نقطتا البداية والنهاية', 'Start and end points'),
+    # 0.42.0: still pictures
+    "tactics_png_picture": ('حفظ صورة PNG للحظة الحالية', 'Save a PNG of this moment'),
+    "tactics_png_drawings": ('حفظ الرسوم فقط PNG بخلفية شفافة', 'Save the drawings only, clear PNG'),
+    "tactics_png_saved": ('حُفظت الصورة في المعرض.', 'The picture is in the gallery.'),
+    "tactics_png_failed": ('تعذر حفظ الصورة.', 'The picture could not be saved.'),
+    "tactics_slow_replay": ('إعادة بطيئة لهذه اللحظة', 'Slow replay of this moment'),
+    "tactics_replay_words": ('إعادة', 'Replay'),
 }
 
 

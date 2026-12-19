@@ -30,6 +30,7 @@ import com.montajpro.core.render.TacticCue
 import com.montajpro.core.tactics.Placement
 import com.montajpro.core.tactics.TacticEditing
 import com.montajpro.core.tactics.TacticEngine
+import com.montajpro.core.tactics.TacticShot
 import com.montajpro.core.tactics.TacticHandle
 import com.montajpro.core.tactics.TacticSpec
 import com.montajpro.core.tactics.TacticTool
@@ -93,6 +94,9 @@ import kotlinx.coroutines.flow.update
 import com.montajpro.core.tactics.SavedTactic
 import com.montajpro.core.tactics.TacticLibrary
 import java.util.UUID
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import com.montajpro.media.GalleryExporter
 import com.montajpro.core.tracking.TrackSample
 import com.montajpro.core.tracking.TrackTrust
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +111,14 @@ const val TACTICS_ELEMENT_ARG = "element"
 /** How long a new element stays on screen, when the film has room for that. */
 private const val NEW_ELEMENT_US = 4_000_000L
 private const val SHORTEST_NEW_US = 1_000_000L
+
+/** A slow replay shows this much before the moment and after it, at this speed. */
+private const val REPLAY_BEFORE_US = 3_000_000L
+private const val REPLAY_AFTER_US = 1_000_000L
+private const val REPLAY_PERCENT = 50
+
+/** The short side of a saved still picture, in pixels. */
+private const val PNG_SHORT_SIDE = 1080
 private const val AUTOSAVE_INTERVAL_MS = 10_000L
 private const val PREVIEW_DEBOUNCE_MS = 120L
 private const val FRAME_RATE = 30
@@ -136,7 +148,7 @@ enum class FollowDirection { FORWARD, BACKWARD, BOTH }
 
 enum class StudioTab { SHAPE, MOTION, TIME }
 
-enum class StudioMessage { LOCKED, SAVE_FAILED, NOT_TOGETHER, LIBRARY_SAVED, LIBRARY_FAILED }
+enum class StudioMessage { LOCKED, SAVE_FAILED, NOT_TOGETHER, LIBRARY_SAVED, LIBRARY_FAILED, PNG_SAVED, PNG_FAILED }
 
 /** Following a player, from choosing him to the end of the run. */
 sealed interface Following {
@@ -335,8 +347,11 @@ class TacticStudioViewModel @Inject constructor(
     private val coachKeys: CoachKeys,
     val renderer: GraphicRenderer,
     compositions: CompositionFactory,
+    private val gallery: GalleryExporter,
     @ApplicationContext context: Context,
 ) : ViewModel() {
+
+    private val appContext: Context = context
 
     private val projectId: String = checkNotNull(savedState[TACTICS_PROJECT_ARG])
     private var startAtUs: Long? = savedState.get<Long>(TACTICS_AT_ARG)?.takeIf { it > 0 }
@@ -1756,6 +1771,66 @@ class TacticStudioViewModel @Inject constructor(
                 seekTo((end - FRAME_US).coerceAtLeast(at))
             }
         }
+    }
+
+    // endregion
+
+    // region a still picture
+
+    /**
+     * Saves what is on screen now as a PNG in the gallery: the drawings over the picture, or the
+     * drawings alone on a clear background ([withPicture] false) to lay over something else.
+     */
+    fun exportPng(withPicture: Boolean) {
+        val current = project ?: return
+        if (working) return
+        preview.pause()
+        val position = preview.positionUs.value
+        val size = ExportMath.frameSize(current, PNG_SHORT_SIDE)
+        val cues = state.value.cues
+        viewModelScope.launch {
+            val saved = runCatching {
+                val bitmap = withContext(Dispatchers.Default) {
+                    val bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
+                    val canvas = Canvas(bitmap)
+                    if (withPicture) {
+                        canvas.drawColor(android.graphics.Color.BLACK)
+                        StillPicture.draw(appContext, current, position, canvas, size.width, size.height)
+                    }
+                    val scene = TacticEngine.scene(
+                        cues.filter { position >= it.startUs && position < it.endUs }
+                            .map { TacticShot(it.spec, position - it.startUs, it.endUs - it.startUs, settled = true) },
+                        size.width, size.height,
+                    )
+                    renderer.draw(canvas, scene, size.width, size.height)
+                    bitmap
+                }
+                gallery.savePng(bitmap, "montaj-pro-tactic-${System.currentTimeMillis()}")
+            }.onFailure { Log.e(TAG, "Could not save the picture", it) }.isSuccess
+            mutableState.update { it.copy(message = if (saved) StudioMessage.PNG_SAVED else StudioMessage.PNG_FAILED) }
+        }
+    }
+
+    /**
+     * Plays the moment at the playhead again in slow motion straight after it, with [words] (such as
+     * "Replay") in a corner while it plays.
+     */
+    fun slowReplay(words: String) {
+        val current = project ?: return
+        if (working) return
+        preview.pause()
+        val at = preview.positionUs.value
+        val result = editor.slowReplay(current, at, REPLAY_BEFORE_US, REPLAY_AFTER_US, REPLAY_PERCENT)
+        if (result !is EditResult.Success) {
+            commit(result)
+            return
+        }
+        var next = result.project
+        val replay = next.mainTrack.clips.first { it.id == result.selectedClipId }
+        val frame = state.value.frame
+        val label = TacticTool.TITLE_BANNER.create(0.18f, 0.1f, frame.width, frame.height).copy(text = words)
+        (editor.addTactic(next, label, replay.startUs, replay.durationUs) as? EditResult.Success)?.let { next = it.project }
+        if (commit(EditResult.Success(next, null))) playFrom(replay.startUs)
     }
 
     // endregion
