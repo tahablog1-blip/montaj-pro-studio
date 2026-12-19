@@ -2602,6 +2602,14 @@ STRINGS = {
     "tactics_library_count": ('عدد العناصر: %1$d', 'Elements: %1$d'),
     "tactics_library_add": ('إضافة عند المؤشر', 'Add at the playhead'),
     "tactics_library_delete": ('حذف الخطة', 'Delete tactic'),
+    # 0.41.0: trust in following, and the way a moving element came
+    "tactics_follow_trust": ('ثقة التتبع: %1$s (%2$s)', 'Following trust: %1$s (%2$s)'),
+    "tactics_trust_good": ('جيدة', 'good'),
+    "tactics_trust_fair": ('متوسطة، راجع الأجزاء المشكوك فيها', 'fair, check the doubtful parts'),
+    "tactics_trust_poor": ('ضعيفة، التتبع غير موثوق في أجزاء كثيرة فصحّحه يدوياً', 'poor, put it right by hand in many places'),
+    "tactics_follow_review": ('الجزء المشكوك فيه التالي', 'Next doubtful part'),
+    "tactics_trail": ('إظهار المسار السابق', 'Show the way it came'),
+    "tactics_ends": ('نقطتا البداية والنهاية', 'Start and end points'),
 }
 
 

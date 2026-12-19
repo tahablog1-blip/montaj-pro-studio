@@ -2502,4 +2502,11 @@
     <string name="tactics_library_count">عدد العناصر: %1$d</string>
     <string name="tactics_library_add">إضافة عند المؤشر</string>
     <string name="tactics_library_delete">حذف الخطة</string>
+    <string name="tactics_follow_trust">ثقة التتبع: %1$s (%2$s)</string>
+    <string name="tactics_trust_good">جيدة</string>
+    <string name="tactics_trust_fair">متوسطة، راجع الأجزاء المشكوك فيها</string>
+    <string name="tactics_trust_poor">ضعيفة، التتبع غير موثوق في أجزاء كثيرة فصحّحه يدوياً</string>
+    <string name="tactics_follow_review">الجزء المشكوك فيه التالي</string>
+    <string name="tactics_trail">إظهار المسار السابق</string>
+    <string name="tactics_ends">نقطتا البداية والنهاية</string>
 </resources>

@@ -6,6 +6,8 @@
 package com.montajpro.feature.tactics
 
 import com.montajpro.core.tactics.GridStep
+import com.montajpro.core.tracking.TrackTrust
+import com.montajpro.core.tracking.TrustLevel
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
@@ -56,6 +58,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.montajpro.core.time.TimeFormat
+import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpBanner
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
@@ -344,12 +347,21 @@ private fun Messages(viewModel: TacticStudioViewModel, state: StudioUiState) {
         )
     }
     state.followNote?.let { note ->
+        val poor = note is FollowNote.Done && note.trust?.let { TrackTrust.level(it) == TrustLevel.POOR } == true
         MpBanner(
             message = followNoteText(note),
             onDismiss = viewModel::dismissFollowNote,
-            isError = note is FollowNote.Problem,
+            isError = note is FollowNote.Problem || poor,
             modifier = Modifier.padding(horizontal = MpDimens.SpaceS).testTag("tactics-follow-note"),
         )
+        if (note is FollowNote.Done && note.doubts.isNotEmpty()) {
+            MpActionButton(
+                MpIcons.Search,
+                stringResource(R.string.tactics_follow_review),
+                viewModel::reviewDoubt,
+                Modifier.padding(horizontal = MpDimens.SpaceS).testTag("tactics-follow-review"),
+            )
+        }
     }
     previewError?.let { error ->
         var hidden by remember(error) { mutableStateOf(false) }

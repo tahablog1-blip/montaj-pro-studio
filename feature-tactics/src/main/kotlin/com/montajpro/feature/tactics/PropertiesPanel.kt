@@ -278,6 +278,10 @@ private fun ShapeSettings(viewModel: TacticStudioViewModel, element: StudioEleme
         Toggle(R.string.tactics_twin, spec.twin, "tactics-twin") { on -> set { it.copy(twin = on) } }
         Toggle(R.string.tactics_taper, spec.taper, "tactics-taper") { on -> set { it.copy(taper = on) } }
     }
+    if (spec.keys.isNotEmpty()) {
+        Toggle(R.string.tactics_trail, spec.trail, "tactics-trail") { on -> set { it.copy(trail = on) } }
+        Toggle(R.string.tactics_ends, spec.ends, "tactics-ends") { on -> set { it.copy(ends = on) } }
+    }
     if (kind == TacticKind.LINE) {
         Toggle(R.string.tactics_smooth, spec.smooth, "tactics-smooth") { on -> set { it.copy(smooth = on) } }
         Toggle(R.string.tactics_dots, spec.dots, "tactics-dots") { on -> set { it.copy(dots = on) } }

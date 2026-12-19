@@ -68,6 +68,8 @@ internal object TacticCodec {
         if (s.outline) put("outline", true)
         if (s.lineHead) put("lineHead", true)
         if (s.spanTenths != plain.spanTenths) put("span", s.spanTenths)
+        if (s.trail) put("trail", true)
+        if (s.ends) put("ends", true)
         if (s.keys.isNotEmpty()) {
             put("keys", s.keys.map { mapOf("at" to it.atUs, "points" to it.points, "easing" to it.easing.name) })
         }
@@ -140,6 +142,8 @@ internal object TacticCodec {
             outline = map["outline"] == true,
             lineHead = map["lineHead"] == true,
             spanTenths = map.int("span", plain.spanTenths),
+            trail = map["trail"] == true,
+            ends = map["ends"] == true,
         ).sanitised()
     }
 

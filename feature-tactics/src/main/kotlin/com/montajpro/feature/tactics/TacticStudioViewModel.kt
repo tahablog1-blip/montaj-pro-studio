@@ -93,6 +93,8 @@ import kotlinx.coroutines.flow.update
 import com.montajpro.core.tactics.SavedTactic
 import com.montajpro.core.tactics.TacticLibrary
 import java.util.UUID
+import com.montajpro.core.tracking.TrackSample
+import com.montajpro.core.tracking.TrackTrust
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -179,6 +181,8 @@ sealed interface FollowNote {
         val ball: Boolean = false,
         /** How many moving shapes a ready-made analysis drew, or null when none was asked for. */
         val drawn: Int? = null,
+        /** From 0 to 100, how sure the following was; null when it cannot be told. */
+        val trust: Int? = null,
     ) : FollowNote
 }
 
@@ -1036,6 +1040,17 @@ class TacticStudioViewModel @Inject constructor(
 
     fun dismissFollowNote() = mutableState.update { it.copy(followNote = null) }
 
+    private var reviewed = -1
+
+    /** Goes to the next stretch the following is not sure of, so that the element can be put right there. */
+    fun reviewDoubt() {
+        val note = state.value.followNote as? FollowNote.Done ?: return
+        if (note.doubts.isEmpty()) return
+        val doubts = note.doubts.sortedBy { it.first }
+        reviewed = (reviewed + 1) % doubts.size
+        seekTo(doubts[reviewed].first)
+    }
+
     /** Reads the frame shown now for the lens, unless it is read already. */
     fun readLens() {
         val positionUs = preview.positionUs.value
@@ -1307,7 +1322,7 @@ class TacticStudioViewModel @Inject constructor(
             it.copy(
                 following = null,
                 followNote = FollowNote.Done(run.end, first, run.points.last().filmUs, run.doubts, stats,
-                    run.refound, 1, ball),
+                    run.refound, 1, ball, trust = TrackTrust.percent(run.samples)),
                 selectedId = result.selectedClipId,
                 tab = StudioTab.SHAPE,
             )
@@ -1327,6 +1342,7 @@ class TacticStudioViewModel @Inject constructor(
         var count = 0
         var from = Long.MAX_VALUE
         var until = 0L
+        val seen = ArrayList<TrackSample>()
         val doubts = ArrayList<LongRange>()
         var end: TrackEnd? = null
         var refound = 0
@@ -1350,6 +1366,7 @@ class TacticStudioViewModel @Inject constructor(
             until = maxOf(until, points.last().filmUs)
             doubts += outcome.doubts
             refound += outcome.refound
+            seen += outcome.samples
             end = end ?: outcome.end
         }
         if (count == 0 || !commit(EditResult.Success(base, last))) {
@@ -1358,7 +1375,8 @@ class TacticStudioViewModel @Inject constructor(
         mutableState.update {
             it.copy(
                 following = null,
-                followNote = FollowNote.Done(end ?: TrackEnd.REACHED, from, until, doubts, null, refound, count),
+                followNote = FollowNote.Done(end ?: TrackEnd.REACHED, from, until, doubts, null, refound, count,
+                    trust = TrackTrust.percent(seen)),
                 selectedId = last,
                 tab = StudioTab.SHAPE,
             )

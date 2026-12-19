@@ -2502,4 +2502,11 @@
     <string name="tactics_library_count">Elements: %1$d</string>
     <string name="tactics_library_add">Add at the playhead</string>
     <string name="tactics_library_delete">Delete tactic</string>
+    <string name="tactics_follow_trust">Following trust: %1$s (%2$s)</string>
+    <string name="tactics_trust_good">good</string>
+    <string name="tactics_trust_fair">fair, check the doubtful parts</string>
+    <string name="tactics_trust_poor">poor, put it right by hand in many places</string>
+    <string name="tactics_follow_review">Next doubtful part</string>
+    <string name="tactics_trail">Show the way it came</string>
+    <string name="tactics_ends">Start and end points</string>
 </resources>

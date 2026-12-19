@@ -156,6 +156,10 @@ data class TacticSpec(
     val lineHead: Boolean = false,
     /** How long the measured run takes, in tenths of a second; above 0 a measure can show a speed. */
     val spanTenths: Int = 0,
+    /** For an element that moves by keys: the way it came, drawn behind it. */
+    val trail: Boolean = false,
+    /** For an element that moves by keys: where its run starts and ends. */
+    val ends: Boolean = false,
 ) {
     val pointCount: Int get() = points.size / 2
 }

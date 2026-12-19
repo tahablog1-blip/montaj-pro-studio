@@ -26,6 +26,8 @@ import com.montajpro.core.tactics.AutoPlan
 import com.montajpro.core.tactics.PlayerMark
 import com.montajpro.core.time.TimeFormat
 import com.montajpro.core.tracking.TrackEnd
+import com.montajpro.core.tracking.TrackTrust
+import com.montajpro.core.tracking.TrustLevel
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpDimens
@@ -213,6 +215,16 @@ internal fun followNoteText(note: FollowNote): String = when (note) {
                 ltr(oneDecimal(stats.averageSpeed)),
                 stats.sprints,
             )
+        }
+        note.trust?.let { trust ->
+            val level = stringResource(
+                when (TrackTrust.level(trust)) {
+                    TrustLevel.GOOD -> R.string.tactics_trust_good
+                    TrustLevel.FAIR -> R.string.tactics_trust_fair
+                    TrustLevel.POOR -> R.string.tactics_trust_poor
+                },
+            )
+            lines += stringResource(R.string.tactics_follow_trust, ltr("$trust%"), level)
         }
         if (note.refound > 0) lines += stringResource(R.string.tactics_follow_refound, note.refound)
         // The two longest stretches are named; more than that would not be read.

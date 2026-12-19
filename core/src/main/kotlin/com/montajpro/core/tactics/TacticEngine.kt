@@ -185,6 +185,37 @@ object TacticEngine {
         }
     }
 
+    /** The middle of an element's points. */
+    private fun middleOf(dots: List<Dot>): Dot =
+        Dot(dots.sumOf { it.x.toDouble() }.toFloat() / dots.size, dots.sumOf { it.y.toDouble() }.toFloat() / dots.size)
+
+    /**
+     * The way a keyed element has come so far, as a dashed line from its first key to where it is
+     * now, and a ring where its run starts and a dot where it ends.
+     */
+    private fun runPath(brush: Brush, localUs: Long, now: List<Dot>, w: Float, h: Float): List<Node> {
+        val spec = brush.spec
+        val out = ArrayList<Node>()
+        val places = spec.keys.map { middleOf(TacticGeometry.dots(it.points, w, h)) }
+        val size = maxOf(brush.width * 2.2f, 14f)
+        if (spec.trail) {
+            val passed = spec.keys.indices.filter { spec.keys[it].atUs <= localUs }.map { places[it] } + middleOf(now)
+            if (passed.size >= 2) {
+                out += ShapeNode(
+                    Shape.Line(flat(passed)),
+                    stroke = Stroke(brush.colour(strength = 0.7f), maxOf(brush.width * 0.6f, 4f), dash = size, gap = size * 0.8f, round = true),
+                )
+            }
+        }
+        if (spec.ends) {
+            val start = places.first()
+            val end = places.last()
+            out += ShapeNode(Shape.Oval(Box.centred(start.x, start.y, size * 2f, size * 2f)), stroke = Stroke(brush.colour(), maxOf(brush.width * 0.5f, 3f)))
+            out += ShapeNode(Shape.Oval(Box.centred(end.x, end.y, size * 1.6f, size * 1.6f)), fill = Fill.Solid(brush.colour()))
+        }
+        return out
+    }
+
     /** The space a spotlight leaves lit around the player standing on [feet]. */
     internal fun body(spec: TacticSpec, feet: Dot): Box {
         val size = spec.sizePermille.toFloat()
@@ -213,6 +244,9 @@ object TacticEngine {
             TacticKind.GRID -> grid(brush, dots[0], dots[1])
             TacticKind.FREEHAND -> freehand(brush, dots)
             TacticKind.CALLOUT -> callout(brush, dots[0], dots[1])
+        }
+        if ((spec.trail || spec.ends) && spec.keys.size >= 2) {
+            brush.nodes.addAll(0, runPath(brush, shot.localUs, dots, w, h))
         }
         val nodes: List<Node> = if (spec.outline) outlined(brush.nodes) else brush.nodes
         val loop = spec.motion.loop
