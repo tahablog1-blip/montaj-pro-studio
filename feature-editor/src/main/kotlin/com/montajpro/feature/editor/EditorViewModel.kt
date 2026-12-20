@@ -190,6 +190,19 @@ class EditorViewModel @Inject constructor(
         peaks = ::peaksOf,
         apply = ::applyProject,
     )
+    val pro = com.montajpro.core.engine.ProEditor(editor) { java.util.UUID.randomUUID().toString() }
+    val timelineTools = TimelineToolsController(
+        viewModelScope,
+        context,
+        pro,
+        project = { project },
+        selected = { selectedClipOrNull() },
+        playhead = { preview.positionUs.value },
+        commit = { commit(it) },
+        pause = { preview.pause() },
+        play = { preview.play() },
+        isPlaying = { preview.isPlaying.value },
+    )
     private val requestedWaveforms = mutableSetOf<String>()
 
     private var history: History<Project>? = null
@@ -469,6 +482,7 @@ class EditorViewModel @Inject constructor(
     override fun onScrub(deltaUs: Long) {
         val duration = project?.durationUs ?: return
         seekTo((preview.positionUs.value + deltaUs).coerceIn(0, duration))
+        timelineTools.onScrubbed()
     }
 
     override fun onSelect(clipId: String?) {
@@ -1477,11 +1491,19 @@ class EditorViewModel @Inject constructor(
         val position = preview.positionUs.value
         when (target) {
             PickTarget.Main -> {
-                // Insert after the clip under the playhead, otherwise at the end.
+                // Insert after the clip under the playhead, otherwise at the end; or exactly at the
+                // playhead, pushing or covering, as chosen in the timeline tools.
                 val under = current.mainTrack.clips.indexOfFirst { position >= it.startUs && position < it.endUs }
                 val index = if (under >= 0 && position > 0) under + 1 else null
                 val pictures = media.filter { it.kind != MediaKind.AUDIO }
-                if (pictures.isNotEmpty()) commit(editor.appendToMain(current, pictures, index))
+                val mode = timelineTools.state.value.placeMode
+                if (pictures.isNotEmpty()) {
+                    if (mode == com.montajpro.core.engine.PlaceMode.AFTER_CLIP || current.mainTrack.clips.isEmpty()) {
+                        commit(editor.appendToMain(current, pictures, index))
+                    } else {
+                        commit(pro.place(current, pictures, position, mode))
+                    }
+                }
                 val sounds = media - pictures.toSet()
                 val afterPictures = project ?: return
                 if (sounds.isNotEmpty()) {
@@ -1511,6 +1533,8 @@ class EditorViewModel @Inject constructor(
             is PickTarget.Replace -> commit(editor.replace(current, target.clipId, media.first()))
 
             PickTarget.Overlay -> addOverlay(current, media.first(), position)
+
+            is PickTarget.Fit -> commit(pro.fitToFill(current, target.clipId, media.first()))
 
             PickTarget.Range -> {
                 val video = media.firstOrNull { it.kind == MediaKind.VIDEO }

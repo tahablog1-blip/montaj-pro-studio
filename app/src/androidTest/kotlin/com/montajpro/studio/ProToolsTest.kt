@@ -1,0 +1,91 @@
+package com.montajpro.studio
+
+import android.util.Log
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
+import com.montajpro.studio.support.DeviceSetup
+import com.montajpro.studio.support.EditorRobot
+import com.montajpro.studio.support.TestMedia
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The editing-desk tools added from 0.43.0, driven through the screen. */
+@RunWith(AndroidJUnit4::class)
+@SdkSuppress(minSdkVersion = 29)
+class ProToolsTest {
+
+    @get:Rule(order = 0)
+    val device = DeviceSetup()
+
+    @get:Rule(order = 1)
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val app by lazy { EditorRobot(compose) }
+
+    @Test
+    fun timelineTools() {
+        step("100-pro-start") {
+            app.awaitTag("home-new")
+            app.click("home-new")
+            app.awaitTag("picker-tab-VIDEO")
+            app.click("media-${TestMedia.A.file}")
+            app.click("media-${TestMedia.B.file}")
+            app.await("both films to be selected") { app.isSelected("media-${TestMedia.B.file}") }
+            app.click("picker-confirm")
+            app.awaitTag("timeline")
+            app.await("two clips") { app.clips("VIDEO").size == 2 }
+        }
+        step("101-pro-split-all") {
+            app.tool("deselect", ifPresent = true)
+            app.goToStart()
+            app.stepFrames(15)
+            app.tool("timeline-tools")
+            app.awaitTag("timeline-tools-panel")
+            app.click("tt-split-all")
+            app.click("panel-close")
+            app.await("three clips after cutting all tracks") { app.clips("VIDEO").size == 3 }
+        }
+        step("102-pro-delete-range") {
+            val before = app.totalMs()
+            app.tool("deselect", ifPresent = true)
+            app.goToStart()
+            app.stepFrames(6)
+            app.tool("timeline-tools")
+            app.awaitTag("timeline-tools-panel")
+            app.click("tt-mark-in")
+            app.stepFrames(12)
+            app.click("tt-mark-out")
+            app.click("tt-delete-range")
+            app.await("the film to be shorter by the stretch") { app.totalMs() in (before - 700)..(before - 300) }
+        }
+        step("103-pro-place-mode") {
+            app.choose("tt-place-insert")
+            app.await("insert to be chosen") { app.isSelected("tt-place-insert") }
+            app.choose("tt-place-after_clip")
+            app.click("panel-close")
+        }
+        step("104-pro-clip-cut") {
+            app.clickFirstStartingWith("clip-VIDEO-")
+            app.tool("clip-cut")
+            app.awaitTag("clip-cut-panel")
+            app.awaitTag("cc-slip-source")
+            app.click("panel-close")
+            assertTrue(app.clips("VIDEO").size >= 3)
+        }
+    }
+
+    private fun step(name: String, body: () -> Unit) {
+        try {
+            body()
+        } catch (e: Throwable) {
+            Log.e("Acceptance", "FAIL $name", e)
+            app.screenshot("failed-$name")
+            throw AssertionError("Step $name failed: ${e.message}", e)
+        }
+        app.screenshot("step-$name")
+        Log.i("Acceptance", "PASS $name")
+    }
+}

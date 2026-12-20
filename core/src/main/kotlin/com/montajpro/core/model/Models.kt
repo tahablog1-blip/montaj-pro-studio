@@ -210,6 +210,8 @@ data class Project(
     val notes: String = "",
     /** The planned shots, in order. */
     val storyboard: List<StoryShot> = emptyList(),
+    /** Short notes pinned to moments of the timeline, sorted by time. */
+    val timeNotes: List<TimeNote> = emptyList(),
 ) {
     val mainTrack: Track get() = tracks.first { it.id == MAIN_TRACK_ID }
 
@@ -230,7 +232,12 @@ object ProjectLimits {
     const val MAX_MARKERS = 2_000
     const val MAX_NOTES = 20_000
     const val MAX_SHOTS = 200
+    const val MAX_TIME_NOTES = 300
+    const val MAX_TIME_NOTE = 300
 }
+
+/** A note at one moment of the timeline, such as "cut faster here". */
+data class TimeNote(val atUs: Long, val text: String)
 
 /** One planned shot of the storyboard. */
 data class StoryShot(val text: String, val done: Boolean = false)

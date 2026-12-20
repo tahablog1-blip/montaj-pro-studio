@@ -87,6 +87,9 @@ object ProjectCodec {
             if (project.storyboard.isNotEmpty()) {
                 put("storyboard", project.storyboard.map { mapOf("text" to it.text, "done" to it.done) })
             }
+            if (project.timeNotes.isNotEmpty()) {
+                put("timeNotes", project.timeNotes.map { mapOf("at" to it.atUs, "text" to it.text) })
+            }
         },
     )
 
@@ -136,6 +139,12 @@ object ProjectCodec {
                 val text = map["text"] as? String ?: return@mapNotNull null
                 StoryShot(text.take(MAX_NOTES), map["done"] == true)
             }.take(MAX_SHOTS),
+            timeNotes = (root["timeNotes"] as? List<Any?>).orEmpty().mapNotNull { item ->
+                val map = item as? Map<*, *> ?: return@mapNotNull null
+                val at = (map["at"] as? Number)?.toLong()?.takeIf { it >= 0 } ?: return@mapNotNull null
+                val text = (map["text"] as? String)?.take(ProjectLimits.MAX_TIME_NOTE) ?: return@mapNotNull null
+                com.montajpro.core.model.TimeNote(at, text)
+            }.sortedBy { it.atUs }.take(ProjectLimits.MAX_TIME_NOTES),
         )
     } catch (e: ProjectFormatException) {
         throw e

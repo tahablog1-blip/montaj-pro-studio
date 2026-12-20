@@ -2,7 +2,7 @@
     androidx.media3.common.util.UnstableApi::class,
     androidx.media3.common.util.ExperimentalApi::class,
 )
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package com.montajpro.feature.editor
 
@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -282,6 +283,7 @@ fun EditorScreen(
             PickTarget.Main -> PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE))
             PickTarget.Overlay -> PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE), multiple = false)
             PickTarget.Range -> PickerRequest(setOf(MediaKind.VIDEO), multiple = false)
+            is PickTarget.Fit -> PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE), multiple = false)
             is PickTarget.Audio -> PickerRequest(setOf(MediaKind.AUDIO))
             is PickTarget.Replace -> PickerRequest(
                 if (target.audioOnly) setOf(MediaKind.AUDIO) else setOf(MediaKind.VIDEO, MediaKind.IMAGE),
@@ -518,14 +520,29 @@ private fun PreviewArea(
                 size = ExportMath.frameSize(project, previewShortSide),
                 modifier = Modifier.aspectRatio(ratioWidth.toFloat() / ratioHeight),
             )
+            val gestures = viewModel.timelineTools.state.collectAsStateWithLifecycle().value.gestures
             Box(
                 Modifier
                     .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClickLabel = stringResource(R.string.common_play),
-                        onClick = viewModel::togglePlay,
+                    .testTag("preview-touch")
+                    .then(
+                        if (gestures) {
+                            // Two quick taps take back the last change; one tap still plays.
+                            Modifier.combinedClickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClickLabel = stringResource(R.string.common_play),
+                                onDoubleClick = viewModel::undo,
+                                onClick = viewModel::togglePlay,
+                            )
+                        } else {
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClickLabel = stringResource(R.string.common_play),
+                                onClick = viewModel::togglePlay,
+                            )
+                        },
                     ),
             )
             if (viewModel.state.collectAsStateWithLifecycle().value.safeZones) {
@@ -673,6 +690,8 @@ private fun tipFor(panel: EditorPanel): Int? = when (panel) {
     EditorPanel.CHECKS -> R.string.tip_checks
     EditorPanel.LIBRARY -> R.string.tip_library
     EditorPanel.CROWD -> R.string.tip_crowd
+    EditorPanel.TIMELINE_TOOLS -> R.string.tip_timeline_tools
+    EditorPanel.CLIP_CUT -> R.string.tip_clip_cut
 }
 
 @Composable
@@ -747,6 +766,22 @@ private fun Controls(
                 onSpeed = viewModel::setSpeed,
                 onCurve = viewModel::setSpeedCurve,
                 onGestureEnd = viewModel::onGestureEnd,
+                onClose = viewModel::closePanel,
+                onLength = viewModel.timelineTools::setLength,
+            )
+
+            state.panel == EditorPanel.TIMELINE_TOOLS -> {
+                val tools by viewModel.timelineTools.state.collectAsStateWithLifecycle()
+                val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+                TimelineToolsPanel(project, tools, viewModel.timelineTools, position, viewModel::seekTo, viewModel::closePanel)
+            }
+
+            state.panel == EditorPanel.CLIP_CUT && selection != null -> ClipCutPanel(
+                clip = selection.second,
+                isLast = project.mainTrack.clips.lastOrNull()?.id == selection.second.id,
+                pro = viewModel.pro,
+                tools = viewModel.timelineTools,
+                onFitToFill = { viewModel.openPicker(PickTarget.Fit(selection.second.id)) },
                 onClose = viewModel::closePanel,
             )
 
@@ -899,6 +934,7 @@ private fun Controls(
             else -> {
                 val waveforms by viewModel.waveforms.collectAsStateWithLifecycle()
                 val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+                val tools by viewModel.timelineTools.state.collectAsStateWithLifecycle()
                 TimelineView(
                     project = project,
                     positionUs = position,
@@ -911,6 +947,9 @@ private fun Controls(
                     actions = viewModel,
                     modifier = Modifier.weight(1f),
                     markers = project.markers,
+                    notes = project.timeNotes.map { it.atUs },
+                    range = tools.range,
+                    onTwoFingerSwipe = if (tools.gestures) viewModel.timelineTools::splitAll else null,
                 )
                 EditorToolbar(selection, viewModel, onTactics)
             }

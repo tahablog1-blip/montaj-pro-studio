@@ -20,9 +20,12 @@ sealed interface PickTarget {
 
     /** A video whose chosen part goes into the film at the playhead (three-point editing). */
     data object Range : PickTarget
+
+    /** A video that takes the place of [clipId] and is sped up or slowed down to last as long. */
+    data class Fit(val clipId: String) : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES, SOUNDS, CHECKS, LIBRARY, CROWD }
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES, SOUNDS, CHECKS, LIBRARY, CROWD, TIMELINE_TOOLS, CLIP_CUT }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(

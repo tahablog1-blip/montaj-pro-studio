@@ -57,6 +57,7 @@ run NavigationTest
 run GifMediaTest
 run PanelScrollTest
 run TacticBoardTest
+run ProToolsTest
 
 adb exec-out run-as "$package" tar -c -C files screenshots > "$out/screenshots.tar" &&
   tar -xf "$out/screenshots.tar" -C "$out"

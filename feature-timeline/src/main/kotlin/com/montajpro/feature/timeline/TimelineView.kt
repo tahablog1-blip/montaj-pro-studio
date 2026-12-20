@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -43,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -117,6 +120,12 @@ fun TimelineView(
     actions: TimelineActions,
     modifier: Modifier = Modifier,
     markers: List<Long> = emptyList(),
+    /** Moments that carry a note of the person's own. */
+    notes: List<Long> = emptyList(),
+    /** A stretch marked for taking out, shaded over every lane. */
+    range: LongRange? = null,
+    /** Two fingers drawn down over the lanes; null when the gesture is off. */
+    onTwoFingerSwipe: (() -> Unit)? = null,
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(modifier.fillMaxWidth().clipToBounds().testTag("timeline")) {
@@ -136,12 +145,38 @@ fun TimelineView(
             var scrollY by remember { mutableFloatStateOf(0f) }
             var drag by remember { mutableStateOf<ClipDrag?>(null) }
             val currentActions by rememberUpdatedState(actions)
+            val swipe by rememberUpdatedState(onTwoFingerSwipe)
+            val swipePx = with(density) { 64.dp.toPx() }
 
             fun xOf(timeUs: Long): Float = widthPx / 2f + (timeUs - positionUs) * pxPerUs
 
             Box(
                 Modifier
                     .fillMaxSize()
+                    .pointerInput(Unit) {
+                        // Watches without taking the touch, so the pan and zoom below still work.
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            var startX = 0f
+                            var startY = Float.NaN
+                            var fired = false
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val down = event.changes.filter { it.pressed }
+                                if (down.size >= 2 && swipe != null) {
+                                    val x = down.map { it.position.x }.average().toFloat()
+                                    val y = down.map { it.position.y }.average().toFloat()
+                                    if (startY.isNaN()) {
+                                        startX = x
+                                        startY = y
+                                    } else if (!fired && y - startY > swipePx && kotlin.math.abs(x - startX) < swipePx) {
+                                        fired = true
+                                        swipe?.invoke()
+                                    }
+                                }
+                            } while (event.changes.any { it.pressed })
+                        }
+                    }
                     .pointerInput(state) {
                         detectTransformGestures { _, pan, zoom, _ ->
                             if (zoom != 1f) state.zoomBy(zoom)
@@ -152,7 +187,7 @@ fun TimelineView(
                     }
                     .pointerInput(Unit) { detectTapGestures { currentActions.onSelect(null) } },
             ) {
-                Ruler(positionUs, pxPerUs, state.dpPerSecond, markers)
+                Ruler(positionUs, pxPerUs, state.dpPerSecond, markers, notes)
 
                 Box(Modifier.fillMaxSize().padding(top = RulerHeight, bottom = OverviewHeight).clipToBounds()) {
                     tracks.forEachIndexed { index, track ->
@@ -255,6 +290,8 @@ fun TimelineView(
                         }
                     }
                     if (markers.isNotEmpty()) MarkerLines(markers, positionUs, pxPerUs)
+                    if (notes.isNotEmpty()) NoteLines(notes, positionUs, pxPerUs)
+                    if (range != null) RangeShade(range, positionUs, pxPerUs)
                     tracks.forEachIndexed { index, track ->
                         key("header-${track.id}") {
                             val top = (index * lanePx - scrollY.coerceAtMost(maxScroll)).roundToInt()
@@ -287,6 +324,35 @@ private fun MarkerLines(markers: List<Long>, positionUs: Long, pxPerUs: Float) {
             val x = size.width / 2f + (m - positionUs) * pxPerUs
             drawLine(MpColors.Warning.copy(alpha = 0.55f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx(), pathEffect = dashes)
         }
+    }
+}
+
+/** A solid line at every note of the person's own. */
+@Composable
+private fun NoteLines(notes: List<Long>, positionUs: Long, pxPerUs: Float) {
+    Canvas(Modifier.fillMaxSize().testTag("timeline-notes")) {
+        val halfUs = (size.width / 2f / pxPerUs).toLong()
+        for (n in notes) {
+            if (n < positionUs - halfUs || n > positionUs + halfUs) continue
+            val x = size.width / 2f + (n - positionUs) * pxPerUs
+            drawLine(MpColors.VioletLight.copy(alpha = 0.8f), Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
+        }
+    }
+}
+
+/** The stretch marked for taking out of the whole film. */
+@Composable
+private fun RangeShade(range: LongRange, positionUs: Long, pxPerUs: Float) {
+    Canvas(Modifier.fillMaxSize().testTag("timeline-range")) {
+        val from = size.width / 2f + (range.first - positionUs) * pxPerUs
+        val to = size.width / 2f + (range.last - positionUs) * pxPerUs
+        val left = from.coerceIn(0f, size.width)
+        val right = to.coerceIn(0f, size.width)
+        if (right > left) {
+            drawRect(MpColors.Danger.copy(alpha = 0.18f), Offset(left, 0f), androidx.compose.ui.geometry.Size(right - left, size.height))
+        }
+        drawLine(MpColors.Danger, Offset(from, 0f), Offset(from, size.height), 1.5.dp.toPx())
+        drawLine(MpColors.Danger, Offset(to, 0f), Offset(to, size.height), 1.5.dp.toPx())
     }
 }
 
@@ -363,7 +429,7 @@ private fun laneOrder(type: TrackType): Int = when (type) {
 }
 
 @Composable
-private fun Ruler(positionUs: Long, pxPerUs: Float, dpPerSecond: Float, markers: List<Long>) {
+private fun Ruler(positionUs: Long, pxPerUs: Float, dpPerSecond: Float, markers: List<Long>, notes: List<Long> = emptyList()) {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = MpColors.Muted)
     val stepSeconds = listOf(1, 2, 5, 10, 15, 30, 60, 120, 300, 600).firstOrNull { it * dpPerSecond >= 64f } ?: 600
@@ -391,6 +457,11 @@ private fun Ruler(positionUs: Long, pxPerUs: Float, dpPerSecond: Float, markers:
                 close()
             }
             drawPath(path, MpColors.Warning)
+        }
+        for (n in notes) {
+            if (n < positionUs - halfUs || n > positionUs + halfUs) continue
+            val x = size.width / 2f + (n - positionUs) * pxPerUs
+            drawCircle(MpColors.VioletLight, flag * 0.9f, Offset(x, size.height - flag))
         }
     }
 }

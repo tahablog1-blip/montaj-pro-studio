@@ -92,6 +92,7 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("camera-record", MpIcons.Camera, R.string.tool_film) { vm.openCamera() },
     Tool("screen-record", MpIcons.Fullscreen, R.string.tool_screen_record) { vm.requestScreenRecording() },
     Tool("split", MpIcons.Split, R.string.tool_split) { vm.split() },
+    Tool("timeline-tools", MpIcons.Guides, R.string.tool_timeline_tools) { vm.openPanel(EditorPanel.TIMELINE_TOOLS) },
     Tool("marker", MpIcons.Bookmark, R.string.tool_marker) { vm.toggleMarker() },
     Tool("insert-range", MpIcons.Scenes, R.string.tool_insert_range) { vm.openPicker(PickTarget.Range) },
     Tool("notes", MpIcons.Book, R.string.tool_notes) { vm.openPanel(EditorPanel.NOTES) },
@@ -133,6 +134,9 @@ private fun clipTools(
                     vm.openLook(LookTab.TRANSITION)
                 },
             ) + common + listOf(
+                Tool("clip-cut", MpIcons.Ripple, R.string.tool_clip_cut, free && clip.media?.kind == MediaKind.VIDEO) {
+                    vm.openPanel(EditorPanel.CLIP_CUT)
+                },
                 Tool("earlier", MpIcons.Earlier, R.string.tool_earlier, free && index > 0) { vm.shift(-1) },
                 Tool("later", MpIcons.Later, R.string.tool_later, free && index < track.clips.lastIndex) {
                     vm.shift(1)

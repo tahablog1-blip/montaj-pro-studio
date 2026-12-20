@@ -11,6 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -36,6 +38,8 @@ fun SpeedPanel(
     onGestureEnd: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Sets the speed that makes the clip last this long. */
+    onLength: ((Long) -> Unit)? = null,
 ) {
     Column(
         modifier.fillMaxWidth().padding(horizontal = MpDimens.SpaceL).testTag("speed-panel"),
@@ -63,6 +67,10 @@ fun SpeedPanel(
                 },
                 tag = { "speed-$it" },
             )
+            if (onLength != null) {
+                Text(stringResource(R.string.cc_length_title), style = MaterialTheme.typography.labelLarge)
+                LengthField(clip.durationUs, onLength)
+            }
             Text(stringResource(R.string.speed_curve_title), style = MaterialTheme.typography.labelLarge)
             MpChoiceRow(
                 options = SpeedCurve.entries,
@@ -118,4 +126,31 @@ private fun speedText(percent: Int): String {
     val whole = percent / 100
     val part = percent % 100
     return if (part == 0) "${whole}x" else "$whole.${part.toString().padStart(2, '0').trimEnd('0')}x"
+}
+
+/** A box for the length a video should last, used by the speed panel. */
+@Composable
+internal fun LengthField(currentUs: Long, onLength: (Long) -> Unit) {
+    var text by androidx.compose.runtime.remember(currentUs) { androidx.compose.runtime.mutableStateOf(String.format(java.util.Locale.US, "%.1f", currentUs / 1_000_000.0)) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+        androidx.compose.material3.OutlinedTextField(
+            value = text,
+            onValueChange = { text = it.take(7) },
+            singleLine = true,
+            label = { Text(stringResource(R.string.cc_length_label)) },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+            ),
+            modifier = Modifier.weight(1f).testTag("speed-length"),
+        )
+        com.montajpro.ui.MpActionButton(
+            MpIcons.Check,
+            stringResource(R.string.cc_length_apply),
+            {
+                text.replace(',', '.').replace('٫', '.').toDoubleOrNull()?.let { onLength((it * 1_000_000).toLong()) }
+            },
+            Modifier.testTag("speed-length-apply"),
+            style = com.montajpro.ui.MpActionStyle.PRIMARY,
+        )
+    }
 }
