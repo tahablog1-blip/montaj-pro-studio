@@ -122,6 +122,12 @@ class EditorRobot(private val rule: MontajRule) {
         rule.onNodeWithTag(tag).performClick()
     }
 
+    fun textOf(tag: String): String = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().firstOrNull()
+        ?.config?.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
+
+    fun isEnabled(tag: String): Boolean = rule.onAllNodesWithTag(tag).fetchSemanticsNodes()
+        .firstOrNull()?.config?.contains(SemanticsProperties.Disabled) == false
+
     /** Like [click], first scrolling a panel so the control is on screen, where a touch can reach it. */
     fun press(tag: String) {
         awaitTag(tag)

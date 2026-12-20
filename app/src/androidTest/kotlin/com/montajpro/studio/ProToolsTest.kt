@@ -56,17 +56,27 @@ class ProToolsTest {
             app.tool("timeline-tools")
             app.awaitTag("timeline-tools-panel")
             val inMs = app.playheadMs()
-            app.press("tt-mark-in")
+            app.await("the start of the stretch to be marked") {
+                if (app.textOf("tt-range-text").trim().startsWith("--")) app.press("tt-mark-in")
+                !app.textOf("tt-range-text").trim().startsWith("--")
+            }
             // Frame steps can merge when pressed quickly, so step until the playhead has moved far enough.
             app.await("the playhead half a second on") {
                 app.stepFrames(3)
                 app.playheadMs() - inMs >= 500
             }
             val outMs = app.playheadMs()
-            app.press("tt-mark-out")
+            // A press while the panel is still settling can be lost, so press until the stretch is marked.
+            app.await("the stretch to be marked") {
+                if (!app.isEnabled("tt-delete-range")) app.press("tt-mark-out")
+                app.isEnabled("tt-delete-range")
+            }
             app.press("tt-delete-range")
             val cut = outMs - inMs
-            app.await("the film to be shorter by the stretch") { app.totalMs() in (before - cut - 200)..(before - cut + 200) }
+            val marks = app.textOf("tt-range-text")
+            app.await("the film to be shorter by the stretch (was $before ms, cut $inMs to $outMs, marks $marks)") {
+                app.totalMs() in (before - cut - 200)..(before - cut + 200)
+            }
         }
         step("103-pro-place-mode") {
             app.choose("tt-place-insert")

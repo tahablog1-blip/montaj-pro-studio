@@ -80,7 +80,12 @@ class ShaderTest {
             // Some effects move with time and are at rest at particular moments.
             val moments = listOf(0.6f, 0.13f, 1.37f).map { passes(ClipEffect(effect, intensity = 100), it) }
             // Smoothing keeps clean edges and flat colour as they are, so it is shown grainy skin.
-            val from = if (effect in GRAIN_ONLY) grainySkin else picture
+            // Bars are only taken away where the film has them.
+            val from = when {
+                effect in GRAIN_ONLY -> grainySkin
+                effect == VisualEffect.BARS_REMOVE -> letterboxed
+                else -> picture
+            }
             expectChange(effect.name, 0.005, *moments.toTypedArray(), from = from)
         }
 
@@ -194,6 +199,16 @@ class ShaderTest {
             }
         }
         return different.toDouble() / total
+    }
+
+    /** The sample picture with black bars above and below it, as a wide film shown tall. */
+    private val letterboxed: Bitmap by lazy {
+        val bitmap = picture.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = Canvas(bitmap)
+        val paint = Paint().apply { color = Color.BLACK }
+        canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT * 0.15f, paint)
+        canvas.drawRect(0f, HEIGHT * 0.85f, WIDTH.toFloat(), HEIGHT.toFloat(), paint)
+        bitmap
     }
 
     private fun sample(): Bitmap {
