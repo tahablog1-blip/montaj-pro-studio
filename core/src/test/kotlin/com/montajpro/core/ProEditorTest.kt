@@ -398,3 +398,16 @@ class ProjectCompareTest {
         assertTrue(com.montajpro.core.engine.ProjectCompare.differences(then, then).isEmpty())
     }
 }
+
+class DeleteAcrossCutTest {
+    private val e = editor()
+    private val pro = ProEditor(e) { "d${System.nanoTime()}" }
+
+    @Test fun `a stretch across a cut comes out of the film`() {
+        var p = e.appendToMain(Project("p", "t"), listOf(video("a", 3), video("b", 3))).ok()
+        p = pro.splitAllAt(p, 500_000).ok()
+        val before = p.durationUs
+        val after = pro.deleteRange(p, 200_000, 700_000).ok()
+        assertEquals(before - 500_000, after.durationUs)
+    }
+}
