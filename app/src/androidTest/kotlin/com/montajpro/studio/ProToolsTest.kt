@@ -57,7 +57,11 @@ class ProToolsTest {
             app.awaitTag("timeline-tools-panel")
             val inMs = app.playheadMs()
             // The marks read "start → end", with "--" for one not set; the text may carry direction marks.
-            fun startMarked() = app.textOf("tt-range-text").substringBefore("→").any { it.isDigit() }
+            fun startMarked(): Boolean {
+                val marks = app.textOf("tt-range-text")
+                Log.i("Acceptance", "range marks: '$marks'")
+                return marks.substringBefore("→").any { it.isDigit() }
+            }
             app.await("the start of the stretch to be marked") {
                 if (!startMarked()) app.press("tt-mark-in")
                 startMarked()
@@ -141,6 +145,7 @@ class ProToolsTest {
             body()
         } catch (e: Throwable) {
             Log.e("Acceptance", "FAIL $name", e)
+            app.dump("timeline-tools-panel")
             app.screenshot("failed-$name")
             throw AssertionError("Step $name failed: ${e.message}", e)
         }

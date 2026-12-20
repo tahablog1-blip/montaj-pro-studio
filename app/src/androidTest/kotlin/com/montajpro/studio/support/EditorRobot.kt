@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -124,8 +125,13 @@ class EditorRobot(private val rule: MontajRule) {
         rule.onNodeWithTag(tag).performClick()
     }
 
-    fun textOf(tag: String): String = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().firstOrNull()
+    fun textOf(tag: String): String = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
         ?.config?.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
+
+    /** Writes the controls under [tag] to the log, to see what a failed step was looking at. */
+    fun dump(tag: String) {
+        runCatching { rule.onNodeWithTag(tag, useUnmergedTree = true).printToLog("Acceptance", maxDepth = 12) }
+    }
 
     fun isEnabled(tag: String): Boolean = rule.onAllNodesWithTag(tag).fetchSemanticsNodes()
         .firstOrNull()?.config?.contains(SemanticsProperties.Disabled) == false
