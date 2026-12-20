@@ -91,6 +91,9 @@ object ProjectCodec {
             if (project.timeNotes.isNotEmpty()) {
                 put("timeNotes", project.timeNotes.map { mapOf("at" to it.atUs, "text" to it.text) })
             }
+            project.multicam?.let { cams ->
+                put("multicam", cams.angles.map { mapOf("media" to mediaMap(it.media), "lag" to it.lagUs) })
+            }
         },
     )
 
@@ -99,6 +102,21 @@ object ProjectCodec {
         presets.map { preset ->
             mapOf("id" to preset.id, "name" to preset.name, "effects" to preset.effects.map(::effect))
         },
+    )
+
+    internal fun mediaMap(it: MediaRef): Map<String, Any?> = mapOf(
+        "uri" to it.uri, "name" to it.name, "kind" to it.kind.name, "durationUs" to it.durationUs,
+        "width" to it.width, "height" to it.height, "hasAudio" to it.hasAudio,
+    )
+
+    internal fun readMedia(it: Map<String, Any?>): MediaRef = MediaRef(
+        uri = it.string("uri"),
+        name = it.string("name"),
+        kind = MediaKind.valueOf(it.string("kind")),
+        durationUs = it.long("durationUs"),
+        width = it.int("width", 0),
+        height = it.int("height", 0),
+        hasAudio = it["hasAudio"] == true,
     )
 
     /** Text looks the user kept under a name, as one document. */
@@ -162,6 +180,11 @@ object ProjectCodec {
                 val text = (map["text"] as? String)?.take(ProjectLimits.MAX_TIME_NOTE) ?: return@mapNotNull null
                 com.montajpro.core.model.TimeNote(at, text)
             }.sortedBy { it.atUs }.take(ProjectLimits.MAX_TIME_NOTES),
+            multicam = (root["multicam"] as? List<Any?>)?.mapNotNull { item ->
+                val map = item as? Map<String, Any?> ?: return@mapNotNull null
+                val media = runCatching { readMedia(map["media"].asMap()) }.getOrNull() ?: return@mapNotNull null
+                com.montajpro.core.model.MulticamAngle(media, (map["lag"] as? Number)?.toLong() ?: 0L)
+            }?.take(com.montajpro.core.model.Multicam.MOST)?.takeIf { it.size >= 2 }?.let { com.montajpro.core.model.Multicam(it) },
         )
     } catch (e: ProjectFormatException) {
         throw e
@@ -228,13 +251,7 @@ object ProjectCodec {
         if (clip.pin.isNotEmpty()) put("pin", clip.pin.map { listOf(it.localUs, it.dx, it.dy) })
         if (clip.volumePoints.isNotEmpty()) put("volumePoints", clip.volumePoints.map { listOf(it.atUs, it.percent) })
         clip.media?.let {
-            put(
-                "media",
-                mapOf(
-                    "uri" to it.uri, "name" to it.name, "kind" to it.kind.name, "durationUs" to it.durationUs,
-                    "width" to it.width, "height" to it.height, "hasAudio" to it.hasAudio,
-                ),
-            )
+            put("media", mediaMap(it))
         }
         clip.text?.let { put("text", it) }
         clip.graphic?.let { put("graphic", GraphicCodec.spec(it)) }
@@ -340,17 +357,7 @@ object ProjectCodec {
             val level = (pair.getOrNull(1) as? Number)?.toInt() ?: return@mapNotNull null
             com.montajpro.core.model.VolumePoint(at, level.coerceIn(0, MAX_VOLUME_PERCENT))
         }.sortedBy { it.atUs }.take(com.montajpro.core.model.MAX_VOLUME_POINTS),
-        media = map["media"]?.asMap()?.let {
-            MediaRef(
-                uri = it.string("uri"),
-                name = it.string("name"),
-                kind = MediaKind.valueOf(it.string("kind")),
-                durationUs = it.long("durationUs"),
-                width = it.int("width", 0),
-                height = it.int("height", 0),
-                hasAudio = it["hasAudio"] == true,
-            )
-        },
+        media = map["media"]?.asMap()?.let(::readMedia),
         text = map["text"] as String?,
         textStyle = map["style"]?.asMap()?.let(::readStyle),
         graphic = GraphicCodec.readSpec(map["graphic"]),

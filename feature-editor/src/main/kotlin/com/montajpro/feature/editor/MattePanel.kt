@@ -142,7 +142,7 @@ fun MattePanel(
                             Modifier.testTag("matte-shape-${shape.name.lowercase()}"),
                         )
                     }
-                }                }
+                }
                 LayerLook(matte, onChange, onGestureEnd, ::pick)
             }
             if (!layer) Text(stringResource(R.string.matte_quick), style = MaterialTheme.typography.labelLarge)

@@ -293,3 +293,72 @@ class TextStylesCodecTest {
         assertEquals(emptyList<Any>(), ProjectCodec.decodeTextStyles("not json"))
     }
 }
+
+class AudioSyncTest {
+    private fun sound(seed: Int, seconds: Int): ByteArray {
+        val r = java.util.Random(seed.toLong())
+        val per = com.montajpro.core.audio.SoundAnalysis.PEAKS_PER_SECOND
+        return ByteArray(seconds * per) { (if (r.nextInt(5) == 0) 30 + r.nextInt(70) else r.nextInt(10)).toByte() }
+    }
+
+    @Test fun `a second recording that started later is found`() {
+        val reference = sound(7, 60)
+        val late = 4 * com.montajpro.core.audio.SoundAnalysis.PEAKS_PER_SECOND
+        // The other phone started four seconds later: its first sample is the reference at 4 s.
+        val other = reference.copyOfRange(late, reference.size)
+        val r = com.montajpro.core.audio.AudioSync.find(reference, other)!!
+        assertEquals(4_000_000.0, r.lagUs.toDouble(), 40_000.0)
+        assertTrue(r.confidence > com.montajpro.core.audio.AudioSync.TRUSTED)
+    }
+
+    @Test fun `unrelated sounds are not trusted`() {
+        val r = com.montajpro.core.audio.AudioSync.find(sound(1, 60), sound(2, 60))
+        assertTrue(r == null || r.confidence < com.montajpro.core.audio.AudioSync.TRUSTED)
+    }
+}
+
+class MulticamTest {
+    private val e = editor()
+    private val cams = com.montajpro.core.engine.MulticamEditor(e)
+    private val s = 1_000_000L
+
+    private fun angles() = listOf(
+        com.montajpro.core.model.MulticamAngle(video("front", 60), 0),
+        // The second phone started 5 seconds after the first.
+        com.montajpro.core.model.MulticamAngle(video("side", 60), 5 * s),
+    )
+
+    @Test fun `the stretch both cameras filmed goes on the main track with its sound apart`() {
+        val r = cams.start(Project("p", "t"), angles()).ok()
+        val clip = r.mainTrack.clips.single()
+        assertEquals(5 * s, clip.sourceInUs)
+        assertEquals(60 * s, clip.sourceOutUs)
+        assertEquals(0, clip.volumePercent)
+        assertTrue(r.tracks.any { it.type == TrackType.VOICE && it.clips.isNotEmpty() })
+        assertEquals(2, ProjectCodec.decode(ProjectCodec.encode(r)).multicam?.angles?.size)
+    }
+
+    @Test fun `switching keeps the same moment from the other camera`() {
+        var p = cams.start(Project("p", "t"), angles()).ok()
+        p = cams.switchTo(p, 10 * s, 1).ok()
+        val (a, b) = p.mainTrack.clips
+        assertEquals("content://v/front", a.media?.uri)
+        assertEquals("content://v/side", b.media?.uri)
+        // 10 s into the edit is 15 s of the front camera, which the side camera filmed at 10 s.
+        assertEquals(10 * s, b.sourceInUs)
+        assertEquals(55 * s, p.durationUs)
+        assertTrue(cams.switchTo(p, 20 * s, 1) is EditResult.Rejected)
+    }
+
+    @Test fun `an outside microphone lands in step`() {
+        var p = e.appendToMain(Project("p", "t"), listOf(video("cam", 30))).ok()
+        val id = p.mainTrack.clips.single().id
+        // The recorder started 2 seconds before the camera.
+        p = cams.placeInStep(p, id, audio("mic", 40), -2 * s, muteCamera = true).ok()
+        val sound = p.tracks.first { it.type == TrackType.VOICE }.clips.single()
+        assertEquals(0L, sound.startUs)
+        assertEquals(2 * s, sound.sourceInUs)
+        assertEquals(30 * s, sound.durationUs)
+        assertEquals(0, p.mainTrack.clips.single().volumePercent)
+    }
+}

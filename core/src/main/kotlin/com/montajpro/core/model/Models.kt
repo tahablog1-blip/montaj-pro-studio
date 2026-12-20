@@ -100,6 +100,18 @@ data class TextStyleSpec(
     val karaokeArgb: Long = 0x00000000,
 )
 
+/** One camera of a [Multicam]: it started [lagUs] after the first camera (negative if before). */
+data class MulticamAngle(val media: MediaRef, val lagUs: Long)
+
+/** Cameras that filmed the same moment. The first one's sound plays under the whole edit. */
+data class Multicam(val angles: List<MulticamAngle>) {
+    fun angleOf(uri: String?): Int = angles.indexOfFirst { it.media.uri == uri }
+
+    companion object {
+        const val MOST = 4
+    }
+}
+
 /** A text look the user kept under a name, to give other captions the same font, colours and place. */
 data class SavedTextStyle(val name: String, val style: TextStyleSpec) {
     companion object {
@@ -244,6 +256,8 @@ data class Project(
     val storyboard: List<StoryShot> = emptyList(),
     /** Short notes pinned to moments of the timeline, sorted by time. */
     val timeNotes: List<TimeNote> = emptyList(),
+    /** Two to four cameras of one moment, lined up by their sound, to switch between on the main track. */
+    val multicam: Multicam? = null,
 ) {
     val mainTrack: Track get() = tracks.first { it.id == MAIN_TRACK_ID }
 
