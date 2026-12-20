@@ -237,6 +237,13 @@ fun TimelineView(
                                                     currentActions.onGestureEnd()
                                                 },
                                                 onDragCancel = { drag = null },
+                                                onFade = if (clip.id == selectedClipId && !track.locked && (track.type.isAudio || (track.id == MAIN_TRACK_ID && clip.media?.hasAudio == true))) {
+                                                    { startEdge, us, done ->
+                                                        if (done) currentActions.onGestureEnd() else currentActions.onFade(clip.id, startEdge, us)
+                                                    }
+                                                } else {
+                                                    null
+                                                },
                                             )
                                         }
                                     }
@@ -492,6 +499,8 @@ private fun ClipBlock(
     onDrag: (Float) -> Unit,
     onDrop: (Float) -> Unit,
     onDragCancel: () -> Unit,
+    /** Set on a selected clip with sound: drags its fade handles (edge, new length, finished). */
+    onFade: ((Boolean, Long, Boolean) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     // Only the on-screen part is laid out: a long clip at high zoom is wider than Compose allows.
@@ -606,6 +615,66 @@ private fun ClipBlock(
                         )
                     }
                     x += step
+                }
+            }
+        }
+
+        // Fades drawn as slopes over the clip, and on the selected one two handles to drag them.
+        if (track.type.isAudio || onFade != null) {
+            val inPx = clip.fadeInUs * pxPerUs - hidden
+            val outPx = (clip.durationUs - clip.fadeOutUs) * pxPerUs - hidden
+            val fullPx = clip.durationUs * pxPerUs - hidden
+            if (clip.fadeInUs > 0 || clip.fadeOutUs > 0) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val shade = Color.Black.copy(alpha = 0.35f)
+                    if (clip.fadeInUs > 0) {
+                        val path = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(-hidden, 0f); lineTo(inPx, 0f); lineTo(-hidden, size.height); close()
+                        }
+                        drawPath(path, shade)
+                        drawLine(Color.White, Offset(-hidden, size.height), Offset(inPx, 0f), 1.5.dp.toPx())
+                    }
+                    if (clip.fadeOutUs > 0) {
+                        val path = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(outPx, 0f); lineTo(fullPx, 0f); lineTo(fullPx, size.height); close()
+                        }
+                        drawPath(path, shade)
+                        drawLine(Color.White, Offset(outPx, 0f), Offset(fullPx, size.height), 1.5.dp.toPx())
+                    }
+                }
+            }
+            if (onFade != null) {
+                val fade by rememberUpdatedState(onFade)
+                val knob = 22.dp
+                val knobPx = with(density) { knob.toPx() }
+                listOf(true, false).forEach { startEdge ->
+                    // Kept clear of the trim handle that sits on the clip's edge.
+                    val inset = with(density) { 30.dp.toPx() }
+                    val x = if (startEdge) inPx + inset else outPx - inset
+                    val base = if (startEdge) clip.fadeInUs else clip.fadeOutUs
+                    Box(
+                        Modifier
+                            .offset { IntOffset((x - knobPx / 2).roundToInt().coerceIn(0, max(0, (widthPx - knobPx).roundToInt())), 0) }
+                            .size(knob)
+                            .clip(CircleShape)
+                            .background(MpColors.VioletLight)
+                            .border(1.dp, Color.White, CircleShape)
+                            .testTag("fade-${if (startEdge) "in" else "out"}")
+                            .pointerInput(clip.id, startEdge, base) {
+                                var total = 0f
+                                detectHorizontalDragGestures(
+                                    onDragStart = { total = 0f },
+                                    onDragEnd = { fade?.invoke(startEdge, 0, true) },
+                                    onDragCancel = { fade?.invoke(startEdge, 0, true) },
+                                ) { change, amount ->
+                                    change.consume()
+                                    total += amount
+                                    val deltaUs = (total / pxPerUs).toLong()
+                                    val next = (if (startEdge) base + deltaUs else base - deltaUs).coerceIn(0, clip.durationUs)
+                                    fade?.invoke(startEdge, next, false)
+                                }
+                            },
+                    )
                 }
             }
         }

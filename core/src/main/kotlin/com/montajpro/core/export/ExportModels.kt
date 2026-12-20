@@ -24,7 +24,24 @@ enum class FileFormat(val extension: String, val mimeType: String) {
     MP4("mp4", "video/mp4"),
     MOV("mov", "video/quicktime"),
     GIF("gif", "image/gif"),
+
+    /** The film's sound only, compressed. */
+    M4A("m4a", "audio/mp4"),
+
+    /** The film's sound only, uncompressed. */
+    WAV("wav", "audio/wav"),
+
+    /** Numbered JPEG pictures of the film, packed in one ZIP file. */
+    FRAMES("zip", "application/zip");
+
+    /** A video file with picture and sound, that can be split and shared to video apps. */
+    val isVideo: Boolean get() = this == MP4 || this == MOV
+
+    val isSound: Boolean get() = this == M4A || this == WAV
 }
+
+/** Pictures each second offered for an export of numbered pictures. */
+val FRAME_SEQUENCE_RATES = listOf(1, 5, 10, 15, 24, 30)
 
 /** Limits that keep a GIF small enough to share. */
 object GifLimits {
@@ -49,6 +66,8 @@ data class ExportSettings(
     val targetMegabytes: Int = 0,
     /** When above zero, the finished video is also saved in parts of at most this many seconds. */
     val partSeconds: Int = 0,
+    /** Pictures each second when exporting numbered pictures. */
+    val sequenceFps: Int = 10,
 )
 
 /** Sizes offered for "file size", in megabytes. */

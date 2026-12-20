@@ -26,6 +26,18 @@ enum class CheckKind {
 
     /** A stretch where the picture shows one shot with nothing cut, added or moving. */
     LONG_SHOT,
+
+    /** The picture is black here, read from frames of the film's videos. */
+    BLACK_FRAMES,
+
+    /** A short hole between two clips of a sound or picture track. */
+    SMALL_GAP,
+
+    /** A main clip of only a few frames, usually left over from a cut. */
+    FLASH_FRAME,
+
+    /** The same part of one video is used twice in the film. */
+    REPEATED_SHOT,
 }
 
 /** Something worth a look, from [startUs] to [endUs] of the film. */
@@ -153,6 +165,58 @@ object FilmChecks {
         )
     }
 
+    /**
+     * Mistakes worth a look before export: holes between clips, clips of a few frames, the same
+     * shot used twice and, from [darkness] (moments of the film and how bright they are, 0..1),
+     * stretches where the picture is black.
+     */
+    fun errors(project: Project, darkness: List<Pair<Long, Float>> = emptyList()): List<CheckItem> {
+        val out = mutableListOf<CheckItem>()
+        val main = project.mainTrack.clips
+        for (clip in main) {
+            if (clip.durationUs < FLASH_US && main.size > 1) out += CheckItem(CheckKind.FLASH_FRAME, clip.startUs, clip.endUs)
+        }
+        for (i in main.indices) for (j in i + 1 until main.size) {
+            val a = main[i]
+            val b = main[j]
+            val media = a.media ?: continue
+            if (media.kind != MediaKind.VIDEO || b.media?.uri != media.uri) continue
+            val overlap = minOf(a.sourceOutUs, b.sourceOutUs) - maxOf(a.sourceInUs, b.sourceInUs)
+            if (overlap >= REPEAT_US) out += CheckItem(CheckKind.REPEATED_SHOT, b.startUs, b.endUs)
+        }
+        for (track in project.tracks) {
+            if (track.id == project.mainTrack.id || track.type !in GAP_TRACKS) continue
+            val clips = track.clips.sortedBy { it.startUs }
+            for ((a, b) in clips.zipWithNext()) {
+                val gap = b.startUs - a.endUs
+                if (gap in MIN_GAP_US until SMALL_GAP_US) out += CheckItem(CheckKind.SMALL_GAP, a.endUs, b.startUs)
+            }
+        }
+        // Moments darker than this, one after another, make one stretch.
+        var from: Long? = null
+        var last = 0L
+        val sorted = darkness.sortedBy { it.first }
+        for ((at, level) in sorted) {
+            if (level < BLACK_LEVEL) {
+                if (from == null) from = at
+                last = at
+            } else if (from != null) {
+                out += CheckItem(CheckKind.BLACK_FRAMES, from, maxOf(last, from + 1))
+                from = null
+            }
+        }
+        from?.let { out += CheckItem(CheckKind.BLACK_FRAMES, it, maxOf(last, it + 1)) }
+        return out.sortedBy { it.startUs }
+    }
+
+    /** Moments to read the brightness of: evenly over the film, at most [most] of them. */
+    fun samplePoints(project: Project, stepUs: Long = 250_000, most: Int = 480): List<Long> {
+        val total = project.durationUs
+        if (total <= 0) return emptyList()
+        val step = maxOf(stepUs, total / most)
+        return (0 until total step step).toList()
+    }
+
     private fun db(level: Double): Double = 20 * log10(level.coerceAtLeast(1e-4))
 
     private fun visibleLayers(project: Project): List<Pair<TrackType, Clip>> =
@@ -163,3 +227,10 @@ object FilmChecks {
 
 /** Below this share of full scale a moment counts as quiet. */
 private const val QUIET_LEVEL = 0.06f
+
+private const val FLASH_US = 200_000L
+private const val REPEAT_US = 500_000L
+private const val MIN_GAP_US = 1_000L
+private const val SMALL_GAP_US = 400_000L
+private const val BLACK_LEVEL = 0.05f
+private val GAP_TRACKS = setOf(TrackType.MUSIC, TrackType.VOICE, TrackType.OVERLAY, TrackType.GRAPHIC)

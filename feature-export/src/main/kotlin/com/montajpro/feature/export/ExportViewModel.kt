@@ -51,6 +51,8 @@ sealed interface ExportJob {
         val parts: Int = 1,
         /** How many videos of different shapes this one export saved; 1 for a single video. */
         val series: Int = 1,
+        /** How many projects the queue exported; 1 when only this one. */
+        val projects: Int = 1,
     ) : ExportJob
 
     data class Failed(val reason: String) : ExportJob
@@ -76,6 +78,8 @@ data class ExportUiState(
     val busyElsewhere: Boolean = false,
     /** The credits owed for downloaded files used in this project; empty when there are none. */
     val credits: String = "",
+    /** The other projects that can be queued after this one, by id and name. */
+    val others: List<Pair<String, String>> = emptyList(),
 )
 
 private data class Choices(val aspect: String, val startedId: String)
@@ -104,7 +108,12 @@ class ExportViewModel @Inject constructor(
             savedState.getStateFlow(KEY_STARTED, ""),
         ) { aspect, startedId -> Choices(aspect, startedId) },
         scheduler.jobs,
-    ) { loaded, settings, choices, jobs -> describe(loaded, settings, choices, jobs) }
+        projects.observeProjects(),
+    ) { loaded, settings, choices, jobs, all ->
+        describe(loaded, settings, choices, jobs).copy(
+            others = all.filter { it.id != projectId && it.durationUs > 0 }.map { it.id to it.name },
+        )
+    }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExportUiState())
 
@@ -155,6 +164,16 @@ class ExportViewModel @Inject constructor(
         val current = state.value
         if (current.loading || current.missing || !current.supported || current.busyElsewhere) return
         val ids = scheduler.startSeries(SERIES_SHAPES.map { ExportRequest(projectId, current.settings, it) })
+        savedState[KEY_STARTED] = ids.joinToString(",")
+    }
+
+    /** Exports this project, then each of [otherIds] with the same settings, one after another. */
+    fun startQueue(otherIds: List<String>) {
+        val current = state.value
+        if (current.loading || current.missing || !current.supported || current.busyElsewhere) return
+        if (otherIds.isEmpty()) return start()
+        val requests = (listOf(projectId) + otherIds).map { ExportRequest(it, current.settings, current.aspect) }
+        val ids = scheduler.startSeries(requests)
         savedState[KEY_STARTED] = ids.joinToString(",")
     }
 
@@ -261,6 +280,7 @@ class ExportViewModel @Inject constructor(
             sizeBytes = last.getLong(ExportKeys.SIZE_BYTES, 0),
             mime = last.getString(ExportKeys.MIME) ?: "video/mp4",
             series = ids.size,
+            projects = mine.mapNotNull { info -> info?.tags?.firstOrNull { it.startsWith("project:") } }.distinct().size,
         )
     }
 

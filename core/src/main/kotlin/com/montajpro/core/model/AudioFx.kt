@@ -34,9 +34,11 @@ data class AudioFx(
     val visualizerArgb: Long = 0xFFFFFFFF,
     /** Height of the picture's centre, thousandths of the frame height. */
     val visualizerYPermille: Int = 820,
+    /** 0 is off; higher cuts more of the room's echo tail after each sound. An approximation, not a true dereverb. */
+    val dereverb: Int = 0,
 ) {
     val isNeutral: Boolean
-        get() = eq == EqPreset.FLAT && voice == VoiceFx.NONE && pan == 0 && denoise == 0 &&
+        get() = eq == EqPreset.FLAT && voice == VoiceFx.NONE && pan == 0 && denoise == 0 && dereverb == 0 &&
             (ducks.isEmpty() || duckPercent == 0)
 
     /** Semitones the voice effect moves the pitch, done by the resampler rather than the filter chain. */
@@ -50,6 +52,7 @@ data class AudioFx(
     fun clamped(): AudioFx = copy(
         pan = pan.coerceIn(-100, 100),
         denoise = denoise.coerceIn(0, 100),
+        dereverb = dereverb.coerceIn(0, 100),
         duckPercent = duckPercent.coerceIn(0, 95),
         visualizerYPermille = visualizerYPermille.coerceIn(80, 920),
         ducks = ducks.chunked(2).filter { it.size == 2 && it[1] > it[0] }.take(MAX_DUCKS).flatten(),

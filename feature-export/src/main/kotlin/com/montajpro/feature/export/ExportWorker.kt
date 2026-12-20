@@ -45,6 +45,9 @@ class ExportWorker @AssistedInject constructor(
     private val engine: ExportEngine,
     private val gallery: GalleryExporter,
     private val gifs: GifMaker,
+    private val frames: com.montajpro.ai.FrameSequenceMaker,
+    private val sounds: com.montajpro.media.AudioExtractor,
+    private val wavs: com.montajpro.media.WavMaker,
 ) : CoroutineWorker(context, parameters) {
 
     override suspend fun doWork(): Result {
@@ -52,6 +55,8 @@ class ExportWorker @AssistedInject constructor(
         val folder = File(applicationContext.cacheDir, "exports")
         val output = File(folder, "$id.mp4")
         val gif = File(folder, "$id.gif")
+        // Sound-only and picture-sequence files are made from the finished video.
+        val made = File(folder, "$id.made")
         return try {
             val stored = projects.load(request.projectId) ?: return failure("project not found")
             val project = request.aspect?.let { stored.copy(aspect = it) } ?: stored
@@ -64,12 +69,15 @@ class ExportWorker @AssistedInject constructor(
 
             val format = request.settings.format
             // A GIF is made from a small, quiet video, which is all it can show.
-            val settings = if (format == FileFormat.GIF) {
-                request.settings.copy(resolution = Resolution.P480, frameRate = minOf(request.settings.frameRate, 24))
-            } else {
-                request.settings
+            val settings = when {
+                format == FileFormat.GIF ->
+                    request.settings.copy(resolution = Resolution.P480, frameRate = minOf(request.settings.frameRate, 24))
+                // Only the sound is kept, so the picture is made as small and quick as it can be.
+                format.isSound -> request.settings.copy(resolution = Resolution.P480, frameRate = 24, targetMegabytes = 0)
+                format == FileFormat.FRAMES -> request.settings.copy(targetMegabytes = 0, quality = com.montajpro.core.export.Quality.HIGH)
+                else -> request.settings
             }
-            val share = if (format == FileFormat.GIF) 70 else 100
+            val share = if (format.isVideo) 100 else 70
             var reported = -1
             val report = { percent: Int ->
                 if (percent != reported) {
@@ -102,10 +110,36 @@ class ExportWorker @AssistedInject constructor(
                 }
 
                 FileFormat.MP4 -> gallery.saveVideo(output, name)
+
+                FileFormat.M4A, FileFormat.WAV -> {
+                    val m4a = if (format == FileFormat.M4A) made else File(folder, "$id.m4a")
+                    try {
+                        if (!sounds.extract(android.net.Uri.fromFile(output), 0, Long.MAX_VALUE, m4a)) return failure(NO_SOUND)
+                        report(share + (100 - share) / 2)
+                        width = 0
+                        height = 0
+                        if (format == FileFormat.WAV) {
+                            if (!wavs.make(m4a, made)) return failure(NO_SOUND)
+                        }
+                        gallery.saveSound(made, name, format.mimeType)
+                    } finally {
+                        if (m4a != made) m4a.delete()
+                    }
+                }
+
+                FileFormat.FRAMES -> {
+                    val result = frames.make(output, made, settings.sequenceFps) { percent ->
+                        report(share + percent * (100 - share) / 100)
+                    }
+                    width = result.width
+                    height = result.height
+                    durationMs = result.durationMs
+                    gallery.saveDownload(made, name, format.mimeType)
+                }
             }
             // A long video is also saved in parts, for a WhatsApp status and the like.
             var parts = 1
-            if (format != FileFormat.GIF && settings.partSeconds > 0) {
+            if (format.isVideo && settings.partSeconds > 0) {
                 val ranges = ExportMath.parts(outcome.durationMs * 1000, settings.partSeconds * 1_000_000L)
                 if (ranges.size > 1) {
                     ranges.forEachIndexed { index, range ->
@@ -127,7 +161,11 @@ class ExportWorker @AssistedInject constructor(
                     ExportKeys.WIDTH to width,
                     ExportKeys.HEIGHT to height,
                     ExportKeys.DURATION_MS to durationMs,
-                    ExportKeys.SIZE_BYTES to (if (format == FileFormat.GIF) gif.length() else outcome.sizeBytes),
+                    ExportKeys.SIZE_BYTES to when {
+                        format == FileFormat.GIF -> gif.length()
+                        format.isVideo -> outcome.sizeBytes
+                        else -> made.length()
+                    },
                     ExportKeys.PARTS to parts,
                 ),
             )
@@ -143,6 +181,7 @@ class ExportWorker @AssistedInject constructor(
         } finally {
             output.delete()
             gif.delete()
+            made.delete()
         }
     }
 
@@ -212,5 +251,6 @@ class ExportWorker @AssistedInject constructor(
         const val TAG = "MontajExport"
         const val CHANNEL_ID = "export"
         const val NOTIFICATION_ID = 41
+        val NO_SOUND = ExportFailure.NO_SOUND.name
     }
 }

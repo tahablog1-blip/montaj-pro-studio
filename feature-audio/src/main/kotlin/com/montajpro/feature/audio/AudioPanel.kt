@@ -172,6 +172,17 @@ private fun SoundSection(fx: AudioFx, tools: SoundTools, onGestureEnd: () -> Uni
             resetTo = 0,
         )
         MpLabeledSlider(
+            label = stringResource(R.string.sound_dereverb),
+            value = fx.dereverb,
+            range = 0..100,
+            onChange = { tools.onFx(fx.copy(dereverb = it)) },
+            onChangeFinished = onGestureEnd,
+            valueText = "${fx.dereverb}%",
+            resetTo = 0,
+            modifier = Modifier.testTag("sound-dereverb"),
+        )
+        Text(stringResource(R.string.sound_dereverb_hint), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+        MpLabeledSlider(
             label = stringResource(R.string.sound_pan),
             value = fx.pan,
             range = -100..100,

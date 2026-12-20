@@ -50,6 +50,10 @@ data class TextSize(val width: Float, val height: Float)
  */
 class TextRenderer(private val typefaces: TypefaceResolver) {
 
+    /** The typeface stored under [font], for drawing that is not a caption. */
+    fun typeface(font: String, bold: Boolean): Typeface = typefaces.resolve(font, bold)
+
+
     /** Clears [bitmap], which stands for the whole frame, and draws every caption, later on top. */
     fun draw(bitmap: Bitmap, captions: List<DrawnText>) {
         bitmap.eraseColor(Color.TRANSPARENT)
@@ -101,7 +105,7 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
         val alpha = style.opacityPercent.coerceIn(0, 100) / 100f * pose.alpha.coerceIn(0f, 1f)
         if (textSize <= 0f || alpha <= 0f || pose.scale <= 0f || pose.wipe <= 0f) return
         val paint = paint(caption.text, style, textSize)
-        val layout = layout(marked(caption, pose.words, pose.letters), paint, style, width)
+        val layout = layout(marked(caption, pose.words, pose.letters, textSize), paint, style, width)
         val rightToLeft = layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT
 
         val checkpoint = canvas.save()
@@ -114,6 +118,7 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
         if (style.curvePercent != 0) {
             if (alpha < 1f) canvas.saveLayerAlpha(null, (alpha * 255).toInt())
             drawCurved(canvas, revealed(caption.text, pose.words, pose.letters).toString(), paint, style, textSize)
+            // A curved line is drawn as plain text, so its words appear without fading.
             drawSpeaker(canvas, style, textSize, -textSize * 1.2f)
             canvas.restoreToCount(checkpoint)
             return
@@ -267,8 +272,8 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
     }
 
     /** The revealed text with the spoken word in the karaoke colour. */
-    private fun marked(caption: DrawnText, fraction: Float, letters: Float = 1f): CharSequence {
-        val shown = revealed(caption.text, fraction, letters)
+    private fun marked(caption: DrawnText, fraction: Float, letters: Float = 1f, textSize: Float = 0f): CharSequence {
+        val shown = revealed(caption.text, fraction, letters, caption.pose.reveal, textSize)
         val color = caption.style.karaokeArgb
         if (caption.highlight < 0 || color ushr 24 == 0L) return shown
         val word = Karaoke.range(caption.text, caption.highlight) ?: return shown
@@ -293,7 +298,16 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
     }
 
     /** The text with the words that have not appeared yet made invisible, so nothing moves. */
-    private fun revealed(text: String, fraction: Float, letters: Float = 1f): CharSequence {
+    private fun revealed(
+        text: String,
+        fraction: Float,
+        letters: Float = 1f,
+        reveal: com.montajpro.core.motion.Reveal = com.montajpro.core.motion.Reveal.HARD,
+        textSize: Float = 0f,
+    ): CharSequence {
+        if (reveal != com.montajpro.core.motion.Reveal.HARD && (letters < 1f || fraction < 1f)) {
+            return softly(text, fraction, letters, reveal, textSize)
+        }
         if (letters < 1f) {
             // Typed letter by letter; spaces count, so the pace stays even.
             val typed = TypedLetters.count(text, letters)
@@ -311,6 +325,44 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
         }
     }
 
+    /**
+     * The text with what is still to come hidden and the part coming in fading (and rising) into
+     * its place. Letters fade a few at a time; words one at a time.
+     */
+    private fun softly(text: String, fraction: Float, letters: Float, reveal: com.montajpro.core.motion.Reveal, textSize: Float): CharSequence {
+        val out = SpannableString(text)
+        val rise = reveal == com.montajpro.core.motion.Reveal.RISE
+        if (letters < 1f) {
+            val position = letters.coerceAtLeast(0f) * text.length
+            val window = LETTER_FADE_WINDOW
+            for (i in text.indices) {
+                val amount = ((position - i) / window).coerceIn(0f, 1f)
+                if (amount >= 1f) continue
+                out.setSpan(if (amount <= 0f) Hidden() else Faded(amount, 0f), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            return out
+        }
+        val words = WORD.findAll(text).toList()
+        if (words.isEmpty()) return text
+        val position = fraction.coerceAtLeast(0f) * words.size
+        words.forEachIndexed { i, word ->
+            val amount = (position - i).coerceIn(0f, 1f)
+            if (amount >= 1f) return@forEachIndexed
+            val span = if (amount <= 0f) Hidden() else Faded(amount, if (rise) (1f - amount) * textSize * RISE_SHARE else 0f)
+            out.setSpan(span, word.range.first, word.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return out
+    }
+
+    /** Part of the way in: see-through, and lower by [dropPx] while it rises. */
+    private class Faded(private val amount: Float, private val dropPx: Float) : CharacterStyle() {
+        override fun updateDrawState(paint: TextPaint) {
+            paint.alpha = (paint.alpha * amount).toInt().coerceIn(0, 255)
+            paint.baselineShift += dropPx.toInt()
+            if (amount < 0.5f) paint.clearShadowLayer()
+        }
+    }
+
     private class Hidden : CharacterStyle() {
         override fun updateDrawState(paint: TextPaint) {
             paint.shader = null
@@ -325,4 +377,6 @@ class TextRenderer(private val typefaces: TypefaceResolver) {
 }
 
 private const val MAX_CURVE_DEGREES = 240f
+private const val LETTER_FADE_WINDOW = 4f
+private const val RISE_SHARE = 0.45f
 private const val SPEAKER_SCALE = 0.42f

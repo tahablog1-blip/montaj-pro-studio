@@ -25,7 +25,7 @@ sealed interface PickTarget {
     data class Fit(val clipId: String) : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES, SOUNDS, CHECKS, LIBRARY, CROWD, TIMELINE_TOOLS, CLIP_CUT }
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES, SOUNDS, CHECKS, LIBRARY, CROWD, TIMELINE_TOOLS, CLIP_CUT, MIXER, LEVELS, GRAPH, SCOPES }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(
@@ -101,6 +101,8 @@ data class EditorUiState(
     val screenRequest: Boolean = false,
     /** Long work on the selected clip, such as turning it backwards, from 0 to 100. */
     val busyPercent: Int? = null,
+    /** A short stretch of the film made at the export quality, waiting to be watched. */
+    val finalPreview: String? = null,
     /** A video picked for three-point editing, waiting for its part to be chosen. */
     val rangeSource: com.montajpro.core.model.MediaRef? = null,
 )

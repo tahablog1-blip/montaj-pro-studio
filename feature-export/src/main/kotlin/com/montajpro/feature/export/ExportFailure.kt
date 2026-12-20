@@ -13,6 +13,7 @@ enum class ExportFailure(@StringRes val message: Int) {
     PERMISSION(R.string.export_failed_permission),
     MISSING(R.string.export_failed_missing),
     UNSUPPORTED(R.string.export_failed_unsupported),
+    NO_SOUND(R.string.export_failed_no_sound),
     OTHER(R.string.export_failed_other),
     ;
 

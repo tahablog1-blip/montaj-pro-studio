@@ -27,6 +27,8 @@ import com.montajpro.core.render.OverlayLayout
 internal class OverlayVideoOverlay(
     private val cues: List<OverlayCue>,
     private val frames: OverlayFrames,
+    /** Gives the letters of a picture shown inside words; without it the app's default bold is used. */
+    private val text: TextRenderer? = null,
 ) : BitmapOverlay() {
 
     private var frameWidth = 1
@@ -84,10 +86,11 @@ internal class OverlayVideoOverlay(
             val rect = RectF(-w / 2, -h / 2, w / 2, h / 2)
             val shown = keyedPicture(cue, picture)
             val outline = LayerMatte.outline(cue.matte, w, h)
-            if (outline == null) {
-                canvas.drawBitmap(shown, null, rect, paint)
-            } else {
-                drawShaped(canvas, cue, shown, rect, outline, place.alpha)
+            when {
+                cue.matte.text.isNotBlank() -> drawInLetters(canvas, cue, shown, rect, place.alpha)
+                outline != null -> drawShaped(canvas, cue, shown, rect, outline, place.alpha)
+                cue.matte.framed -> drawFramed(canvas, cue, shown, rect, place.alpha)
+                else -> canvas.drawBitmap(shown, null, rect, paint)
             }
             canvas.restore()
         }
@@ -139,6 +142,75 @@ internal class OverlayVideoOverlay(
         canvas.drawPath(path, shaped)
         shaped.shader = null
         canvas.restore()
+    }
+
+    private val letters = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** The picture seen only through the letters of the overlay's words, as big as fits its box. */
+    private fun drawInLetters(canvas: Canvas, cue: OverlayCue, picture: Bitmap, rect: RectF, alpha: Float) {
+        val words = cue.matte.text.trim()
+        letters.typeface = text?.typeface(cue.matte.textFont, true) ?: android.graphics.Typeface.DEFAULT_BOLD
+        letters.textAlign = Paint.Align.CENTER
+        letters.textSize = 100f
+        val measured = letters.measureText(words).coerceAtLeast(1f)
+        // As wide as the box allows, and no taller than most of its height.
+        letters.textSize = minOf(100f * rect.width() * 0.94f / measured, rect.height() * 0.8f)
+        val shader = BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        shapeMatrix.setRectToRect(RectF(0f, 0f, picture.width.toFloat(), picture.height.toFloat()), rect, Matrix.ScaleToFit.FILL)
+        shader.setLocalMatrix(shapeMatrix)
+        letters.shader = shader
+        letters.alpha = (alpha * 255).toInt()
+        val metrics = letters.fontMetrics
+        val baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f
+        if (cue.matte.borderPermille > 0) {
+            // An outline round the letters, in the frame colour, so they read over any film.
+            framePaint.shader = null
+            framePaint.style = Paint.Style.STROKE
+            framePaint.strokeWidth = letters.textSize * cue.matte.borderPermille / 1000f
+            framePaint.color = cue.matte.borderArgb.toInt()
+            framePaint.alpha = (alpha * 255 * ((cue.matte.borderArgb ushr 24) / 255f)).toInt()
+            framePaint.typeface = letters.typeface
+            framePaint.textAlign = Paint.Align.CENTER
+            framePaint.textSize = letters.textSize
+            canvas.drawText(words, rect.centerX(), baseline, framePaint)
+            framePaint.style = Paint.Style.FILL
+        }
+        canvas.drawText(words, rect.centerX(), baseline, letters)
+        letters.shader = null
+    }
+
+    /** The picture with rounded corners, a soft shadow under it and a coloured frame round it. */
+    private fun drawFramed(canvas: Canvas, cue: OverlayCue, picture: Bitmap, rect: RectF, alpha: Float) {
+        val m = cue.matte
+        val short = minOf(rect.width(), rect.height())
+        val radius = short * m.cornerPercent / 100f
+        val path = Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) }
+        if (m.shadow > 0) {
+            framePaint.shader = null
+            framePaint.style = Paint.Style.FILL
+            framePaint.color = Color.BLACK
+            framePaint.alpha = (alpha * 255).toInt()
+            framePaint.setShadowLayer(short * 0.08f * m.shadow / 100f + 1f, 0f, short * 0.03f * m.shadow / 100f, Color.argb((alpha * 200 * m.shadow / 100f).toInt(), 0, 0, 0))
+            canvas.drawPath(path, framePaint)
+            framePaint.clearShadowLayer()
+        }
+        canvas.save()
+        canvas.clipPath(path)
+        canvas.drawBitmap(picture, null, rect, paint)
+        canvas.restore()
+        if (m.borderPermille > 0) {
+            val width = short * m.borderPermille / 1000f
+            framePaint.shader = null
+            framePaint.style = Paint.Style.STROKE
+            framePaint.strokeWidth = width
+            framePaint.color = m.borderArgb.toInt()
+            framePaint.alpha = (alpha * 255 * ((m.borderArgb ushr 24) / 255f)).toInt()
+            val inset = RectF(rect.left + width / 2, rect.top + width / 2, rect.right - width / 2, rect.bottom - width / 2)
+            val inner = (radius - width / 2).coerceAtLeast(0f)
+            canvas.drawRoundRect(inset, inner, inner, framePaint)
+            framePaint.style = Paint.Style.FILL
+        }
     }
 
     override fun release() {

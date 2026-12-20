@@ -12,6 +12,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -120,7 +121,15 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
 
     // Whether the next start saves the three shapes, kept across the permission prompts.
     var series by rememberSaveable { mutableStateOf(false) }
-    val begin = { if (series) viewModel.startSeries() else viewModel.start() }
+    // Other projects to export after this one, with the same settings.
+    var queue by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val begin = {
+        when {
+            series -> viewModel.startSeries()
+            queue.isNotEmpty() -> viewModel.startQueue(queue.filter { id -> state.others.any { it.first == id } })
+            else -> viewModel.start()
+        }
+    }
     // Notifications only show progress, so refusing them does not block the export.
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         begin()
@@ -179,16 +188,34 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                 MpChoiceRow(
                     options = FileFormat.entries,
                     selected = settings.format,
-                    label = { ltr(it.name) },
+                    label = {
+                        when (it) {
+                            FileFormat.M4A -> stringResource(R.string.export_format_m4a)
+                            FileFormat.WAV -> stringResource(R.string.export_format_wav)
+                            FileFormat.FRAMES -> stringResource(R.string.export_format_frames)
+                            else -> ltr(it.name)
+                        }
+                    },
                     onSelect = { value -> viewModel.setSettings { it.copy(format = value) } },
-                    tag = { "export-format-${it.extension}" },
+                    tag = { "export-format-${it.name.lowercase()}" },
                     title = stringResource(R.string.export_format),
-                    menu = false,
                 )
                 when (settings.format) {
                     FileFormat.GIF -> Hint(stringResource(R.string.export_gif_hint, GifLimits.MOST_SECONDS))
                     FileFormat.MOV -> Hint(stringResource(R.string.export_mov_hint))
                     FileFormat.MP4 -> Unit
+                    FileFormat.M4A, FileFormat.WAV -> Hint(stringResource(R.string.export_sound_hint))
+                    FileFormat.FRAMES -> {
+                        Hint(stringResource(R.string.export_frames_hint, com.montajpro.ai.FrameSequenceMaker.MOST_FRAMES.toInt()))
+                        MpChoiceRow(
+                            options = com.montajpro.core.export.FRAME_SEQUENCE_RATES,
+                            selected = settings.sequenceFps,
+                            label = { stringResource(R.string.export_frames_rate, it) },
+                            onSelect = { value -> viewModel.setSettings { it.copy(sequenceFps = value) } },
+                            tag = { "export-frames-fps-$it" },
+                            title = stringResource(R.string.export_frames_rate_title),
+                        )
+                    }
                 }
                 MpChoiceRow(
                     options = PLATFORM_PRESETS,
@@ -216,7 +243,7 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                 )
                 if (state.aspect != null) Hint(stringResource(R.string.export_aspect_hint))
                 // Three shapes in one go sits with the shape it replaces, not under the main button.
-                if (settings.format != FileFormat.GIF && settings.partSeconds == 0) {
+                if (settings.format.isVideo && settings.partSeconds == 0) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceM)) {
                         MpActionButton(
                             MpIcons.Aspect,
@@ -301,7 +328,7 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                     menu = true,
                 )
                 if (settings.targetMegabytes > 0) Hint(stringResource(R.string.export_target_size_hint))
-                if (settings.format != FileFormat.GIF) {
+                if (settings.format.isVideo) {
                     MpChoiceRow(
                         options = PART_LENGTHS_S,
                         selected = settings.partSeconds,
@@ -341,6 +368,26 @@ private fun Options(state: ExportUiState, viewModel: ExportViewModel) {
                     title = stringResource(R.string.export_sample_rate),
                     menu = false,
                 )
+            }
+            if (state.others.isNotEmpty()) {
+                MpSection(
+                    stringResource(R.string.export_queue_title),
+                    icon = MpIcons.Projects,
+                    startOpen = queue.isNotEmpty(),
+                    summary = if (queue.isEmpty()) null else stringResource(R.string.export_queue_count, queue.size + 1),
+                    tag = "export-section-queue",
+                ) {
+                    Hint(stringResource(R.string.export_queue_hint))
+                    state.others.forEachIndexed { i, (id, name) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { queue = if (id in queue) queue - id else queue + id }.testTag("export-queue-$i"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.Checkbox(checked = id in queue, onCheckedChange = null)
+                            Text(name, maxLines = 1, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(MpDimens.SpaceS))
         }
@@ -486,7 +533,14 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
                 title = stringResource(R.string.export_done),
                 body = stringResource(
                     R.string.export_saved_to,
-                    ltr(if (job.mime == FileFormat.GIF.mimeType) "Pictures/MontajPro" else "Movies/MontajPro"),
+                    ltr(
+                        when {
+                            job.mime == FileFormat.GIF.mimeType -> "Pictures/MontajPro"
+                            job.mime.startsWith("audio/") -> "Music/MontajPro"
+                            job.mime == FileFormat.FRAMES.mimeType -> "Download/MontajPro"
+                            else -> "Movies/MontajPro"
+                        },
+                    ),
                 ),
             )
         }
@@ -498,7 +552,8 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
             style = MaterialTheme.typography.bodyMedium,
         )
         if (job.parts > 1) Hint(stringResource(R.string.export_parts_saved, job.parts))
-        if (job.series > 1) Hint(stringResource(R.string.export_series_saved, job.series))
+        if (job.projects > 1) Hint(stringResource(R.string.export_queue_saved, job.projects))
+        if (job.series > 1 && job.projects <= 1) Hint(stringResource(R.string.export_series_saved, job.series))
         if (credits.isNotEmpty()) Credits(credits)
         if (noApp) {
             MpBanner(stringResource(R.string.export_no_player), { noApp = false }, isError = true)
@@ -520,8 +575,9 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
             icon = MpIcons.Play,
             modifier = Modifier.fillMaxWidth(),
         )
-        // TikTok and YouTube take videos, not GIFs, so a GIF is only shared the ordinary way.
-        if (job.mime != FileFormat.GIF.mimeType) {
+        // TikTok and YouTube take videos, not GIFs or sounds, so those are only shared the ordinary way.
+        val video = job.mime.startsWith("video/")
+        if (video) {
             MpPrimaryButton(
                 text = stringResource(R.string.export_share_tiktok),
                 onClick = { sendTo(ShareTarget.TIKTOK) },
@@ -530,7 +586,7 @@ private fun Finished(job: ExportJob.Done, credits: String, onAgain: () -> Unit) 
             )
         }
         MpActionRow(Modifier.fillMaxWidth()) {
-            if (job.mime != FileFormat.GIF.mimeType) {
+            if (video) {
                 MpActionButton(
                     MpIcons.YouTube,
                     stringResource(R.string.export_share_youtube),

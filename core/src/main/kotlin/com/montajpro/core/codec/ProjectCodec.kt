@@ -43,6 +43,7 @@ import com.montajpro.core.model.StoryShot
 import com.montajpro.core.model.ProjectLimits
 import com.montajpro.core.model.TextAlignSpec
 import com.montajpro.core.model.TextStyleSpec
+import com.montajpro.core.model.SavedTextStyle
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
 import com.montajpro.core.model.TransformValue
@@ -99,6 +100,22 @@ object ProjectCodec {
             mapOf("id" to preset.id, "name" to preset.name, "effects" to preset.effects.map(::effect))
         },
     )
+
+    /** Text looks the user kept under a name, as one document. */
+    fun encodeTextStyles(styles: List<SavedTextStyle>): String = Json.write(
+        styles.map { mapOf("name" to it.name, "style" to style(it.style)) },
+    )
+
+    /** A document that cannot be read gives no styles rather than an error. */
+    fun decodeTextStyles(json: String): List<SavedTextStyle> = try {
+        (Json.parse(json) as List<Any?>).mapNotNull { item ->
+            val map = item.asMap()
+            val name = map.string("name").trim().take(SavedTextStyle.MAX_NAME)
+            if (name.isEmpty()) null else SavedTextStyle(name, readStyle(map["style"].asMap()))
+        }.take(SavedTextStyle.MOST)
+    } catch (e: Exception) {
+        emptyList()
+    }
 
     /** A document that cannot be read gives no presets rather than an error. */
     fun decodePresets(json: String): List<EffectPreset> = try {
@@ -186,6 +203,8 @@ object ProjectCodec {
         "type" to track.type.name,
         "muted" to track.muted,
         "locked" to track.locked,
+        "volume" to track.volumePercent,
+        "solo" to track.solo,
         "clips" to track.clips.map(::clip),
     )
 
@@ -207,6 +226,7 @@ object ProjectCodec {
         if (clip.matte != Matte()) put("matte", matte(clip.matte))
         if (clip.audio != AudioFx()) put("audio", audioFx(clip.audio))
         if (clip.pin.isNotEmpty()) put("pin", clip.pin.map { listOf(it.localUs, it.dx, it.dy) })
+        if (clip.volumePoints.isNotEmpty()) put("volumePoints", clip.volumePoints.map { listOf(it.atUs, it.percent) })
         clip.media?.let {
             put(
                 "media",
@@ -291,6 +311,8 @@ object ProjectCodec {
         type = TrackType.valueOf(map.string("type")),
         muted = map["muted"] == true,
         locked = map["locked"] == true,
+        volumePercent = map.int("volume", 100).coerceIn(0, MAX_VOLUME_PERCENT),
+        solo = map["solo"] == true,
         clips = map.list("clips").map { readClip(it.asMap()) },
     )
 
@@ -312,6 +334,12 @@ object ProjectCodec {
         matte = map["matte"]?.asMap()?.let(::readMatte) ?: Matte(),
         audio = map["audio"]?.asMap()?.let(::readAudioFx) ?: AudioFx(),
         pin = readPin(map["pin"]),
+        volumePoints = (map["volumePoints"] as? List<Any?>).orEmpty().mapNotNull { item ->
+            val pair = item as? List<*> ?: return@mapNotNull null
+            val at = (pair.getOrNull(0) as? Number)?.toLong()?.takeIf { it >= 0 } ?: return@mapNotNull null
+            val level = (pair.getOrNull(1) as? Number)?.toInt() ?: return@mapNotNull null
+            com.montajpro.core.model.VolumePoint(at, level.coerceIn(0, MAX_VOLUME_PERCENT))
+        }.sortedBy { it.atUs }.take(com.montajpro.core.model.MAX_VOLUME_POINTS),
         media = map["media"]?.asMap()?.let {
             MediaRef(
                 uri = it.string("uri"),
@@ -524,10 +552,12 @@ object ProjectCodec {
         "h" to m.maskHeight, "angle" to m.maskAngle, "feather" to m.feather, "invert" to m.invert,
         "fill" to m.fill.name, "fillColor" to m.fillColorArgb, "points" to m.points,
         "outline" to m.outline, "outlineColor" to m.outlineColorArgb,
+        "text" to m.text, "textFont" to m.textFont, "corner" to m.cornerPercent,
+        "border" to m.borderPermille, "borderColor" to m.borderArgb, "shadow" to m.shadow,
     )
 
     private fun audioFx(a: AudioFx) = mapOf(
-        "eq" to a.eq.name, "voice" to a.voice.name, "pan" to a.pan, "denoise" to a.denoise,
+        "eq" to a.eq.name, "voice" to a.voice.name, "pan" to a.pan, "denoise" to a.denoise, "dereverb" to a.dereverb,
         "ducks" to a.ducks, "duck" to a.duckPercent,
         "viz" to a.visualizer.name, "vizColor" to a.visualizerArgb, "vizY" to a.visualizerYPermille,
     )
@@ -537,6 +567,7 @@ object ProjectCodec {
         voice = enumOr(map["voice"], VoiceFx.NONE),
         pan = map.int("pan", 0),
         denoise = map.int("denoise", 0),
+        dereverb = map.int("dereverb", 0),
         ducks = (map["ducks"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toLong() },
         duckPercent = map.int("duck", 0),
         visualizer = enumOr(map["viz"], VisualizerStyle.NONE),
@@ -565,6 +596,12 @@ object ProjectCodec {
             points = (map["points"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() },
             outline = map.int("outline", d.outline),
             outlineColorArgb = map.long("outlineColor", d.outlineColorArgb),
+            text = (map["text"] as? String).orEmpty(),
+            textFont = (map["textFont"] as? String) ?: d.textFont,
+            cornerPercent = map.int("corner", 0),
+            borderPermille = map.int("border", 0),
+            borderArgb = map.long("borderColor", d.borderArgb),
+            shadow = map.int("shadow", 0),
         ).clamped()
     }
 

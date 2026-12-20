@@ -12,6 +12,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -20,6 +24,7 @@ import com.montajpro.core.model.KeyMode
 import com.montajpro.core.model.MaskShape
 import com.montajpro.core.model.Matte
 import com.montajpro.core.model.MatteFill
+import com.montajpro.ui.MpActionButton
 import com.montajpro.ui.MpChoiceRow
 import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
@@ -27,6 +32,8 @@ import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
 import com.montajpro.ui.MpLabeledSlider
+import com.montajpro.ui.MpSection
+import com.montajpro.ui.MpTextDialog
 import com.montajpro.ui.R
 
 /** The ways a background is removed: by its colour, or the person found by the model. */
@@ -135,7 +142,8 @@ fun MattePanel(
                             Modifier.testTag("matte-shape-${shape.name.lowercase()}"),
                         )
                     }
-                }
+                }                }
+                LayerLook(matte, onChange, onGestureEnd, ::pick)
             }
             if (!layer) Text(stringResource(R.string.matte_quick), style = MaterialTheme.typography.labelLarge)
             if (!layer) Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
@@ -164,6 +172,13 @@ fun MattePanel(
                         )
                     },
                     Modifier.testTag("matte-quick-remove"),
+                )
+                MpIconAction(
+                    MpIcons.Person,
+                    stringResource(R.string.matte_quick_blur_back),
+                    // The person stays sharp and what is behind them is blurred, like a portrait photo.
+                    { pick(matte.copy(key = KeyMode.PERSON, fill = MatteFill.BLUR, outline = 0)) },
+                    Modifier.testTag("matte-quick-blur-back"),
                 )
             }
             if (follow != null && matte.mask != MaskShape.NONE) {
@@ -342,4 +357,70 @@ private fun MaskSlider(
         valueText = "$value$unit",
         resetTo = reset,
     )
+}
+
+
+/** A picture in picture with a frame, rounded corners and a shadow, or shown only inside words. */
+@Composable
+private fun LayerLook(matte: Matte, onChange: (Matte) -> Unit, onGestureEnd: () -> Unit, pick: (Matte) -> Unit) {
+    var writing by remember { mutableStateOf(false) }
+    MpSection(stringResource(R.string.layer_frame_title), icon = MpIcons.Pip, startOpen = matte.framed, tag = "layer-frame") {
+        Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+            MpLabeledSlider(
+                stringResource(R.string.layer_corner), matte.cornerPercent, 0..50,
+                { onChange(matte.copy(cornerPercent = it)) }, Modifier.testTag("layer-corner"),
+                onChangeFinished = onGestureEnd, resetTo = 0,
+            )
+            MpLabeledSlider(
+                stringResource(R.string.layer_border), matte.borderPermille, 0..80,
+                { onChange(matte.copy(borderPermille = it)) }, Modifier.testTag("layer-border"),
+                onChangeFinished = onGestureEnd, resetTo = 0,
+            )
+            if (matte.borderPermille > 0) {
+                MpChoiceRow(
+                    options = OutlineColors,
+                    selected = OutlineColors.firstOrNull { it.argb == matte.borderArgb } ?: OutlineColors[0],
+                    label = { stringResource(it.label) },
+                    onSelect = { pick(matte.copy(borderArgb = it.argb)) },
+                )
+            }
+            MpLabeledSlider(
+                stringResource(R.string.layer_shadow), matte.shadow, 0..100,
+                { onChange(matte.copy(shadow = it)) }, Modifier.testTag("layer-shadow"),
+                onChangeFinished = onGestureEnd, resetTo = 0,
+            )
+            Text(stringResource(R.string.layer_frame_hint), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+        }
+    }
+    MpSection(
+        stringResource(R.string.layer_text_title), icon = MpIcons.Text, startOpen = matte.text.isNotBlank(),
+        summary = matte.text.ifBlank { null }, tag = "layer-text",
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+            Text(stringResource(R.string.layer_text_hint), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                MpActionButton(
+                    MpIcons.Text, stringResource(R.string.layer_text_write), { writing = true },
+                    Modifier.testTag("layer-text-write"),
+                )
+                if (matte.text.isNotBlank()) {
+                    MpActionButton(
+                        MpIcons.Trash, stringResource(R.string.layer_text_remove), { pick(matte.copy(text = "")) },
+                        Modifier.testTag("layer-text-remove"),
+                    )
+                }
+            }
+        }
+    }
+    if (writing) {
+        MpTextDialog(
+            title = stringResource(R.string.layer_text_write),
+            initial = matte.text,
+            onConfirm = {
+                writing = false
+                pick(matte.copy(text = it.trim().take(Matte.MAX_MATTE_TEXT)).clamped())
+            },
+            onDismiss = { writing = false },
+        )
+    }
 }

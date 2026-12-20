@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -78,6 +79,7 @@ internal fun TimelineToolsPanel(
     playheadUs: Long,
     onSeek: (Long) -> Unit,
     onClose: () -> Unit,
+    onFinalPreview: () -> Unit = {},
 ) {
     var noteDialog by remember { mutableStateOf<Int?>(null) }
     Column(
@@ -93,6 +95,13 @@ internal fun TimelineToolsPanel(
                 tools::splitAll,
                 icon = MpIcons.Split,
                 modifier = Modifier.fillMaxWidth().testTag("tt-split-all"),
+            )
+            Hint(R.string.tt_jump_hint)
+            MpActionButton(
+                MpIcons.ZoomIn,
+                stringResource(R.string.tt_jump),
+                tools::smoothJumpCuts,
+                Modifier.fillMaxWidth().testTag("tt-smooth-jumps"),
             )
         }
         val range = state.range
@@ -120,6 +129,15 @@ internal fun TimelineToolsPanel(
                 icon = MpIcons.Trash,
                 enabled = range != null && range.last - range.first >= 100_000,
                 modifier = Modifier.fillMaxWidth().testTag("tt-delete-range"),
+            )
+        }
+        MpSection(stringResource(R.string.tt_final_section), icon = MpIcons.Play, tag = "tt-final", startOpen = false) {
+            Hint(R.string.tt_final_hint)
+            MpPrimaryButton(
+                stringResource(R.string.tt_final_make),
+                onFinalPreview,
+                icon = MpIcons.Play,
+                modifier = Modifier.fillMaxWidth().testTag("tt-final-make"),
             )
         }
         MpSection(stringResource(R.string.tt_place_section), icon = MpIcons.Plus, tag = "tt-place") {
@@ -306,3 +324,46 @@ internal fun ClipCutPanel(
     }
 }
 
+/** Plays the stretch made at the export quality, on a player of its own. */
+@Composable
+internal fun FinalPreviewDialog(path: String, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val player = remember(path) {
+        androidx.media3.exoplayer.ExoPlayer.Builder(context).build().apply {
+            setMediaItem(androidx.media3.common.MediaItem.fromUri(android.net.Uri.fromFile(java.io.File(path))))
+            repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+            prepare()
+            playWhenReady = true
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(player) { onDispose { player.release() } }
+    var size by remember { mutableStateOf(com.montajpro.core.export.FrameSize(720, 1280)) }
+    androidx.compose.runtime.DisposableEffect(player) {
+        val listener = object : androidx.media3.common.Player.Listener {
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) size = com.montajpro.core.export.FrameSize(videoSize.width, videoSize.height)
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.tt_final_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                PreviewSurface(
+                    player = player,
+                    size = size,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(size.width.toFloat() / size.height).testTag("final-preview"),
+                )
+                Text(stringResource(R.string.tt_final_note), style = MaterialTheme.typography.bodySmall, color = MpColors.Muted)
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.testTag("final-preview-close")) {
+                Text(stringResource(R.string.common_close))
+            }
+        },
+    )
+}

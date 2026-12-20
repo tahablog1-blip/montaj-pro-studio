@@ -66,6 +66,11 @@ class TimelineToolsController(
         commit(pro.splitAllAt(current, playhead()))
     }
 
+    fun smoothJumpCuts() {
+        val current = project() ?: return
+        commit(pro.smoothJumpCuts(current))
+    }
+
     fun markIn() = mutableState.update { it.copy(rangeInUs = playhead()) }
 
     fun markOut() = mutableState.update { it.copy(rangeOutUs = playhead()) }

@@ -108,6 +108,7 @@ fun HomeScreen(
     val shelf by viewModel.shelf.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val interrupted by viewModel.interrupted.collectAsStateWithLifecycle()
     var foldingId by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Dialogs and the file launcher keep only the id, so they survive recreation.
@@ -177,6 +178,37 @@ fun HomeScreen(
                             onDismiss = viewModel::dismissMessage,
                             isError = current in setOf(HomeMessage.BAD_FILE, HomeMessage.FILE_ERROR, HomeMessage.DAMAGED),
                         )
+                    }
+                }
+                interrupted?.let { (id, name) ->
+                    // Only when that project still exists.
+                    if (projects?.any { it.id == id } == true) {
+                        item(key = "interrupted") {
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .background(MpColors.SurfaceHigh, MaterialTheme.shapes.medium)
+                                    .padding(MpDimens.SpaceM)
+                                    .testTag("home-interrupted"),
+                                verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
+                            ) {
+                                Text(stringResource(R.string.home_interrupted, name), style = MaterialTheme.typography.bodyMedium)
+                                Row(horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS)) {
+                                    com.montajpro.ui.MpPrimaryButton(
+                                        stringResource(R.string.home_interrupted_open),
+                                        {
+                                            viewModel.dismissInterrupted()
+                                            onOpenProject(id)
+                                        },
+                                        icon = com.montajpro.ui.MpIcons.Restore,
+                                        modifier = Modifier.testTag("home-interrupted-open"),
+                                    )
+                                    androidx.compose.material3.TextButton(onClick = viewModel::dismissInterrupted) {
+                                        Text(stringResource(R.string.common_close))
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 item(key = "new") { NewProjectCard(onNewProject) }

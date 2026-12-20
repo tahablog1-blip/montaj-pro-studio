@@ -153,6 +153,8 @@ object MpIcons {
     val YouTube by icon("M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9v6l5-3z")
     val Clean by icon("M14 3l7 7M17.5 6.5L10 14M10 14l-6 6 1-5 5-1zM4 15l5 5")
     val PersonAdd by icon("M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M18 8v6M15 11h6")
+    val Person by icon("M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20a7 7 0 0 1 14 0")
+    val Scope by icon("M4 20h16M6 20v-4M9 20v-9M12 20v-6M15 20v-11M18 20v-3")
     val Goal by icon("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6")
     val Miss by icon("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9l6 6M15 9l-6 6")
     val Gallery by icon("M7 3h14v14H7zM3 7v14h14M7 13l4-4 3 3 2-2 5 5")

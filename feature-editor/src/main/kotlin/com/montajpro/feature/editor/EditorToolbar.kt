@@ -85,6 +85,8 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("music", MpIcons.Music, R.string.tool_music) { vm.openPicker(PickTarget.Audio(TrackType.MUSIC)) },
     Tool("beat-sync", MpIcons.Music, R.string.tool_beat) { vm.openPanel(EditorPanel.BEAT) },
     Tool("sfx", MpIcons.Sfx, R.string.tool_sfx) { vm.openPicker(PickTarget.Audio(TrackType.SFX)) },
+    Tool("mixer", MpIcons.Volume, R.string.tool_mixer) { vm.openPanel(EditorPanel.MIXER) },
+    Tool("scopes", MpIcons.Scope, R.string.tool_scopes) { vm.openPanel(EditorPanel.SCOPES) },
     Tool("stadium-sounds", MpIcons.Ball, R.string.tool_stadium_sounds) { vm.openPanel(EditorPanel.SOUNDS) },
     Tool("stands", MpIcons.Team, R.string.tool_crowd) { vm.openPanel(EditorPanel.CROWD) },
     Tool("voice", MpIcons.Mic, R.string.tool_voice) { vm.openPicker(PickTarget.Audio(TrackType.VOICE)) },
@@ -130,6 +132,7 @@ private fun clipTools(
                 Tool("filters", MpIcons.Filters, R.string.tool_filters, free) { vm.openLook(LookTab.FILTERS) },
                 Tool("adjust", MpIcons.Adjust, R.string.tool_adjust, free) { vm.openLook(LookTab.COLOR) },
                 Tool("motion", MpIcons.Motion, R.string.tool_motion, free) { vm.openLook(LookTab.MOTION) },
+                Tool("graph", MpIcons.Curve, R.string.tool_graph, free) { vm.openPanel(EditorPanel.GRAPH) },
                 Tool("transition", MpIcons.Transition, R.string.tool_transition, free && index > 0) {
                     vm.openLook(LookTab.TRANSITION)
                 },
@@ -147,6 +150,9 @@ private fun clipTools(
                 Tool("to-library", MpIcons.Star, R.string.tool_to_library, clip.media != null) { vm.saveToLibrary() },
                 Tool("volume", MpIcons.Volume, R.string.tool_volume, free && clip.media?.hasAudio == true) {
                     vm.openPanel(EditorPanel.VOLUME)
+                },
+                Tool("levels", MpIcons.Wave, R.string.tool_levels, free && clip.media?.hasAudio == true && clip.media?.kind == MediaKind.VIDEO) {
+                    vm.openPanel(EditorPanel.LEVELS)
                 },
                 Tool("speed", MpIcons.Speed, R.string.tool_speed, free && clip.media?.kind == MediaKind.VIDEO) {
                     vm.openPanel(EditorPanel.SPEED)
@@ -202,6 +208,7 @@ private fun clipTools(
 
         track.type == TrackType.OVERLAY -> listOf(
             Tool("place", MpIcons.Motion, R.string.tool_overlay_place, free) { vm.openPanel(EditorPanel.OVERLAY) },
+            Tool("graph", MpIcons.Curve, R.string.tool_graph, free) { vm.openPanel(EditorPanel.GRAPH) },
             Tool("split-screen", MpIcons.SplitScreen, R.string.tool_split_screen, free) { vm.splitScreen() },
             Tool("grid-screen", MpIcons.Grid, R.string.tool_grid_screen, free) { vm.gridScreen() },
             Tool("corner", MpIcons.Pip, R.string.overlay_corner, free) { vm.overlayToCorner() },
@@ -230,7 +237,10 @@ private fun clipTools(
             Tool("follow", MpIcons.Locate, R.string.tool_follow, free, clip.pin.isNotEmpty()) { vm.openPanel(EditorPanel.PIN) },
         ) + common
 
-        else -> listOf(Tool("volume", MpIcons.Volume, R.string.tool_volume, free) { vm.openPanel(EditorPanel.VOLUME) }) +
+        else -> listOf(
+            Tool("volume", MpIcons.Volume, R.string.tool_volume, free) { vm.openPanel(EditorPanel.VOLUME) },
+            Tool("levels", MpIcons.Wave, R.string.tool_levels, free && clip.media != null) { vm.openPanel(EditorPanel.LEVELS) },
+        ) +
             common +
             Tool("replace", MpIcons.Replace, R.string.tool_replace, free) {
                 vm.openPicker(PickTarget.Replace(clip.id, audioOnly = true))

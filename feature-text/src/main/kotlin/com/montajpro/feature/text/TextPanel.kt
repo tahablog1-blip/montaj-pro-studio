@@ -233,6 +233,7 @@ fun TextPanel(
                                 MpActionButton(MpIcons.Import, stringResource(R.string.text_import_srt), onImportSubtitles)
                                 MpActionButton(MpIcons.Export, stringResource(R.string.text_export_srt), onExportSubtitles)
                             }
+                            SavedStylesSection(style, choose)
                         }
 
                         TextTab.FONT -> Unit

@@ -116,6 +116,7 @@ fun EditorScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var fullscreen by rememberSaveable { mutableStateOf(false) }
+    val previewView = remember { PreviewViewHolder() }
     val timeline = rememberTimelineState()
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onStart() }
@@ -202,6 +203,7 @@ fun EditorScreen(
                                 fullscreen = fullscreen,
                                 onToggleFullscreen = { fullscreen = !fullscreen },
                                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                                previewView = previewView,
                             )
                             if (!writing) Transport(viewModel, timeline)
                         }
@@ -221,6 +223,7 @@ fun EditorScreen(
                             onImportSubtitles = { subtitleImport.launch(arrayOf("*/*")) },
                             onExportSubtitles = { subtitleExport.launch("${project.name}.srt") },
                             modifier = modifier,
+                            previewView = previewView,
                         )
                     }
 
@@ -264,6 +267,7 @@ fun EditorScreen(
     }
 
     if (state.goToOpen) GoToDialog(viewModel::goTo, viewModel::closeGoTo)
+    state.finalPreview?.let { path -> FinalPreviewDialog(path, viewModel::closeFinalPreview) }
     state.rangeSource?.let { source ->
         RangeDialog(
             source = source,
@@ -498,6 +502,7 @@ private fun PreviewArea(
     fullscreen: Boolean,
     onToggleFullscreen: () -> Unit,
     modifier: Modifier,
+    previewView: PreviewViewHolder = PreviewViewHolder(),
 ) {
     val player by viewModel.preview.player.collectAsStateWithLifecycle()
     Box(modifier.background(Color.Black).testTag("preview"), contentAlignment = Alignment.Center) {
@@ -519,6 +524,7 @@ private fun PreviewArea(
                 player = player,
                 size = ExportMath.frameSize(project, previewShortSide),
                 modifier = Modifier.aspectRatio(ratioWidth.toFloat() / ratioHeight),
+                onView = { previewView.view = it },
             )
             val gestures = viewModel.timelineTools.state.collectAsStateWithLifecycle().value.gestures
             Box(
@@ -692,6 +698,15 @@ private fun tipFor(panel: EditorPanel): Int? = when (panel) {
     EditorPanel.CROWD -> R.string.tip_crowd
     EditorPanel.TIMELINE_TOOLS -> R.string.tip_timeline_tools
     EditorPanel.CLIP_CUT -> R.string.tip_clip_cut
+    EditorPanel.MIXER -> R.string.tip_mixer
+    EditorPanel.LEVELS -> R.string.tip_levels
+    EditorPanel.GRAPH -> R.string.tip_graph
+    EditorPanel.SCOPES -> R.string.tip_scopes
+}
+
+/** The preview's surface, kept for the scopes that copy what it shows. It is not kept past the screen. */
+internal class PreviewViewHolder {
+    var view: android.view.SurfaceView? = null
 }
 
 @Composable
@@ -704,6 +719,7 @@ private fun Controls(
     onImportSubtitles: () -> Unit,
     onExportSubtitles: () -> Unit,
     modifier: Modifier,
+    previewView: PreviewViewHolder = PreviewViewHolder(),
 ) {
     val selection = state.selectedClipId?.let(project::findClip)
     Column(modifier.background(MpColors.Background)) {
@@ -773,7 +789,50 @@ private fun Controls(
             state.panel == EditorPanel.TIMELINE_TOOLS -> {
                 val tools by viewModel.timelineTools.state.collectAsStateWithLifecycle()
                 val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
-                TimelineToolsPanel(project, tools, viewModel.timelineTools, position, viewModel::seekTo, viewModel::closePanel)
+                TimelineToolsPanel(
+                    project, tools, viewModel.timelineTools, position, viewModel::seekTo, viewModel::closePanel,
+                    onFinalPreview = viewModel::previewRangeFinal,
+                )
+            }
+
+            state.panel == EditorPanel.SCOPES -> {
+                val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+                ScopesPanel(preview = { previewView.view }, playheadUs = position, onClose = viewModel::closePanel)
+            }
+
+            state.panel == EditorPanel.MIXER -> MixerPanel(
+                project = project,
+                onVolume = viewModel::setTrackVolume,
+                onMute = viewModel::onToggleMute,
+                onSolo = viewModel::setTrackSolo,
+                onGestureEnd = viewModel::onGestureEnd,
+                onClose = viewModel::closePanel,
+            )
+
+            state.panel == EditorPanel.LEVELS && selection != null -> {
+                val waveforms by viewModel.waveforms.collectAsStateWithLifecycle()
+                val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+                val clip = selection.second
+                LevelsPanel(
+                    clip = clip,
+                    waveform = clip.media?.uri?.let(waveforms::get),
+                    playheadLocalUs = position - clip.startUs,
+                    onChange = viewModel::setVolumePoints,
+                    onGestureEnd = viewModel::onGestureEnd,
+                    onClose = viewModel::closePanel,
+                )
+            }
+
+            state.panel == EditorPanel.GRAPH && selection != null -> {
+                val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+                val clip = selection.second
+                GraphEditorPanel(
+                    clip = clip,
+                    playheadSourceUs = clip.sourceAt((position - clip.startUs).coerceIn(0, clip.durationUs)),
+                    onChange = viewModel::setTransformKeys,
+                    onGestureEnd = viewModel::onGestureEnd,
+                    onClose = viewModel::closePanel,
+                )
             }
 
             state.panel == EditorPanel.CLIP_CUT && selection != null -> ClipCutPanel(

@@ -48,4 +48,7 @@ interface TimelineActions {
     fun onToggleMute(trackId: String)
 
     fun onToggleLock(trackId: String)
+
+    /** A fade handle of a sound clip was dragged; [fadeUs] is the new length of that fade. */
+    fun onFade(clipId: String, startEdge: Boolean, fadeUs: Long) {}
 }

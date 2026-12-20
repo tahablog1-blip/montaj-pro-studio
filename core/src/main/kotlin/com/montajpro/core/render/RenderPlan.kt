@@ -106,6 +106,8 @@ data class VideoSegment(
     val audio: AudioFx = AudioFx(),
     /** How the matte's shape moves to follow something in the picture, from the clip's start. */
     val maskPath: List<PinPoint> = emptyList(),
+    /** Level points of the clip's sound, from its start on the timeline. */
+    val volumePoints: List<com.montajpro.core.model.VolumePoint> = emptyList(),
 ) {
     /** The length the segment takes in the film, after its speed. */
     val durationUs: Long get() = ClipSpeed.onTimeline(outUs - inUs, speedPercent, speedCurve, outUs - inUs)
@@ -124,6 +126,7 @@ data class AudioSegment(
     val fadeInUs: Long,
     val fadeOutUs: Long,
     val audio: AudioFx = AudioFx(),
+    val volumePoints: List<com.montajpro.core.model.VolumePoint> = emptyList(),
 )
 
 data class AudioLane(val type: TrackType, val segments: List<AudioSegment>)
@@ -166,6 +169,9 @@ object RenderPlanner {
         val main = project.mainTrack
         val duration = project.durationUs
         if (main.clips.isEmpty() || duration <= 0) return null
+        // A track heard alone silences every other track of sound, as on a mixer.
+        val anySolo = project.tracks.any { it.solo && (it.type.isAudio || it.id == main.id) }
+        val mainHeard = !main.muted && (!anySolo || main.solo)
 
         val video = main.clips.map { clip ->
             val media = requireNotNull(clip.media) { "Video track clip without media: ${clip.id}" }
@@ -174,7 +180,7 @@ object RenderPlanner {
                 media = media,
                 inUs = clip.sourceInUs,
                 outUs = clip.sourceOutUs,
-                volumePercent = if (main.muted || media.kind == MediaKind.IMAGE) 0 else clip.volumePercent,
+                volumePercent = if (!mainHeard || media.kind == MediaKind.IMAGE) 0 else trackLevel(clip.volumePercent, main.volumePercent),
                 fadeInUs = clip.fadeInUs,
                 fadeOutUs = clip.fadeOutUs,
                 rotationDegrees = clip.rotationDegrees,
@@ -194,13 +200,14 @@ object RenderPlanner {
                 matte = clip.matte,
                 audio = clip.audio,
                 maskPath = if (clip.matte.mask == com.montajpro.core.model.MaskShape.NONE) emptyList() else clip.pin,
+                volumePoints = clip.volumePoints,
             )
         }
 
         val audioLanes = project.tracks
-            .filter { it.type.isAudio && !it.muted }
+            .filter { it.type.isAudio && !it.muted && (!anySolo || it.solo) }
             .mapNotNull { track ->
-                val segments = audioSegments(track.clips, duration)
+                val segments = audioSegments(track.clips, duration, track.volumePercent)
                 if (segments.isEmpty()) null else AudioLane(track.type, segments)
             }
 
@@ -314,7 +321,13 @@ object RenderPlanner {
         return if (result.all { it.clipId == "" || (it.effects.isEmpty() && it.color.isNeutral) }) emptyList() else result
     }
 
-    private fun audioSegments(clips: List<Clip>, totalUs: Long): List<AudioSegment> {
+    /** A clip's level after its track's mixer level, kept within what the gain stage takes. */
+    private fun trackLevel(clipPercent: Int, trackPercent: Int): Int =
+        if (trackPercent == 100) clipPercent else (clipPercent * trackPercent / 100).coerceIn(0, MAX_MIXED_PERCENT)
+
+    private const val MAX_MIXED_PERCENT = 400
+
+    private fun audioSegments(clips: List<Clip>, totalUs: Long, trackPercent: Int = 100): List<AudioSegment> {
         val result = mutableListOf<AudioSegment>()
         var cursor = 0L
         for (clip in clips.sortedBy { it.startUs }) {
@@ -330,11 +343,12 @@ object RenderPlanner {
                 gapBeforeUs = gap,
                 inUs = clip.sourceInUs,
                 outUs = clip.sourceInUs + audible,
-                volumePercent = clip.volumePercent,
+                volumePercent = trackLevel(clip.volumePercent, trackPercent),
                 fadeInUs = clip.fadeInUs,
                 // A fade-out cut off by the end of the film still has to reach silence.
                 fadeOutUs = minOf(clip.fadeOutUs, audible),
                 audio = clip.audio,
+                volumePoints = clip.volumePoints,
             )
             cursor = clip.startUs + audible
         }

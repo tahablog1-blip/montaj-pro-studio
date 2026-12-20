@@ -152,6 +152,10 @@ private fun CheckRow(item: CheckItem, modifier: Modifier, onClick: () -> Unit) {
             TimeFormat.short(item.startUs),
             ((item.endUs - item.startUs) / 1_000_000L).toInt(),
         )
+        CheckKind.BLACK_FRAMES -> stringResource(R.string.check_black, TimeFormat.short(item.startUs))
+        CheckKind.SMALL_GAP -> stringResource(R.string.check_gap, TimeFormat.short(item.startUs))
+        CheckKind.FLASH_FRAME -> stringResource(R.string.check_flash, TimeFormat.short(item.startUs))
+        CheckKind.REPEATED_SHOT -> stringResource(R.string.check_repeat, TimeFormat.short(item.startUs))
     }
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp),

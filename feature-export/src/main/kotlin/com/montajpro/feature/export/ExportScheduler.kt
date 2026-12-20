@@ -32,6 +32,7 @@ internal object ExportKeys {
     const val FORMAT = "format"
     const val TARGET_MB = "targetMb"
     const val PART_SECONDS = "partSeconds"
+    const val SEQUENCE_FPS = "sequenceFps"
     const val PARTS = "parts"
     const val MIME = "mime"
 
@@ -63,6 +64,7 @@ data class ExportRequest(
         ExportKeys.FORMAT to settings.format.name,
         ExportKeys.TARGET_MB to settings.targetMegabytes,
         ExportKeys.PART_SECONDS to settings.partSeconds,
+        ExportKeys.SEQUENCE_FPS to settings.sequenceFps,
     )
 
     companion object {
@@ -79,6 +81,7 @@ data class ExportRequest(
                 format = named<FileFormat>(data.getString(ExportKeys.FORMAT)) ?: defaults.format,
                 targetMegabytes = data.getInt(ExportKeys.TARGET_MB, 0),
                 partSeconds = data.getInt(ExportKeys.PART_SECONDS, 0),
+                sequenceFps = data.getInt(ExportKeys.SEQUENCE_FPS, defaults.sequenceFps),
             )
             return ExportRequest(projectId, settings, named<AspectRatio>(data.getString(ExportKeys.ASPECT)))
         }

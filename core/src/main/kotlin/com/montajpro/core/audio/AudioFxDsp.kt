@@ -108,6 +108,16 @@ class AudioFxDsp(private val fx: AudioFx, private val rate: Int, private val cha
     private val gateThreshold = (fx.denoise / 100f).pow(2) * 0.06f
     private val attack = (1 - exp(-1.0 / (rate * 0.005))).toFloat()
     private val release = (1 - exp(-1.0 / (rate * 0.12))).toFloat()
+    // Room echo: a quick and a slow follower of the level; where the quick one has fallen well below
+    // the slow one, the sound is a dying tail and is turned down.
+    private val tailFast = FloatArray(channels)
+    private val tailSlow = FloatArray(channels)
+    private val tailGain = FloatArray(channels) { 1f }
+    private val tailHighPass: List<Biquad?> = List(channels) { if (fx.dereverb > 0) Biquad.highPass(90.0, rate) else null }
+    private val tailStrength = fx.dereverb / 100f
+    private val fastRelease = (1 - exp(-1.0 / (rate * 0.012))).toFloat()
+    private val slowRelease = (1 - exp(-1.0 / (rate * 0.25))).toFloat()
+    private val tailSmooth = (1 - exp(-1.0 / (rate * 0.006))).toFloat()
     private var robotPhase = 0.0
     private val robotStep = 2 * PI * 55.0 / rate
     private val leftGain: Float
@@ -131,6 +141,7 @@ class AudioFxDsp(private val fx: AudioFx, private val rate: Int, private val cha
             var x = frame[ch]
             for (f in clean[ch]) x = f.process(x)
             if (fx.denoise > 0) x = gateSample(ch, x)
+            if (fx.dereverb > 0) x = tailSample(ch, x)
             for (f in eq[ch]) x = f.process(x)
             x = voiceSample(ch, x)
             frame[ch] = x
@@ -151,6 +162,30 @@ class AudioFxDsp(private val fx: AudioFx, private val rate: Int, private val cha
         val target = if (gate[ch] >= gateThreshold) 1f else (gate[ch] / gateThreshold).pow(2)
         gateGain[ch] += (target - gateGain[ch]) * (if (target > gateGain[ch]) attack else release)
         return x * gateGain[ch]
+    }
+
+    private fun tailSample(ch: Int, input: Float): Float {
+        val x = tailHighPass[ch]?.process(input) ?: input
+        val level = abs(x)
+        tailFast[ch] += (level - tailFast[ch]) * (if (level > tailFast[ch]) attack else fastRelease)
+        tailSlow[ch] += (level - tailSlow[ch]) * (if (level > tailSlow[ch]) attack else slowRelease)
+        val ratio = (tailFast[ch] / (tailSlow[ch] + 1e-5f)).coerceIn(0f, 1f)
+        // Near 1 at the start of a sound; falls as it dies away. The tail is pushed down, never to silence.
+        val target = (ratio.pow(1f + tailStrength * 3f)).coerceAtLeast(1f - tailStrength * 0.85f)
+        tailGain[ch] += (target - tailGain[ch]) * tailSmooth
+        return x * tailGain[ch]
+    }
+
+    /** Ready for tests: how much of [samples] (mono, -1..1) is left after the tail cut, in energy. */
+    fun energyAfter(samples: FloatArray): Float {
+        var total = 0f
+        val frame = FloatArray(channels)
+        samples.forEachIndexed { i, v ->
+            for (c in 0 until channels) frame[c] = v
+            processFrame(frame, i * 1_000_000L / rate)
+            total += frame[0] * frame[0]
+        }
+        return total
     }
 
     private fun voiceSample(ch: Int, input: Float): Float {

@@ -41,6 +41,7 @@ import com.montajpro.core.model.TrackType
 import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionSpec
 import com.montajpro.core.model.VisualEffect
+import com.montajpro.core.model.shiftedBy
 import com.montajpro.core.motion.Keyframes
 import com.montajpro.core.motion.TypedLetters
 import com.montajpro.core.motion.shiftPinned
@@ -584,7 +585,7 @@ class TimelineEditor(private val newId: () -> String) {
             }
             val moved = clip.copy(sourceInUs = newIn)
             moved.copy(startUs = clip.endUs - moved.durationUs)
-        }.clampFades()
+        }.let { it.copy(volumePoints = clip.volumePoints.shiftedBy(clip.startUs - it.startUs)) }.clampFades()
         return success(project.withClipReplaced(track, trimmed), clipId)
     }
 
@@ -645,6 +646,7 @@ class TimelineEditor(private val newId: () -> String) {
             tactic = left.tactic?.let { it.copy(motion = it.motion.copy(exit = TacticExit.NONE)) },
         )
         right = right.copy(
+            volumePoints = clip.volumePoints.shiftedBy(-offset),
             motion = right.motion.copy(enter = EdgeMotion.NONE),
             transition = TransitionSpec(),
             tactic = right.tactic?.let { it.copy(motion = it.motion.copy(enter = TacticEnter.NONE, delayUs = 0)) },

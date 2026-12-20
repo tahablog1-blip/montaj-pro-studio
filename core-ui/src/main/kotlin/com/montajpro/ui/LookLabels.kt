@@ -230,6 +230,8 @@ val VisualEffect.labelRes: Int
         VisualEffect.LENS_FIX -> R.string.fx_lens_fix
         VisualEffect.PHONE_FRAME -> R.string.fx_phone_frame
         VisualEffect.TV_FRAME -> R.string.fx_tv_frame
+        VisualEffect.BARS_REMOVE -> R.string.fx_bars_remove
+        VisualEffect.DEFLICKER -> R.string.fx_deflicker
     }
 
 @get:StringRes
@@ -401,6 +403,9 @@ val EdgeMotion.labelRes: Int
         EdgeMotion.WIPE -> R.string.motion_wipe
         EdgeMotion.WORDS -> R.string.motion_words
         EdgeMotion.TYPEWRITER -> R.string.motion_typewriter
+        EdgeMotion.WORDS_FADE -> R.string.motion_words_fade
+        EdgeMotion.WORDS_RISE -> R.string.motion_words_rise
+        EdgeMotion.LETTERS_FADE -> R.string.motion_letters_fade
     }
 
 @get:StringRes

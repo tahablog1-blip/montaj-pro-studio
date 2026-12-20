@@ -17,6 +17,7 @@ class VolumeEnvelopeProcessor(
     private val volumePercent: Int,
     private val fadeInUs: Long,
     private val fadeOutUs: Long,
+    private val points: List<com.montajpro.core.model.VolumePoint> = emptyList(),
 ) : BaseAudioProcessor() {
 
     private var framesRead = 0L
@@ -39,7 +40,7 @@ class VolumeEnvelopeProcessor(
 
         repeat(frames) {
             val positionUs = offsetUs + framesRead * 1_000_000L / format.sampleRate
-            val gain = Envelope.gainAt(positionUs, clipDurationUs, volumePercent, fadeInUs, fadeOutUs)
+            val gain = Envelope.gainAt(positionUs, clipDurationUs, volumePercent, fadeInUs, fadeOutUs, points)
             repeat(format.channelCount) {
                 if (isFloat) {
                     output.putFloat((inputBuffer.float * gain).coerceIn(-1f, 1f))
@@ -70,11 +71,12 @@ class VolumeEnvelopeProcessor(
             volumePercent: Int,
             fadeInUs: Long,
             fadeOutUs: Long,
+            points: List<com.montajpro.core.model.VolumePoint> = emptyList(),
         ): VolumeEnvelopeProcessor? =
-            if (volumePercent == 100 && fadeInUs == 0L && fadeOutUs == 0L) {
+            if (volumePercent == 100 && fadeInUs == 0L && fadeOutUs == 0L && points.isEmpty()) {
                 null
             } else {
-                VolumeEnvelopeProcessor(clipDurationUs, volumePercent, fadeInUs, fadeOutUs)
+                VolumeEnvelopeProcessor(clipDurationUs, volumePercent, fadeInUs, fadeOutUs, points)
             }
     }
 }

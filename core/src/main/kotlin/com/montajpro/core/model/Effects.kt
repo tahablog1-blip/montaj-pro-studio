@@ -251,6 +251,12 @@ enum class VisualEffect(
     LENS_FIX(EffectCategory.MOVEMENT, setOf(SCALE)),
     PHONE_FRAME(EffectCategory.FILM, setOf(SCALE, COLOR)),
     TV_FRAME(EffectCategory.FILM, setOf(SCALE, COLOR)),
+
+    /** Finds black bars in the film itself and enlarges the picture until they are gone. */
+    BARS_REMOVE(EffectCategory.MOVEMENT),
+
+    /** Brings each frame's brightness nearer one level, so light that pulses shows less. */
+    DEFLICKER(EffectCategory.LIGHT),
 }
 
 /**
@@ -569,6 +575,15 @@ enum class EdgeMotion(val textOnly: Boolean = false) {
 
     /** Letter by letter, as if typed. */
     TYPEWRITER(textOnly = true),
+
+    /** Word by word, each fading in. */
+    WORDS_FADE(textOnly = true),
+
+    /** Word by word, each rising into place as it fades in. */
+    WORDS_RISE(textOnly = true),
+
+    /** Letter by letter, each fading in. */
+    LETTERS_FADE(textOnly = true),
 }
 
 /** Movement that lasts as long as the clip or caption does. */

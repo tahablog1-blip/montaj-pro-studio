@@ -12,6 +12,7 @@ import com.montajpro.core.model.SpeedCurve
 import com.montajpro.core.model.TimeNote
 import com.montajpro.core.model.Track
 import com.montajpro.core.model.TrackType
+import com.montajpro.core.model.TransformValue
 import com.montajpro.core.model.TransitionSpec
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -36,6 +37,9 @@ enum class PlaceMode {
  * J and L cuts, insert and overwrite, taking a stretch out of the whole film, speed by length,
  * fit to fill, duplicating a track and notes on the timeline. All are pure, like the editor.
  */
+/** How much closer the second clip of a jump cut is shown, in percent. */
+const val JUMP_ZOOM_PERCENT = 112
+
 class ProEditor(private val editor: TimelineEditor, private val newId: () -> String) {
 
     /** Cuts every clip under [atUs], on every unlocked track, at that moment. */
@@ -227,8 +231,53 @@ class ProEditor(private val editor: TimelineEditor, private val newId: () -> Str
         return EditResult.Success(result, null)
     }
 
+    /** Only the stretch from [fromUs] to [toUs] of the film, on every track, for a preview of it. */
+    fun excerpt(project: Project, fromUs: Long, toUs: Long): Project? {
+        val from = minOf(fromUs, toUs).coerceAtLeast(0)
+        val to = maxOf(fromUs, toUs).coerceAtMost(project.durationUs)
+        if (to - from < MIN_CLIP_US) return null
+        // Locks do not matter for a copy that is never saved.
+        var working = project.copy(tracks = project.tracks.map { it.copy(locked = false) })
+        val end = maxOf(project.durationUs, maxEnd(project))
+        if (end - to >= MIN_CLIP_US) {
+            working = (deleteRange(working, to, end) as? EditResult.Success)?.project ?: working
+        }
+        if (from >= MIN_CLIP_US) {
+            working = (deleteRange(working, 0, from) as? EditResult.Success)?.project ?: working
+        }
+        return working.takeIf { it.durationUs > 0 }
+    }
+
     /** The speed that makes a video of the video track last [targetUs] on the timeline. */
-    fun speedForLength(clip: Clip, targetUs: Long): Int {
+/**
+     * Jump cuts made less jarring: where two clips one after the other come from the same video, the
+     * second is shown a little closer, then the next one back at the first size, and so on, as a
+     * camera operator would punch in. Clips the user already enlarged or moved are left as they are.
+     */
+    fun smoothJumpCuts(project: Project): EditResult {
+        val main = project.mainTrack
+        if (main.locked) return EditResult.Rejected(RejectReason.TRACK_LOCKED)
+        var closer = false
+        val clips = main.clips.mapIndexed { i, clip ->
+            val before = main.clips.getOrNull(i - 1)
+            val jump = before != null && clip.media != null && before.media?.uri == clip.media.uri &&
+                !clip.isStill && clip.transformKeys.isEmpty()
+            closer = if (jump) !closer else false
+            val untouched = clip.transform[TransformValue.SCALE] == null ||
+                clip.transform[TransformValue.SCALE] == JUMP_ZOOM_PERCENT
+            when {
+                !untouched || clip.transformKeys.isNotEmpty() -> clip
+                closer -> clip.copy(transform = clip.transform + (TransformValue.SCALE to JUMP_ZOOM_PERCENT))
+                clip.transform[TransformValue.SCALE] == JUMP_ZOOM_PERCENT && jump ->
+                    clip.copy(transform = clip.transform - TransformValue.SCALE)
+                else -> clip
+            }
+        }
+        if (clips == main.clips) return EditResult.Rejected(RejectReason.NO_CHANGE)
+        return EditResult.Success(project.copy(tracks = project.tracks.map { if (it.id == main.id) it.copy(clips = clips) else it }), null)
+    }
+
+        fun speedForLength(clip: Clip, targetUs: Long): Int {
         if (targetUs <= 0 || clip.isStill) return clip.speedPercent
         return ClipSpeed.clamp((clip.sourceSpanUs * 100.0 / targetUs).roundToInt())
     }
@@ -316,6 +365,39 @@ class ProEditor(private val editor: TimelineEditor, private val newId: () -> Str
         val tracks = project.tracks.toMutableList().apply { add(at, copy) }
         return EditResult.Success(project.copy(tracks = tracks), clips.first().id)
     }
+
+    // region mixer and level points
+
+    /** The mixer level of a whole track, 0 to 200 percent. */
+    fun setTrackVolume(project: Project, trackId: String, percent: Int): EditResult {
+        val track = project.tracks.firstOrNull { it.id == trackId } ?: return EditResult.Rejected(RejectReason.NOT_FOUND)
+        val level = percent.coerceIn(0, com.montajpro.core.model.MAX_VOLUME_PERCENT)
+        if (level == track.volumePercent) return EditResult.Rejected(RejectReason.NO_CHANGE)
+        return EditResult.Success(project.copy(tracks = project.tracks.map { if (it.id == trackId) it.copy(volumePercent = level) else it }), null)
+    }
+
+    /** Hears one track alone, or stops doing so. Several tracks can be solo together. */
+    fun setTrackSolo(project: Project, trackId: String, solo: Boolean): EditResult {
+        val track = project.tracks.firstOrNull { it.id == trackId } ?: return EditResult.Rejected(RejectReason.NOT_FOUND)
+        if (track.solo == solo) return EditResult.Rejected(RejectReason.NO_CHANGE)
+        return EditResult.Success(project.copy(tracks = project.tracks.map { if (it.id == trackId) it.copy(solo = solo) else it }), null)
+    }
+
+    /** Replaces a clip's level points; they are sorted, kept inside the clip and limited in number. */
+    fun setVolumePoints(project: Project, clipId: String, points: List<com.montajpro.core.model.VolumePoint>): EditResult {
+        val (track, clip) = project.findClip(clipId) ?: return EditResult.Rejected(RejectReason.NOT_FOUND)
+        if (track.locked) return EditResult.Rejected(RejectReason.TRACK_LOCKED)
+        if (clip.media == null || clip.isStill) return EditResult.Rejected(RejectReason.WRONG_KIND)
+        val clean = points
+            .map { it.copy(atUs = it.atUs.coerceIn(0, clip.durationUs), percent = it.percent.coerceIn(0, com.montajpro.core.model.MAX_VOLUME_PERCENT)) }
+            .sortedBy { it.atUs }
+            .distinctBy { it.atUs }
+            .take(com.montajpro.core.model.MAX_VOLUME_POINTS)
+        if (clean == clip.volumePoints) return EditResult.Rejected(RejectReason.NO_CHANGE)
+        return EditResult.Success(project.replacing(track, clip.copy(volumePoints = clean)), clipId)
+    }
+
+    // endregion
 
     // region notes on the timeline
 

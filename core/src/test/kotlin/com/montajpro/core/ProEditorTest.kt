@@ -153,3 +153,143 @@ class ProEditorTest {
         assertEquals(1, p.timeNotes.size)
     }
 }
+
+class MixerAndLevelsTest {
+    private val e = editor()
+    private val pro = ProEditor(e) { "m${System.nanoTime()}" }
+    private val s = 1_000_000L
+
+    @Test fun `level points shape the gain and follow a cut`() {
+        val points = listOf(com.montajpro.core.model.VolumePoint(0, 100), com.montajpro.core.model.VolumePoint(2 * s, 0))
+        assertEquals(0.5f, com.montajpro.core.audio.Envelope.pointLevel(points, 1 * s), 0.01f)
+        assertEquals(0f, com.montajpro.core.audio.Envelope.pointLevel(points, 5 * s), 0.01f)
+        var p = e.appendToMain(Project("p", "t"), listOf(video("a", 10))).ok()
+        val id = p.mainTrack.clips[0].id
+        p = pro.setVolumePoints(p, id, points).ok()
+        p = e.split(p, id, 1 * s).ok()
+        val right = p.mainTrack.clips[1]
+        assertEquals(50, right.volumePoints.first().percent)
+        assertEquals(0L, right.volumePoints.first().atUs)
+        assertEquals(1 * s, right.volumePoints.last().atUs)
+        val back = ProjectCodec.decode(ProjectCodec.encode(p))
+        assertEquals(p.mainTrack.clips[1].volumePoints, back.mainTrack.clips[1].volumePoints)
+    }
+
+    @Test fun `the mixer scales tracks and solo silences the rest`() {
+        var p = threeClips(e)
+        p = e.addAudio(p, audio("m", 10), TrackType.MUSIC, 0).ok()
+        val music = p.tracks.first { it.type == TrackType.MUSIC }
+        p = pro.setTrackVolume(p, music.id, 50).ok()
+        var plan = com.montajpro.core.render.RenderPlanner.plan(p)!!
+        assertEquals(50, plan.audioLanes.single().segments.single().volumePercent)
+        p = pro.setTrackSolo(p, music.id, true).ok()
+        plan = com.montajpro.core.render.RenderPlanner.plan(p)!!
+        assertTrue(plan.video.all { it.volumePercent == 0 })
+        assertEquals(1, plan.audioLanes.size)
+        val back = ProjectCodec.decode(ProjectCodec.encode(p))
+        assertTrue(back.tracks.first { it.id == music.id }.solo)
+        assertEquals(50, back.tracks.first { it.id == music.id }.volumePercent)
+    }
+
+    @Test fun `the echo cut turns down a dying tail and keeps the attack`() {
+        val rate = 16_000
+        // A loud burst followed by a slowly decaying tail, like a word in a bare room.
+        val samples = FloatArray(rate) { i ->
+            val t = i.toFloat() / rate
+            val tone = kotlin.math.sin(2 * Math.PI * 300 * t).toFloat()
+            if (t < 0.1f) tone * 0.8f else tone * 0.8f * kotlin.math.exp(-(t - 0.1f) * 6f)
+        }
+        val dry = com.montajpro.core.audio.AudioFxDsp(com.montajpro.core.model.AudioFx(), rate, 1).energyAfter(samples.copyOf())
+        val cut = com.montajpro.core.audio.AudioFxDsp(com.montajpro.core.model.AudioFx(dereverb = 80), rate, 1).energyAfter(samples.copyOf())
+        assertTrue("tail energy $cut of $dry", cut < dry * 0.8f)
+        assertTrue("not silenced: $cut of $dry", cut > dry * 0.1f)
+    }
+}
+
+class ErrorChecksTest {
+    private val e = editor()
+    private val s = 1_000_000L
+
+    @Test fun `the checker finds gaps, slivers, repeats and black`() {
+        var p = e.appendToMain(Project("p", "t"), listOf(video("a", 10), video("a", 10), video("b", 5))).ok()
+        // A sliver: the last clip cut to a tenth and a half of a second.
+        val last = p.mainTrack.clips[2]
+        p = e.trimEnd(p, last.id, -(5 * s - 150_000)).ok()
+        p = e.addAudio(p, audio("m1", 3), TrackType.MUSIC, 0).ok()
+        p = e.addAudio(p, audio("m2", 3), TrackType.MUSIC, 3 * s + 200_000).ok()
+        val dark = listOf(0L to 0.5f, 1 * s to 0.01f, 2 * s to 0.02f, 3 * s to 0.6f)
+        val items = com.montajpro.core.checks.FilmChecks.errors(p, dark)
+        val kinds = items.map { it.kind }.toSet()
+        assertTrue(items.toString(), com.montajpro.core.checks.CheckKind.FLASH_FRAME in kinds)
+        assertTrue(items.toString(), com.montajpro.core.checks.CheckKind.REPEATED_SHOT in kinds)
+        assertTrue(items.toString(), com.montajpro.core.checks.CheckKind.SMALL_GAP in kinds)
+        val black = items.single { it.kind == com.montajpro.core.checks.CheckKind.BLACK_FRAMES }
+        assertEquals(1 * s, black.startUs)
+        assertEquals(2 * s, black.endUs)
+    }
+}
+
+class ExcerptTest {
+    private val e = editor()
+    private val pro = ProEditor(e) { "x${System.nanoTime()}" }
+    private val s = 1_000_000L
+
+    @Test fun `an excerpt keeps only the stretch on every track`() {
+        var p = threeClips(e) // 15 s
+        p = e.addText(p, "mid", 5 * s).ok()
+        val cut = pro.excerpt(p, 4 * s, 9 * s)!!
+        assertEquals(5 * s, cut.durationUs)
+        assertEquals(1 * s, cut.tracks.first { it.type == TrackType.TEXT }.clips.single().startUs)
+        assertContiguous(cut)
+    }
+}
+
+class ScopesTest {
+    @Test fun `black and white halves fill both ends`() {
+        val w = 8
+        val h = 2
+        val px = IntArray(w * h) { if (it % w < w / 2) 0xFF000000.toInt() else 0xFFFFFFFF.toInt() }
+        val s = com.montajpro.core.scopes.Scopes.read(px, w, h)
+        assertEquals(1f, s.luma[0], 0.001f)
+        assertEquals(1f, s.luma.last(), 0.001f)
+        assertEquals(0.5f, s.clippedDark, 0.001f)
+        assertEquals(0.5f, s.clippedLight, 0.001f)
+        val levels = com.montajpro.core.scopes.ScopeData.LEVELS
+        assertEquals(1f, s.wave[0], 0.001f)
+        val right = (w - 1) * com.montajpro.core.scopes.ScopeData.WAVE_COLUMNS / w
+        assertEquals(1f, s.wave[right * levels + levels - 1], 0.001f)
+    }
+}
+
+class JumpCutTest {
+    private val e = editor()
+    private val pro = ProEditor(e) { "j" }
+
+    @Test fun `every other piece of one video comes closer`() {
+        var p = e.appendToMain(Project("p", "t"), listOf(video("a", 9))).ok()
+        p = pro.splitAllAt(p, 3_000_000).ok()
+        p = pro.splitAllAt(p, 6_000_000).ok()
+        val done = pro.smoothJumpCuts(p).ok().mainTrack.clips
+        val scale = com.montajpro.core.model.TransformValue.SCALE
+        assertEquals(3, done.size)
+        assertEquals(null, done[0].transform[scale])
+        assertEquals(com.montajpro.core.engine.JUMP_ZOOM_PERCENT, done[1].transform[scale])
+        assertEquals(null, done[2].transform[scale])
+        // Done twice, nothing more changes.
+        assertTrue(pro.smoothJumpCuts(pro.smoothJumpCuts(p).ok()) is EditResult.Rejected)
+    }
+
+    @Test fun `different videos are not jump cuts`() {
+        assertTrue(pro.smoothJumpCuts(threeClips(e)) is EditResult.Rejected)
+    }
+}
+
+class TextStylesCodecTest {
+    @Test fun `kept text looks come back`() {
+        val styles = listOf(
+            com.montajpro.core.model.SavedTextStyle("عنوان", com.montajpro.core.model.TextStyleSpec(sizePermille = 120, colorArgb = 0xFFFFD60A)),
+        )
+        assertEquals(styles, ProjectCodec.decodeTextStyles(ProjectCodec.encodeTextStyles(styles)))
+        assertEquals(emptyList<Any>(), ProjectCodec.decodeTextStyles("not json"))
+    }
+}

@@ -102,6 +102,9 @@ private const val PLAY_LOOP_US = 3_000_000L
 private const val STOP_SHORT_US = 40_000L
 
 private const val STUDIO_FRAME_PX = 720
+private const val BRIGHTNESS_PX = 96
+private const val FINAL_PREVIEW_US = 5_000_000L
+private const val SAVE_SOON_MS = 1_500L
 
 /** Navigation argument holding the project id. */
 const val PROJECT_ID_ARG = "projectId"
@@ -288,6 +291,7 @@ class EditorViewModel @Inject constructor(
     }
 
     private suspend fun open(loaded: Project) {
+        com.montajpro.media.SessionGuard.opened(context, loaded.id, loaded.name)
         history = History(loaded)
         savedProject = loaded
         mutableState.update { it.copy(loading = false, loadError = null) }
@@ -368,6 +372,7 @@ class EditorViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        com.montajpro.media.SessionGuard.closed(context)
         crowdPreview.stop()
         onStop()
         ai.close()
@@ -421,11 +426,23 @@ class EditorViewModel @Inject constructor(
                 history = current.push(result.project, coalesceKey)
                 if (select) mutableState.update { it.copy(selectedClipId = result.selectedClipId) }
                 publish()
+                saveSoon()
             }
 
             is EditResult.Rejected -> if (result.reason != RejectReason.NO_CHANGE) {
                 mutableState.update { it.copy(message = EditorMessage.Rejected(result.reason)) }
             }
+        }
+    }
+
+    private var soonJob: Job? = null
+
+    /** Saves a moment after a change, so a sudden close loses almost nothing. */
+    private fun saveSoon() {
+        soonJob?.cancel()
+        soonJob = viewModelScope.launch {
+            delay(SAVE_SOON_MS)
+            save()
         }
     }
 
@@ -554,6 +571,38 @@ class EditorViewModel @Inject constructor(
         val current = project ?: return
         val track = current.tracks.firstOrNull { it.id == trackId } ?: return
         commit(editor.setTrackMuted(current, trackId, !track.muted), select = false)
+    }
+
+    override fun onFade(clipId: String, startEdge: Boolean, fadeUs: Long) {
+        val current = project ?: return
+        val clip = current.findClip(clipId)?.second ?: return
+        preview.pause()
+        val result = if (startEdge) editor.setFades(current, clipId, fadeUs, clip.fadeOutUs) else editor.setFades(current, clipId, clip.fadeInUs, fadeUs)
+        commit(result, "fade-$clipId", select = false)
+    }
+
+    fun setTrackVolume(trackId: String, percent: Int) {
+        val current = project ?: return
+        commit(pro.setTrackVolume(current, trackId, percent), "mix-$trackId", select = false)
+    }
+
+    fun setTrackSolo(trackId: String, solo: Boolean) {
+        val current = project ?: return
+        commit(pro.setTrackSolo(current, trackId, solo), select = false)
+    }
+
+    fun setTransformKeys(keys: Map<com.montajpro.core.model.TransformValue, List<com.montajpro.core.model.Keyframe>>) {
+        val current = project ?: return
+        val clip = selectedClipOrNull() ?: return
+        preview.pause()
+        commit(editor.setTransform(current, clip.id, clip.copy(transformKeys = keys)), "graph-${clip.id}")
+    }
+
+    fun setVolumePoints(points: List<com.montajpro.core.model.VolumePoint>) {
+        val current = project ?: return
+        val clip = selectedClipOrNull() ?: return
+        preview.pause()
+        commit(pro.setVolumePoints(current, clip.id, points), "levels-${clip.id}")
     }
 
     override fun onToggleLock(trackId: String) {
@@ -992,6 +1041,41 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Makes the marked stretch, or the five seconds from the playhead, at the export's own size and
+     * quality, and shows it, so the finished look can be checked before the whole film is made.
+     */
+    fun previewRangeFinal() {
+        val current = project ?: return
+        if (state.value.busyPercent != null) return
+        val range = timelineTools.state.value.range
+        val from = range?.first ?: preview.positionUs.value
+        val to = range?.last ?: (from + FINAL_PREVIEW_US).coerceAtMost(current.durationUs)
+        val excerpt = pro.excerpt(current, from, to) ?: return note(R.string.tt_final_none)
+        val plan = RenderPlanner.plan(excerpt) ?: return note(R.string.tt_final_none)
+        preview.pause()
+        mutableState.update { it.copy(busyPercent = 0) }
+        viewModelScope.launch {
+            val folder = java.io.File(context.cacheDir, "final-preview").apply { mkdirs() }
+            folder.listFiles()?.forEach { it.delete() }
+            val output = java.io.File(folder, "${java.util.UUID.randomUUID()}.mp4")
+            val made = runCatching {
+                val chosen = settings.export
+                compoundEngine.export(plan, ExportMath.frameSize(excerpt, chosen.resolution), chosen.copy(targetMegabytes = 0, partSeconds = 0), output) { percent ->
+                    mutableState.update { it.copy(busyPercent = percent) }
+                }
+                output
+            }.getOrNull()
+            mutableState.update { it.copy(busyPercent = null, finalPreview = made?.absolutePath) }
+            if (made == null) note(R.string.tt_final_failed)
+        }
+    }
+
+    fun closeFinalPreview() {
+        state.value.finalPreview?.let { java.io.File(it).delete() }
+        mutableState.update { it.copy(finalPreview = null) }
+    }
+
     /** Makes the selected clip of the video track and the one after it into one video clip. */
     fun compoundWithNext() {
         val current = project ?: return
@@ -1300,7 +1384,8 @@ class EditorViewModel @Inject constructor(
     fun runChecks() {
         val current = project ?: return
         val picture = com.montajpro.core.checks.FilmChecks.hook(current) +
-            com.montajpro.core.checks.FilmChecks.longShots(current)
+            com.montajpro.core.checks.FilmChecks.longShots(current) +
+            com.montajpro.core.checks.FilmChecks.errors(current)
         mutableChecks.value = ChecksState(items = picture, measuring = true)
         viewModelScope.launch {
             val peaks = mutableMapOf<String, ByteArray>()
@@ -1313,8 +1398,10 @@ class EditorViewModel @Inject constructor(
                 }
             }
             val levels = com.montajpro.core.checks.FilmChecks.mixLevels(current, peaks)
+            val darkness = brightnessSamples(current)
             val items = com.montajpro.core.checks.FilmChecks.hook(current, levels) +
-                com.montajpro.core.checks.FilmChecks.longShots(current)
+                com.montajpro.core.checks.FilmChecks.longShots(current) +
+                com.montajpro.core.checks.FilmChecks.errors(current, darkness)
             mutableChecks.value = ChecksState(
                 items = items,
                 loudness = com.montajpro.core.checks.FilmChecks.loudness(levels),
@@ -1324,6 +1411,30 @@ class EditorViewModel @Inject constructor(
     }
 
     // endregion
+
+    /** How bright the film's own pictures are at evenly spread moments, from small cached frames. */
+    private suspend fun brightnessSamples(current: Project): List<Pair<Long, Float>> = withContext(Dispatchers.Default) {
+        val out = mutableListOf<Pair<Long, Float>>()
+        for (at in com.montajpro.core.checks.FilmChecks.samplePoints(current)) {
+            val clip = current.mainTrack.clips.firstOrNull { at >= it.startUs && at < it.endUs } ?: continue
+            val media = clip.media ?: continue
+            // Pictures are what the person chose to show; only videos are read for black stretches.
+            if (media.kind != MediaKind.VIDEO) continue
+            val frame = runCatching { thumbnails.load(media.uri, false, clip.sourceAt(at - clip.startUs), BRIGHTNESS_PX) }.getOrNull() ?: continue
+            if (frame.config == android.graphics.Bitmap.Config.HARDWARE) continue
+            var sum = 0f
+            var count = 0
+            val stepX = (frame.width / 16).coerceAtLeast(1)
+            val stepY = (frame.height / 16).coerceAtLeast(1)
+            for (y in 0 until frame.height step stepY) for (x in 0 until frame.width step stepX) {
+                val c = frame.getPixel(x, y)
+                sum += (0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)) / 255f
+                count++
+            }
+            if (count > 0) out += at to sum / count
+        }
+        out
+    }
 
     // region stands reactions
 

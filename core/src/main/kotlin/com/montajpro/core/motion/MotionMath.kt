@@ -25,6 +25,8 @@ data class Pose(
     val words: Float = 1f,
     /** How much of a caption's letters have been typed, 0..1. */
     val letters: Float = 1f,
+    /** How the words or letters that are appearing come in. */
+    val reveal: Reveal = Reveal.HARD,
 ) {
     val isRest: Boolean
         get() = this == REST
@@ -33,6 +35,9 @@ data class Pose(
         val REST = Pose()
     }
 }
+
+/** How the next word or letter of a caption comes in: at once, fading, or rising as it fades. */
+enum class Reveal { HARD, FADE, RISE }
 
 /** What is being moved: a whole picture travels the full frame, a caption only part of it. */
 enum class MotionTarget(val travel: Float, val slideFades: Boolean) {
@@ -108,6 +113,9 @@ object MotionMath {
             EdgeMotion.WIPE -> base.copy(wipe = base.wipe * raw)
             EdgeMotion.WORDS -> base.copy(words = base.words * raw)
             EdgeMotion.TYPEWRITER -> base.copy(letters = base.letters * raw)
+            EdgeMotion.WORDS_FADE -> base.copy(words = base.words * raw, reveal = Reveal.FADE)
+            EdgeMotion.WORDS_RISE -> base.copy(words = base.words * raw, reveal = Reveal.RISE)
+            EdgeMotion.LETTERS_FADE -> base.copy(letters = base.letters * raw, reveal = Reveal.FADE)
         }
     }
 

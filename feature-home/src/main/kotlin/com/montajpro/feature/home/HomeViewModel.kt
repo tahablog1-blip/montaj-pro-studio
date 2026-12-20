@@ -53,6 +53,15 @@ class HomeViewModel @Inject constructor(
     val items: StateFlow<List<ProjectSummary>?> =
         projects.observeProjects().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** The project that was open when the app last closed suddenly, with its name. */
+    private val mutableInterrupted = MutableStateFlow(com.montajpro.media.SessionGuard.interrupted(context))
+    val interrupted: StateFlow<Pair<String, String>?> = mutableInterrupted.asStateFlow()
+
+    fun dismissInterrupted() {
+        com.montajpro.media.SessionGuard.closed(context)
+        mutableInterrupted.value = null
+    }
+
     private val mutableMessage = MutableStateFlow<HomeMessage?>(null)
     val message: StateFlow<HomeMessage?> = mutableMessage.asStateFlow()
 

@@ -36,6 +36,24 @@ class GalleryExporter @Inject constructor(@ApplicationContext private val contex
         }
     }
 
+    /** A sound file of any kind goes under Music/MontajPro. */
+    suspend fun saveSound(file: File, displayName: String, mime: String): Uri = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            saveScoped(file, displayName, mime, MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), Environment.DIRECTORY_MUSIC)
+        } else {
+            saveLegacy(file, displayName, mime, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MUSIC)
+        }
+    }
+
+    /** Any other file, such as a ZIP of pictures, goes under Download/MontajPro. */
+    suspend fun saveDownload(file: File, displayName: String, mime: String): Uri = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            saveScoped(file, displayName, mime, MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), Environment.DIRECTORY_DOWNLOADS)
+        } else {
+            saveLegacy(file, displayName, mime, MediaStore.Files.getContentUri("external"), Environment.DIRECTORY_DOWNLOADS)
+        }
+    }
+
     /** A GIF is a picture to the gallery, so it goes with the pictures. */
     suspend fun saveGif(file: File, displayName: String): Uri = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

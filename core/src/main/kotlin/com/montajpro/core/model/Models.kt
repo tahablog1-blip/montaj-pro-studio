@@ -100,6 +100,14 @@ data class TextStyleSpec(
     val karaokeArgb: Long = 0x00000000,
 )
 
+/** A text look the user kept under a name, to give other captions the same font, colours and place. */
+data class SavedTextStyle(val name: String, val style: TextStyleSpec) {
+    companion object {
+        const val MOST = 30
+        const val MAX_NAME = 30
+    }
+}
+
 /** The ayah a caption shows. [ayah] is 0 for the basmala that opens a surah. */
 data class VerseRef(val surah: Int, val ayah: Int)
 
@@ -152,6 +160,8 @@ data class Clip(
     val speedCurve: SpeedCurve = SpeedCurve.NONE,
     /** Tone, voice effect, left and right, noise reduction and ducking of the clip's sound. */
     val audio: AudioFx = AudioFx(),
+    /** Level points inside the clip, from its start on the timeline; the sound follows them between points. */
+    val volumePoints: List<VolumePoint> = emptyList(),
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 
@@ -183,7 +193,29 @@ data class Track(
     val clips: List<Clip> = emptyList(),
     val muted: Boolean = false,
     val locked: Boolean = false,
+    /** Level of everything on the track, as in a mixer: 100 leaves each clip as it is. */
+    val volumePercent: Int = 100,
+    /** Heard alone: while any track is solo, the sound of the others is silent. */
+    val solo: Boolean = false,
 )
+
+/** One level point of a clip's sound: [percent] of the clip's own level, [atUs] after it begins. */
+data class VolumePoint(val atUs: Long, val percent: Int)
+
+/** Most level points one clip keeps. */
+const val MAX_VOLUME_POINTS = 64
+
+/**
+ * The same points [deltaUs] later (earlier when negative). Points that fall before the start are
+ * folded into one point at the start with the level there, so the sound does not jump.
+ */
+fun List<VolumePoint>.shiftedBy(deltaUs: Long): List<VolumePoint> {
+    if (isEmpty() || deltaUs == 0L) return this
+    val moved = map { it.copy(atUs = it.atUs + deltaUs) }
+    if (moved.first().atUs >= 0) return moved
+    val level = (com.montajpro.core.audio.Envelope.pointLevel(moved, 0) * 100).toInt()
+    return listOf(VolumePoint(0, level)) + moved.filter { it.atUs > 0 }
+}
 
 enum class AspectRatio(val w: Int, val h: Int) {
     ORIGINAL(0, 0),

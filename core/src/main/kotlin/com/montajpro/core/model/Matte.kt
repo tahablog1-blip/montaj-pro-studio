@@ -47,6 +47,16 @@ data class Matte(
     /** A glowing line around the cut-out person, in tenths of a percent of the short side; 0 is off. */
     val outline: Int = 0,
     val outlineColorArgb: Long = 0xFFFFFFFF,
+    /** On a picture in picture: the picture shows only inside the letters of these words; blank is off. */
+    val text: String = "",
+    val textFont: String = "cairo",
+    /** On a picture in picture: rounded corners, as percent of its short side (50 makes a circle). */
+    val cornerPercent: Int = 0,
+    /** On a picture in picture: a coloured frame, in thousandths of its short side; 0 is none. */
+    val borderPermille: Int = 0,
+    val borderArgb: Long = 0xFFFFFFFF,
+    /** On a picture in picture: a soft shadow under it, 0 is none. */
+    val shadow: Int = 0,
 ) {
     val isActive: Boolean get() = key != KeyMode.NONE || mask != MaskShape.NONE
     val usesShader: Boolean get() = key == KeyMode.COLOR || mask != MaskShape.NONE
@@ -62,11 +72,19 @@ data class Matte(
         maskAngle = ((maskAngle % 360) + 360) % 360,
         feather = feather.coerceIn(0, 100),
         outline = outline.coerceIn(0, 30),
+        text = text.take(MAX_MATTE_TEXT),
+        cornerPercent = cornerPercent.coerceIn(0, 50),
+        borderPermille = borderPermille.coerceIn(0, 80),
+        shadow = shadow.coerceIn(0, 100),
         points = points.take(FreehandMask.POINTS * 2).let { if (it.size % 2 == 0) it else it.dropLast(1) }
             .map { it.coerceIn(-20, 120) },
     )
 
+    /** The picture in picture has rounded corners, a frame or a shadow. */
+    val framed: Boolean get() = cornerPercent > 0 || borderPermille > 0 || shadow > 0
+
     companion object {
+        const val MAX_MATTE_TEXT = 40
         const val GREEN = 0xFF00B140
         const val BLUE = 0xFF0047BB
     }

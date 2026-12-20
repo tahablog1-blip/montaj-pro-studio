@@ -869,6 +869,41 @@ internal object ExtraEffects {
   vec3 result = mix(z, screenBlend(z, chosen(vec3(1.0))), hit * uIntensity);
 """,
         )
+        VisualEffect.BARS_REMOVE -> MoreEffects.look(
+            """
+  // How far the dark bands reach in from each edge, looked for along a few lines.
+  float top = 0.0;
+  float side = 0.0;
+  for (int i = 1; i <= 20; i++) {
+    float d = float(i) / 80.0;
+    float row = max(max(luma(pick(vec2(0.3, d))), luma(pick(vec2(0.7, d)))),
+                    max(luma(pick(vec2(0.3, 1.0 - d))), luma(pick(vec2(0.7, 1.0 - d)))));
+    if (row < 0.07 && top >= d - 0.02) top = d;
+    float col = max(max(luma(pick(vec2(d, 0.3))), luma(pick(vec2(d, 0.7)))),
+                    max(luma(pick(vec2(1.0 - d, 0.3))), luma(pick(vec2(1.0 - d, 0.7)))));
+    if (col < 0.07 && side >= d - 0.02) side = d;
+  }
+  // Dark all the way in is a dark scene, not bars.
+  if (top > 0.24) top = 0.0;
+  if (side > 0.24) side = 0.0;
+  float zoom = max(1.0 / (1.0 - 2.0 * top), 1.0 / (1.0 - 2.0 * side));
+  zoom = mix(1.0, zoom, uIntensity);
+  vec3 result = pick((uv - 0.5) / zoom + 0.5);
+""",
+        )
+        VisualEffect.DEFLICKER -> MoreEffects.look(
+            """
+  float mean = 0.0;
+  for (int x = 0; x < 5; x++) {
+    for (int y = 0; y < 5; y++) {
+      mean += luma(pick(vec2((float(x) + 0.5) / 5.0, (float(y) + 0.5) / 5.0)));
+    }
+  }
+  mean = max(mean / 25.0, 0.04);
+  float gain = clamp(mix(1.0, 0.45 / mean, 0.6 * uIntensity), 0.7, 1.45);
+  vec3 result = c * gain;
+""",
+        )
         else -> error("No shader for $effect")
     }
 }

@@ -80,7 +80,7 @@ class CompositionFactory(
         val overlays = mutableListOf<TextureOverlay>()
         // Videos and pictures over the main one come first: everything drawn lies on top of them.
         if (plan.overlays.isNotEmpty() && overlayFrames != null) {
-            overlays.add(OverlayVideoOverlay(plan.overlays, overlayFrames))
+            overlays.add(OverlayVideoOverlay(plan.overlays, overlayFrames, textRenderer))
         }
         // The tactical drawing lies on the picture itself, under match graphics.
         if (plan.tactics.isNotEmpty()) overlays.add(TacticTrackOverlay(plan.tactics, graphicRenderer))
@@ -145,6 +145,7 @@ class CompositionFactory(
                     segment.volumePercent,
                     segment.fadeInUs,
                     segment.fadeOutUs,
+                    segment.volumePoints,
                 ),
             )
         } else {
@@ -210,6 +211,7 @@ class CompositionFactory(
                 segment.volumePercent,
                 segment.fadeInUs,
                 segment.fadeOutUs,
+                segment.volumePoints,
             ),
             // Last, so that the sound of one clip never moves the ones after it.
             ExactLengthProcessor(length),
