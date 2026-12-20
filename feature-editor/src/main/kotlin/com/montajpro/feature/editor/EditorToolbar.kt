@@ -87,6 +87,8 @@ private fun projectTools(vm: EditorViewModel, onTactics: (String?) -> Unit): Lis
     Tool("sfx", MpIcons.Sfx, R.string.tool_sfx) { vm.openPicker(PickTarget.Audio(TrackType.SFX)) },
     Tool("mixer", MpIcons.Volume, R.string.tool_mixer) { vm.openPanel(EditorPanel.MIXER) },
     Tool("scopes", MpIcons.Scope, R.string.tool_scopes) { vm.openPanel(EditorPanel.SCOPES) },
+    Tool("multicam", MpIcons.Video, R.string.tool_multicam) { vm.openPanel(EditorPanel.MULTICAM) },
+    Tool("versions", MpIcons.History, R.string.tool_versions) { vm.openPanel(EditorPanel.VERSIONS) },
     Tool("stadium-sounds", MpIcons.Ball, R.string.tool_stadium_sounds) { vm.openPanel(EditorPanel.SOUNDS) },
     Tool("stands", MpIcons.Team, R.string.tool_crowd) { vm.openPanel(EditorPanel.CROWD) },
     Tool("voice", MpIcons.Mic, R.string.tool_voice) { vm.openPicker(PickTarget.Audio(TrackType.VOICE)) },

@@ -250,6 +250,7 @@ object ProjectCodec {
         if (clip.audio != AudioFx()) put("audio", audioFx(clip.audio))
         if (clip.pin.isNotEmpty()) put("pin", clip.pin.map { listOf(it.localUs, it.dx, it.dy) })
         if (clip.volumePoints.isNotEmpty()) put("volumePoints", clip.volumePoints.map { listOf(it.atUs, it.percent) })
+        if (clip.aspectPlaces.isNotEmpty()) put("aspectPlaces", clip.aspectPlaces.mapKeys { it.key.name })
         clip.media?.let {
             put("media", mediaMap(it))
         }
@@ -358,6 +359,12 @@ object ProjectCodec {
             com.montajpro.core.model.VolumePoint(at, level.coerceIn(0, MAX_VOLUME_PERCENT))
         }.sortedBy { it.atUs }.take(com.montajpro.core.model.MAX_VOLUME_POINTS),
         media = map["media"]?.asMap()?.let(::readMedia),
+        aspectPlaces = (map["aspectPlaces"] as? Map<String, Any?>).orEmpty().mapNotNull { (key, value) ->
+            val aspect = AspectRatio.entries.firstOrNull { it.name == key } ?: return@mapNotNull null
+            val numbers = (value as? List<Any?>)?.mapNotNull { (it as? Number)?.toInt()?.coerceIn(-5000, 5000) }
+                ?.take(3) ?: return@mapNotNull null
+            aspect to numbers
+        }.toMap(),
         text = map["text"] as String?,
         textStyle = map["style"]?.asMap()?.let(::readStyle),
         graphic = GraphicCodec.readSpec(map["graphic"]),

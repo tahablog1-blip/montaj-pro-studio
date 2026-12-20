@@ -366,7 +366,7 @@ fun MpTextDialog(
             OutlinedTextField(value = value, onValueChange = { value = it.take(80) }, singleLine = true, label = { Text(title) })
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(value.trim()) }, enabled = value.isNotBlank()) {
+            TextButton(onClick = { onConfirm(value.trim()) }, enabled = value.isNotBlank(), modifier = Modifier.testTag("text-dialog-save")) {
                 Text(stringResource(R.string.common_save))
             }
         },

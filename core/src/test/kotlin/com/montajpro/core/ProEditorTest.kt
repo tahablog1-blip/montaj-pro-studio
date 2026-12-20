@@ -362,3 +362,39 @@ class MulticamTest {
         assertEquals(0, p.mainTrack.clips.single().volumePercent)
     }
 }
+
+class AspectPlacesTest {
+    private val e = editor()
+
+    @Test fun `a text moved for one shape goes back there`() {
+        var p = threeClips(e).copy(aspect = com.montajpro.core.model.AspectRatio.entries.first())
+        p = e.addText(p, "hi", 0).ok()
+        val id = p.tracks.first { it.type == TrackType.TEXT }.clips.single().id
+        val tall = p.aspect
+        val wide = com.montajpro.core.model.AspectRatio.entries.first { it != tall }
+        fun style(q: Project) = q.findClip(id)!!.second.textStyle!!
+        p = e.updateText(p, id, "hi", style(p).copy(posYPermille = 850)).ok()
+        p = e.setAspect(p, wide).ok()
+        p = e.updateText(p, id, "hi", style(p).copy(posYPermille = 300)).ok()
+        p = e.setAspect(p, tall).ok()
+        assertEquals(850, style(p).posYPermille)
+        p = e.setAspect(p, wide).ok()
+        assertEquals(300, style(p).posYPermille)
+        assertEquals(p, ProjectCodec.decode(ProjectCodec.encode(p)).copy(createdAtMs = p.createdAtMs, updatedAtMs = p.updatedAtMs))
+    }
+}
+
+class ProjectCompareTest {
+    private val e = editor()
+
+    @Test fun `a version tells what changed since`() {
+        val then = threeClips(e)
+        var now = e.addText(then, "hi", 0).ok()
+        now = e.delete(now, now.mainTrack.clips.last().id).ok()
+        val d = com.montajpro.core.engine.ProjectCompare.differences(then, now)
+        assertTrue(d.any { it is com.montajpro.core.engine.Difference.Length })
+        assertTrue(d.contains(com.montajpro.core.engine.Difference.Clips(TrackType.VIDEO, 3, 2)))
+        assertTrue(d.contains(com.montajpro.core.engine.Difference.Texts(1, 0, 0)))
+        assertTrue(com.montajpro.core.engine.ProjectCompare.differences(then, then).isEmpty())
+    }
+}

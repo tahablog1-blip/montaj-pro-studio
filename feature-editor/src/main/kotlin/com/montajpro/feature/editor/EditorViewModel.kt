@@ -105,6 +105,7 @@ private const val STUDIO_FRAME_PX = 720
 private const val BRIGHTNESS_PX = 96
 private const val FINAL_PREVIEW_US = 5_000_000L
 private const val SAVE_SOON_MS = 1_500L
+private const val MAX_VERSION_NAME = 40
 
 /** Navigation argument holding the project id. */
 const val PROJECT_ID_ARG = "projectId"
@@ -1347,8 +1348,8 @@ class EditorViewModel @Inject constructor(
     // region My clips
 
     private val clipLibrary = ClipLibrary(context)
-    private val mutableLibrary = MutableStateFlow<List<MediaRef>>(emptyList())
-    val library: StateFlow<List<MediaRef>> = mutableLibrary.asStateFlow()
+    private val mutableLibrary = MutableStateFlow<List<LibraryItem>>(emptyList())
+    val library: StateFlow<List<LibraryItem>> = mutableLibrary.asStateFlow()
 
     private fun loadLibrary() {
         viewModelScope.launch { mutableLibrary.value = clipLibrary.all() }
@@ -1358,19 +1359,172 @@ class EditorViewModel @Inject constructor(
     fun saveToLibrary() {
         val media = selectedClipOrNull()?.media ?: return
         viewModelScope.launch {
-            mutableLibrary.value = clipLibrary.add(media)
+            mutableLibrary.value = clipLibrary.add(LibraryItem(media))
             note(R.string.library_saved)
         }
     }
 
-    fun removeFromLibrary(media: MediaRef) {
-        viewModelScope.launch { mutableLibrary.value = clipLibrary.remove(media.uri) }
+    /** Keeps the part of the video the selected clip plays, under [name], to use again in any project. */
+    fun saveSubclip(name: String) {
+        val clip = selectedClipOrNull() ?: return
+        val media = clip.media?.takeIf { it.kind == MediaKind.VIDEO } ?: return
+        val title = name.trim().take(LibraryItem.MAX_NAME).ifEmpty { media.name }
+        viewModelScope.launch {
+            mutableLibrary.value = clipLibrary.add(LibraryItem(media, title, clip.sourceInUs, clip.sourceOutUs))
+            note(R.string.library_part_saved)
+        }
     }
 
-    /** A kept picture or video joins the film at the playhead; a kept sound goes on the music track. */
-    fun addFromLibrary(media: MediaRef) {
+    fun removeFromLibrary(item: LibraryItem) {
+        viewModelScope.launch { mutableLibrary.value = clipLibrary.remove(item.key) }
+    }
+
+    fun updateLibraryItem(item: LibraryItem) {
+        viewModelScope.launch { mutableLibrary.value = clipLibrary.update(item) }
+    }
+
+    /**
+     * A kept picture or video joins the film at the playhead; a kept part of a video goes in at the
+     * playhead as just that part; a kept sound goes on the music track.
+     */
+    fun addFromLibrary(item: LibraryItem) {
+        val media = item.media
+        if (item.isPart && media.kind == MediaKind.VIDEO) {
+            val current = project ?: return
+            commit(editor.insertRange(current, media, item.inUs, item.outUs, preview.positionUs.value))
+            return
+        }
         val target = if (media.kind == MediaKind.AUDIO) PickTarget.Audio(TrackType.MUSIC) else PickTarget.Main
         addPicked(target, listOf(media))
+    }
+
+    // endregion
+
+    // region Cameras and microphones lined up by sound
+
+    val cams = com.montajpro.core.engine.MulticamEditor(editor)
+    private val mutableSync = MutableStateFlow(SyncState())
+    val sync: StateFlow<SyncState> = mutableSync.asStateFlow()
+
+    /** Reads each camera's sound, finds how far apart they started, and puts the shared stretch in. */
+    private fun startMulticam(videos: List<MediaRef>) {
+        if (videos.size < 2 || videos.size > com.montajpro.core.model.Multicam.MOST) {
+            mutableSync.value = SyncState(problem = R.string.cam_pick_count)
+            return
+        }
+        mutableSync.value = SyncState(working = true)
+        viewModelScope.launch {
+            val first = waveformExtractor.peaks(videos.first().uri)
+            if (first == null) {
+                mutableSync.value = SyncState(problem = R.string.cam_no_sound)
+                return@launch
+            }
+            val angles = mutableListOf(com.montajpro.core.model.MulticamAngle(videos.first(), 0))
+            val sure = mutableListOf(1f)
+            for (video in videos.drop(1)) {
+                val peaks = waveformExtractor.peaks(video.uri)
+                val found = peaks?.let { withContext(Dispatchers.Default) { com.montajpro.core.audio.AudioSync.find(first, it) } }
+                if (found == null) {
+                    mutableSync.value = SyncState(problem = R.string.cam_no_sound)
+                    return@launch
+                }
+                angles += com.montajpro.core.model.MulticamAngle(video, found.lagUs)
+                sure += found.confidence
+            }
+            val current = project ?: return@launch
+            val result = cams.start(current, angles)
+            commit(result)
+            mutableSync.value = if (result is EditResult.Success) {
+                SyncState(lined = sure)
+            } else {
+                SyncState(problem = R.string.cam_no_overlap)
+            }
+        }
+    }
+
+    /** From the playhead on, the film shows camera [angle] at the same moment. */
+    fun switchCamera(angle: Int) {
+        val current = project ?: return
+        preview.pause()
+        commit(cams.switchTo(current, preview.positionUs.value, angle))
+    }
+
+    /** Puts [sound] on a voice track in step with the video [clipId], found from the two recordings. */
+    private fun syncMicrophone(clipId: String, sound: MediaRef) {
+        val clip = project?.findClip(clipId)?.second ?: return
+        val video = clip.media ?: return
+        mutableSync.value = SyncState(working = true)
+        viewModelScope.launch {
+            val camera = waveformExtractor.peaks(video.uri)
+            val mic = waveformExtractor.peaks(sound.uri)
+            val found = if (camera != null && mic != null) {
+                withContext(Dispatchers.Default) { com.montajpro.core.audio.AudioSync.find(camera, mic) }
+            } else {
+                null
+            }
+            if (found == null) {
+                mutableSync.value = SyncState(problem = R.string.cam_no_sound)
+                return@launch
+            }
+            val current = project ?: return@launch
+            val result = cams.placeInStep(current, clipId, sound, found.lagUs, muteCamera = true)
+            commit(result)
+            mutableSync.value = if (result is EditResult.Success) SyncState(lined = listOf(found.confidence)) else SyncState(problem = R.string.cam_no_overlap)
+        }
+    }
+
+    // endregion
+
+    // region Named versions
+
+    private val versionStore = ProjectVersions(context)
+    private val mutableVersions = MutableStateFlow<List<ProjectVersion>>(emptyList())
+    val versions: StateFlow<List<ProjectVersion>> = mutableVersions.asStateFlow()
+    private val mutableCompare = MutableStateFlow<Pair<ProjectVersion, List<com.montajpro.core.engine.Difference>>?>(null)
+
+    /** The version being compared with the project now, and how they differ. */
+    val compare: StateFlow<Pair<ProjectVersion, List<com.montajpro.core.engine.Difference>>?> = mutableCompare.asStateFlow()
+
+    private fun loadVersions() {
+        val id = project?.id ?: return
+        viewModelScope.launch { mutableVersions.value = versionStore.list(id) }
+    }
+
+    fun saveVersion(name: String) {
+        val current = project ?: return
+        val title = name.trim().take(MAX_VERSION_NAME).ifEmpty { current.name }
+        viewModelScope.launch {
+            mutableVersions.value = versionStore.save(current, title, System.currentTimeMillis())
+            note(R.string.version_saved)
+        }
+    }
+
+    fun compareVersion(version: ProjectVersion) {
+        val current = project ?: return
+        viewModelScope.launch {
+            val then = versionStore.load(current.id, version) ?: return@launch note(R.string.version_unreadable)
+            mutableCompare.value = version to com.montajpro.core.engine.ProjectCompare.differences(then, current)
+        }
+    }
+
+    fun closeCompare() {
+        mutableCompare.value = null
+    }
+
+    /** Puts the saved version back as the project, as one step that undo can take back. */
+    fun restoreVersion(version: ProjectVersion) {
+        val current = project ?: return
+        viewModelScope.launch {
+            val then = versionStore.load(current.id, version) ?: return@launch note(R.string.version_unreadable)
+            mutableCompare.value = null
+            commit(EditResult.Success(then.copy(id = current.id, name = current.name, createdAtMs = current.createdAtMs), null))
+            note(R.string.version_restored)
+        }
+    }
+
+    fun deleteVersion(version: ProjectVersion) {
+        val id = project?.id ?: return
+        viewModelScope.launch { mutableVersions.value = versionStore.delete(id, version) }
     }
 
     // endregion
@@ -1647,6 +1801,10 @@ class EditorViewModel @Inject constructor(
 
             is PickTarget.Fit -> commit(pro.fitToFill(current, target.clipId, media.first()))
 
+            PickTarget.Multicam -> startMulticam(media.filter { it.kind == MediaKind.VIDEO })
+
+            is PickTarget.MicSync -> media.firstOrNull()?.let { syncMicrophone(target.clipId, it) }
+
             PickTarget.Range -> {
                 val video = media.firstOrNull { it.kind == MediaKind.VIDEO }
                 if (video == null) note(R.string.range_needs_video) else mutableState.update { it.copy(rangeSource = video) }
@@ -1742,6 +1900,7 @@ class EditorViewModel @Inject constructor(
         if (panel == EditorPanel.CAMERA) camera.refresh()
         if (panel == EditorPanel.CHECKS) runChecks()
         if (panel == EditorPanel.LIBRARY) loadLibrary()
+        if (panel == EditorPanel.VERSIONS) loadVersions()
         mutableState.update { it.copy(panel = panel) }
     }
 

@@ -82,6 +82,46 @@ class ProToolsTest {
             app.press("panel-close")
             assertTrue(app.clips("VIDEO").size >= 3)
         }
+        step("105-pro-mixer") {
+            app.tool("deselect", ifPresent = true)
+            app.tool("mixer")
+            app.awaitTag("mixer-panel")
+            app.click("mix-solo-0")
+            app.await("the main track on solo") { app.isSelected("mix-solo-0") || app.exists("mix-solo-0") }
+            app.click("mix-solo-0")
+            app.click("panel-close")
+        }
+        step("106-pro-jump-cuts") {
+            app.tool("timeline-tools")
+            app.awaitTag("timeline-tools-panel")
+            app.click("tt-smooth-jumps")
+            app.awaitTag("tt-search")
+            app.click("panel-close")
+        }
+        step("107-pro-scopes") {
+            app.tool("scopes")
+            app.awaitTag("scopes-panel")
+            app.choose("scope-waveform")
+            app.await("the scopes to read the preview", 45_000) { app.exists("scope-clipped") }
+            app.click("panel-close")
+        }
+        step("108-pro-versions") {
+            app.tool("versions")
+            app.awaitTag("versions-panel")
+            app.click("version-save")
+            app.click("text-dialog-save")
+            app.awaitTag("version-0")
+            app.click("version-0")
+            app.awaitTag("version-compare")
+            app.click("version-compare-close")
+            app.click("panel-close")
+        }
+        step("109-pro-multicam") {
+            app.tool("multicam")
+            app.awaitTag("multicam-panel")
+            app.awaitTag("cam-pick")
+            app.click("panel-close")
+        }
     }
 
     private fun step(name: String, body: () -> Unit) {

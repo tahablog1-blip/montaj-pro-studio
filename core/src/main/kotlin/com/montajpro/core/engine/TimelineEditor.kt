@@ -1613,8 +1613,46 @@ class TimelineEditor(private val newId: () -> String) {
         return out
     }
 
-    fun setAspect(project: Project, aspect: AspectRatio): EditResult =
-        if (project.aspect == aspect) reject(RejectReason.NO_CHANGE) else success(project.copy(aspect = aspect), null)
+    fun setAspect(project: Project, aspect: AspectRatio): EditResult {
+        if (project.aspect == aspect) return reject(RejectReason.NO_CHANGE)
+        val from = project.aspect
+        // Each text and picture keeps its place for the old shape, and takes the one it had in the new.
+        val tracks = project.tracks.map { track ->
+            if (track.id == MAIN_TRACK_ID) return@map track
+            track.copy(clips = track.clips.map { clip -> clip.placedFor(from, aspect, track.type == TrackType.OVERLAY) })
+        }
+        return success(project.copy(aspect = aspect, tracks = tracks), null)
+    }
+
+    private fun Clip.placedFor(from: AspectRatio, to: AspectRatio, picture: Boolean): Clip {
+        val style = textStyle
+        return when {
+            style != null && text != null -> {
+                val kept = aspectPlaces + (from to listOf(style.posXPermille, style.posYPermille))
+                val back = kept[to]?.takeIf { it.size >= 2 }
+                copy(
+                    aspectPlaces = kept,
+                    textStyle = if (back == null) style else style.copy(posXPermille = back[0], posYPermille = back[1]),
+                )
+            }
+            picture && media != null -> {
+                val now = listOf(fixed(TransformValue.X), fixed(TransformValue.Y), fixed(TransformValue.SCALE))
+                val kept = aspectPlaces + (from to now)
+                val back = kept[to]?.takeIf { it.size >= 3 }
+                if (back == null) {
+                    copy(aspectPlaces = kept)
+                } else {
+                    copy(
+                        aspectPlaces = kept,
+                        transform = transform + mapOf(
+                            TransformValue.X to back[0], TransformValue.Y to back[1], TransformValue.SCALE to back[2],
+                        ),
+                    )
+                }
+            }
+            else -> this
+        }
+    }
 
     // endregion
 

@@ -23,9 +23,22 @@ sealed interface PickTarget {
 
     /** A video that takes the place of [clipId] and is sped up or slowed down to last as long. */
     data class Fit(val clipId: String) : PickTarget
+
+    /** Two to four videos of the same moment, to line up by sound and switch between. */
+    data object Multicam : PickTarget
+
+    /** A sound recorded with the video [clipId], such as an outside microphone, to line up with it. */
+    data class MicSync(val clipId: String) : PickTarget
 }
 
-enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES, SOUNDS, CHECKS, LIBRARY, CROWD, TIMELINE_TOOLS, CLIP_CUT, MIXER, LEVELS, GRAPH, SCOPES }
+/** Lining cameras or a microphone up by sound. [lined] is how sure each match is, 0..1. */
+data class SyncState(
+    val working: Boolean = false,
+    val lined: List<Float> = emptyList(),
+    val problem: Int? = null,
+)
+
+enum class EditorPanel { NONE, TEXT, VOLUME, SPEED, PROJECT, LOOK, GRAPHIC, CAPTIONS, RECORD, BEAT, MATTE, PIN, HISTORY, LABEL, PASTE, OVERLAY, BRAND, COVER, AI, CAMERA, NOTES, SOUNDS, CHECKS, LIBRARY, CROWD, TIMELINE_TOOLS, CLIP_CUT, MIXER, LEVELS, GRAPH, SCOPES, MULTICAM, VERSIONS }
 
 /** The caption being written or edited; [clipId] is null until it has been added. */
 data class TextDraft(

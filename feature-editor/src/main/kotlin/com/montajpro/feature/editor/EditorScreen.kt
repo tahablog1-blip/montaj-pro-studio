@@ -288,6 +288,8 @@ fun EditorScreen(
             PickTarget.Overlay -> PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE), multiple = false)
             PickTarget.Range -> PickerRequest(setOf(MediaKind.VIDEO), multiple = false)
             is PickTarget.Fit -> PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE), multiple = false)
+            PickTarget.Multicam -> PickerRequest(setOf(MediaKind.VIDEO))
+            is PickTarget.MicSync -> PickerRequest(setOf(MediaKind.AUDIO, MediaKind.VIDEO), multiple = false)
             is PickTarget.Audio -> PickerRequest(setOf(MediaKind.AUDIO))
             is PickTarget.Replace -> PickerRequest(
                 if (target.audioOnly) setOf(MediaKind.AUDIO) else setOf(MediaKind.VIDEO, MediaKind.IMAGE),
@@ -702,6 +704,8 @@ private fun tipFor(panel: EditorPanel): Int? = when (panel) {
     EditorPanel.LEVELS -> R.string.tip_levels
     EditorPanel.GRAPH -> R.string.tip_graph
     EditorPanel.SCOPES -> R.string.tip_scopes
+    EditorPanel.MULTICAM -> R.string.tip_multicam
+    EditorPanel.VERSIONS -> R.string.tip_versions
 }
 
 /** The preview's surface, kept for the scopes that copy what it shows. It is not kept past the screen. */
@@ -800,6 +804,34 @@ private fun Controls(
                 ScopesPanel(preview = { previewView.view }, playheadUs = position, onClose = viewModel::closePanel)
             }
 
+            state.panel == EditorPanel.MULTICAM -> {
+                val position by viewModel.preview.positionUs.collectAsStateWithLifecycle()
+                val sync by viewModel.sync.collectAsStateWithLifecycle()
+                MulticamPanel(
+                    project = project,
+                    playheadUs = position,
+                    sync = sync,
+                    onPick = { viewModel.openPicker(PickTarget.Multicam) },
+                    onSwitch = viewModel::switchCamera,
+                    onClose = viewModel::closePanel,
+                )
+            }
+
+            state.panel == EditorPanel.VERSIONS -> {
+                val versions by viewModel.versions.collectAsStateWithLifecycle()
+                val compare by viewModel.compare.collectAsStateWithLifecycle()
+                VersionsPanel(
+                    versions = versions,
+                    compare = compare,
+                    onSave = viewModel::saveVersion,
+                    onCompare = viewModel::compareVersion,
+                    onCloseCompare = viewModel::closeCompare,
+                    onRestore = viewModel::restoreVersion,
+                    onDelete = viewModel::deleteVersion,
+                    onClose = viewModel::closePanel,
+                )
+            }
+
             state.panel == EditorPanel.MIXER -> MixerPanel(
                 project = project,
                 onVolume = viewModel::setTrackVolume,
@@ -842,6 +874,8 @@ private fun Controls(
                 tools = viewModel.timelineTools,
                 onFitToFill = { viewModel.openPicker(PickTarget.Fit(selection.second.id)) },
                 onClose = viewModel::closePanel,
+                onSubclip = viewModel::saveSubclip,
+                onMicSync = { viewModel.openPicker(PickTarget.MicSync(selection.second.id)) },
             )
 
             state.panel == EditorPanel.MATTE && selection != null -> {
@@ -924,7 +958,7 @@ private fun Controls(
             }
             state.panel == EditorPanel.LIBRARY -> {
                 val library by viewModel.library.collectAsStateWithLifecycle()
-                LibraryPanel(library, viewModel::addFromLibrary, viewModel::removeFromLibrary, viewModel::closePanel)
+                LibraryPanel(library, viewModel::addFromLibrary, viewModel::removeFromLibrary, viewModel::updateLibraryItem, viewModel::closePanel)
             }
             state.panel == EditorPanel.CROWD -> {
                 val crowd by viewModel.crowd.collectAsStateWithLifecycle()

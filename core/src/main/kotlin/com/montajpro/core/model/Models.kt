@@ -174,6 +174,11 @@ data class Clip(
     val audio: AudioFx = AudioFx(),
     /** Level points inside the clip, from its start on the timeline; the sound follows them between points. */
     val volumePoints: List<VolumePoint> = emptyList(),
+    /**
+     * Where the clip sat in each frame shape it was placed in, kept when the shape changes so that
+     * going back puts it there again: x and y for a text, x, y and size for a picture over the film.
+     */
+    val aspectPlaces: Map<AspectRatio, List<Int>> = emptyMap(),
 ) {
     fun fixed(value: TransformValue): Int = transform[value] ?: value.rest
 

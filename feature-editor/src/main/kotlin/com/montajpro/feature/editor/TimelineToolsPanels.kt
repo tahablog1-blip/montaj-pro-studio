@@ -105,6 +105,7 @@ internal fun TimelineToolsPanel(
             )
         }
         val range = state.range
+        SpeechSearch(project, onSeek)
         MpSection(
             stringResource(R.string.tt_range_section),
             icon = MpIcons.Scenes,
@@ -255,7 +256,10 @@ internal fun ClipCutPanel(
     tools: TimelineToolsController,
     onFitToFill: () -> Unit,
     onClose: () -> Unit,
+    onSubclip: (String) -> Unit = {},
+    onMicSync: () -> Unit = {},
 ) {
+    var naming by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL)
             .padding(bottom = MpDimens.SpaceL).testTag("clip-cut-panel"),
@@ -321,6 +325,27 @@ internal fun ClipCutPanel(
                 modifier = Modifier.fillMaxWidth().testTag("cc-fit-pick"),
             )
         }
+        if (clip.media?.kind == com.montajpro.core.model.MediaKind.VIDEO) {
+            MpSection(stringResource(R.string.cc_part_section), icon = MpIcons.Star, tag = "cc-part", startOpen = false) {
+                Hint(R.string.cc_part_hint)
+                MpActionButton(MpIcons.Star, stringResource(R.string.cc_part_save), { naming = true }, Modifier.fillMaxWidth().testTag("cc-part-save"))
+            }
+            MpSection(stringResource(R.string.cc_mic_section), icon = MpIcons.Mic, tag = "cc-mic", startOpen = false) {
+                Hint(R.string.cc_mic_hint)
+                MpActionButton(MpIcons.Mic, stringResource(R.string.cc_mic_pick), onMicSync, Modifier.fillMaxWidth().testTag("cc-mic-pick"))
+            }
+        }
+    }
+    if (naming) {
+        MpTextDialog(
+            title = stringResource(R.string.cc_part_name),
+            initial = clip.media?.name.orEmpty(),
+            onConfirm = {
+                naming = false
+                onSubclip(it)
+            },
+            onDismiss = { naming = false },
+        )
     }
 }
 
