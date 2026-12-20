@@ -56,9 +56,11 @@ class ProToolsTest {
             app.tool("timeline-tools")
             app.awaitTag("timeline-tools-panel")
             val inMs = app.playheadMs()
+            // The marks read "start → end", with "--" for one not set; the text may carry direction marks.
+            fun startMarked() = app.textOf("tt-range-text").substringBefore("→").any { it.isDigit() }
             app.await("the start of the stretch to be marked") {
-                if (app.textOf("tt-range-text").trim().startsWith("--")) app.press("tt-mark-in")
-                !app.textOf("tt-range-text").trim().startsWith("--")
+                if (!startMarked()) app.press("tt-mark-in")
+                startMarked()
             }
             // Frame steps can merge when pressed quickly, so step until the playhead has moved far enough.
             app.await("the playhead half a second on") {
