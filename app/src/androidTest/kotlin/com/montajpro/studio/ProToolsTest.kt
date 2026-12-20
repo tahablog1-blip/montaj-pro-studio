@@ -29,12 +29,12 @@ class ProToolsTest {
     fun timelineTools() {
         step("100-pro-start") {
             app.awaitTag("home-new")
-            app.click("home-new")
+            app.press("home-new")
             app.awaitTag("picker-tab-VIDEO")
-            app.click("media-${TestMedia.A.file}")
-            app.click("media-${TestMedia.B.file}")
+            app.press("media-${TestMedia.A.file}")
+            app.press("media-${TestMedia.B.file}")
             app.await("both films to be selected") { app.isSelected("media-${TestMedia.B.file}") }
-            app.click("picker-confirm")
+            app.press("picker-confirm")
             app.awaitTag("timeline")
             app.await("two clips") { app.clips("VIDEO").size == 2 }
         }
@@ -44,8 +44,8 @@ class ProToolsTest {
             app.stepFrames(15)
             app.tool("timeline-tools")
             app.awaitTag("timeline-tools-panel")
-            app.click("tt-split-all")
-            app.click("panel-close")
+            app.press("tt-split-all")
+            app.press("panel-close")
             app.await("three clips after cutting all tracks") { app.clips("VIDEO").size == 3 }
         }
         step("102-pro-delete-range") {
@@ -56,15 +56,15 @@ class ProToolsTest {
             app.tool("timeline-tools")
             app.awaitTag("timeline-tools-panel")
             val inMs = app.playheadMs()
-            app.click("tt-mark-in")
+            app.press("tt-mark-in")
             // Frame steps can merge when pressed quickly, so step until the playhead has moved far enough.
             app.await("the playhead half a second on") {
                 app.stepFrames(3)
                 app.playheadMs() - inMs >= 500
             }
             val outMs = app.playheadMs()
-            app.click("tt-mark-out")
-            app.click("tt-delete-range")
+            app.press("tt-mark-out")
+            app.press("tt-delete-range")
             val cut = outMs - inMs
             app.await("the film to be shorter by the stretch") { app.totalMs() in (before - cut - 200)..(before - cut + 200) }
         }
@@ -72,14 +72,14 @@ class ProToolsTest {
             app.choose("tt-place-insert")
             app.await("insert to be chosen") { app.isSelected("tt-place-insert") }
             app.choose("tt-place-after_clip")
-            app.click("panel-close")
+            app.press("panel-close")
         }
         step("104-pro-clip-cut") {
             app.clickFirstStartingWith("clip-VIDEO-")
             app.tool("clip-cut")
             app.awaitTag("clip-cut-panel")
             app.awaitTag("cc-slip-source")
-            app.click("panel-close")
+            app.press("panel-close")
             assertTrue(app.clips("VIDEO").size >= 3)
         }
     }

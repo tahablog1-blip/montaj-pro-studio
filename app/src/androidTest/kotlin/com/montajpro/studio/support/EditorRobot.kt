@@ -122,6 +122,13 @@ class EditorRobot(private val rule: MontajRule) {
         rule.onNodeWithTag(tag).performClick()
     }
 
+    /** Like [click], first scrolling a panel so the control is on screen, where a touch can reach it. */
+    fun press(tag: String) {
+        awaitTag(tag)
+        rule.onNodeWithTag(tag).scrollToIfCan().performClick()
+        rule.waitForIdle()
+    }
+
     /** With [ifPresent], a tool that is not on the bar is left alone. */
     fun tool(id: String, ifPresent: Boolean = false) {
         rule.waitForIdle()
