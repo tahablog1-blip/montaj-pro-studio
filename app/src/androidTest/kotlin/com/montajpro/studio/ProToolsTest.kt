@@ -107,7 +107,7 @@ class ProToolsTest {
             app.tool("timeline-tools")
             app.awaitTag("timeline-tools-panel")
             app.press("tt-smooth-jumps")
-            app.awaitTag("tt-search")
+            app.awaitTag("tt-search-header")
             app.press("panel-close")
         }
         step("107-pro-scopes") {
