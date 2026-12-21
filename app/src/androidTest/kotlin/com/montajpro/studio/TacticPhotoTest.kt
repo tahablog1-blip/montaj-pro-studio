@@ -143,7 +143,10 @@ class TacticPhotoTest {
     }
 
     private fun png() {
-        app.choose("tactics-png-picture")
+        // The picture is saved from the studio's menu, beside the guides.
+        app.click("tactics-guides-toggle")
+        app.awaitTag("tactics-png-picture")
+        app.click("tactics-png-picture")
         app.await("the picture saved", 30_000) { app.existsText(R.string.tactics_png_saved) }
         val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
         val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
