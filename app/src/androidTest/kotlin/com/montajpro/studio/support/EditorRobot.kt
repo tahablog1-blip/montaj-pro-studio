@@ -139,7 +139,8 @@ class EditorRobot(private val rule: MontajRule) {
     /** Like [click], first scrolling a panel so the control is on screen, where a touch can reach it. */
     fun press(tag: String) {
         awaitTag(tag)
-        rule.onNodeWithTag(tag).scrollToIfCan().performClick()
+        // The control's own click: a touch on a control the panel has not scrolled into view is lost.
+        rule.onNodeWithTag(tag).scrollToIfCan().performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
     }
 
