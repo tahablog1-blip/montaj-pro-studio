@@ -1,0 +1,142 @@
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/CompositionFactory.kt:115: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            .setUri(Uri.parse(media.uri))
+                    ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/CompositionFactory.kt:204: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            .setUri(Uri.parse(segment.media.uri))
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/GraphicRenderer.kt:59: Warning: Use the KTX extension function Canvas.withScale instead? [UseKtx]
+        canvas.save()
+        ~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/GraphicRenderer.kt:105: Warning: Use the KTX extension function Canvas.withTranslation instead? [UseKtx]
+            canvas.save()
+            ~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/GraphicRenderer.kt:228: Warning: Use the KTX extension function Canvas.withSave instead? [UseKtx]
+            canvas.save()
+            ~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/GraphicRenderer.kt:243: Warning: Use the KTX extension function Bitmap.get instead? [UseKtx]
+            .all { (x, y) -> Color.alpha(bitmap.getPixel(x, y)) < 32 }
+                                         ~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/GraphicRenderer.kt:354: Warning: Use the KTX extension function Canvas.withTranslation instead? [UseKtx]
+        canvas.save()
+        ~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/GraphicTrackOverlay.kt:26: Warning: Use the KTX function createBitmap instead? [UseKtx]
+    private val empty: Bitmap by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/GraphicTrackOverlay.kt:58: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val bitmap = current ?: Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888)
+                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/OverlayFrames.kt:35: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            retriever.setDataSource(context, Uri.parse(media.uri))
+                                             ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/OverlayFrames.kt:79: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+                    MediaMetadataRetriever().apply { setDataSource(context, Uri.parse(media.uri)) }
+                                                                            ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/OverlayFrames.kt:99: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            val uri = Uri.parse(media.uri)
+                      ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/OverlayFrames.kt:120: Warning: Use the KTX extension function Bitmap.scale instead? [UseKtx]
+        val smaller = Bitmap.createScaledBitmap(picture, (picture.width * scale).roundToInt(), (picture.height * scale).roundToInt(), true)
+                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/OverlayVideoOverlay.kt:36: Warning: Use the KTX function createBitmap instead? [UseKtx]
+    private val empty: Bitmap by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/OverlayVideoOverlay.kt:72: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val bitmap = current ?: Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888)
+                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/OverlayVideoOverlay.kt:78: Warning: Use the KTX extension function Canvas.withTranslation instead? [UseKtx]
+            canvas.save()
+            ~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/OverlayVideoOverlay.kt:108: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val out = reuse ?: Bitmap.createBitmap(picture.width, picture.height, Bitmap.Config.ARGB_8888)
+                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/OverlayVideoOverlay.kt:128: Warning: Use the KTX extension function Canvas.withClip instead? [UseKtx]
+        canvas.save()
+        ~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/OverlayVideoOverlay.kt:198: Warning: Use the KTX extension function Canvas.withClip instead? [UseKtx]
+        canvas.save()
+        ~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/ShaderThumbnailer.kt:85: Warning: Use the KTX function createBitmap instead? [UseKtx]
+            val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/TacticTrackOverlay.kt:28: Warning: Use the KTX function createBitmap instead? [UseKtx]
+    private val empty: Bitmap by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/TacticTrackOverlay.kt:34: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val drawn: Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/TacticTrackOverlay.kt:35: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val upload: Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/TextRenderer.kt:111: Warning: Use the KTX extension function Canvas.withTranslation instead? [UseKtx]
+        val checkpoint = canvas.save()
+                         ~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/TextTrackOverlay.kt:25: Warning: Use the KTX function createBitmap instead? [UseKtx]
+    private val empty: Bitmap by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/TextTrackOverlay.kt:58: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val bitmap = current ?: Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888)
+                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/VisualizerOverlay.kt:33: Warning: Use the KTX function createBitmap instead? [UseKtx]
+    private val empty: Bitmap by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/src/main/kotlin/com/montajpro/rendering/VisualizerOverlay.kt:52: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val bitmap = frame ?: Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888).also { frame = it }
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseKtx":
+   The Android KTX libraries decorates the Android platform SDK as well as
+   various libraries with more convenient extension functions available from
+   Kotlin, allowing you to use default parameters, named parameters, and
+   more.
+
+   Available options:
+
+   **remove-defaults** (default is true):
+   Whether to skip arguments that match the defaults provided by the extension.
+
+   Extensions often provide default values for some of the parameters. For example:
+   ```kotlin
+   fun Path.readLines(charset: Charset = Charsets.UTF_8): List<String> { return Files.readAllLines(this, charset) }
+   ```
+   This lint check will by default automatically omit parameters that match the default, so if your code was calling
+
+   ```kotlin
+   Files.readAllLines(file, Charset.UTF_8)
+   ```
+   lint would replace this with
+   ```kotlin
+   file.readLines()
+   ```
+   rather than
+
+   ```kotlin
+   file.readLines(Charset.UTF_8
+   ```
+   You can turn this behavior off using this option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="remove-defaults" value="true" />
+       </issue>
+   </lint>
+   ```
+
+   **require-present** (default is true):
+   Whether to only offer extensions already available.
+
+   This option lets you only have lint suggest extension replacements if those extensions are already available on the class path (in other words, you're already depending on the library containing the extension method.)
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="require-present" value="true" />
+       </issue>
+   </lint>
+   ```
+
+0 errors, 28 warnings

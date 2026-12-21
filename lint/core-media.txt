@@ -1,0 +1,136 @@
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/MediaProbe.kt:5: Warning: Avoid using android.media.ExifInterface; use androidx.exifinterface.media.ExifInterface instead [ExifInterface]
+import android.media.ExifInterface
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/MediaProbe.kt:133: Warning: Avoid using android.media.ExifInterface; use androidx.exifinterface.media.ExifInterface instead [ExifInterface]
+                ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/PictureStore.kt:8: Warning: Avoid using android.media.ExifInterface; use androidx.exifinterface.media.ExifInterface instead [ExifInterface]
+import android.media.ExifInterface
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/PictureStore.kt:81: Warning: Avoid using android.media.ExifInterface; use androidx.exifinterface.media.ExifInterface instead [ExifInterface]
+            when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/ThumbnailLoader.kt:8: Warning: Avoid using android.media.ExifInterface; use androidx.exifinterface.media.ExifInterface instead [ExifInterface]
+import android.media.ExifInterface
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/ThumbnailLoader.kt:105: Warning: Avoid using android.media.ExifInterface; use androidx.exifinterface.media.ExifInterface instead [ExifInterface]
+            when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "ExifInterface":
+   The android.media.ExifInterface implementation has some known security bugs
+   in older versions of Android. There is a new implementation available of
+   this library in the support library, which is preferable.
+
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/quran/RecitationStore.kt:50: Warning: Consider also using StorageManager#getAllocatableBytes and allocateBytes which will consider clearable cached data [UsableSpace]
+    fun freeBytes(): Long = context.filesDir.usableSpace
+                                             ~~~~~~~~~~~
+
+   Explanation for issues of type "UsableSpace":
+   When you need to allocate disk space for large files, consider using the
+   new allocateBytes(FileDescriptor, long) API, which will automatically clear
+   cached files belonging to other apps (as needed) to meet your request.
+
+   When deciding if the device has enough disk space to hold your new data,
+   call getAllocatableBytes(UUID) instead of using getUsableSpace(), since the
+   former will consider any cached data that the system is willing to clear on
+   your behalf.
+
+   Note that these methods require API level 26. If your app is running on
+   older devices, you will probably need to use both APIs, conditionally
+   switching on Build.VERSION.SDK_INT. Lint only looks in the same compilation
+   unit to see if you are already using both APIs, so if it warns even though
+   you are already using the new API, consider moving the calls to the same
+   file or suppressing the warning.
+
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/MediaProbe.kt:65: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            context.contentResolver.openAssetFileDescriptor(Uri.parse(uri), "r")?.use { true } ?: false
+                                                            ~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/PictureStore.kt:52: Warning: Use the KTX extension function Bitmap.scale instead? [UseKtx]
+        val small = Bitmap.createScaledBitmap(full, SAMPLE, SAMPLE, true)
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/ReverseVideo.kt:42: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            retriever.setDataSource(context, Uri.parse(media.uri))
+                                             ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/ReverseVideo.kt:50: Warning: Use the KTX extension function Bitmap.scale instead? [UseKtx]
+                val scaled = Bitmap.createScaledBitmap(frame, target.first, target.second, true)
+                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/SceneDetector.kt:58: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            retriever.setDataSource(context, Uri.parse(media.uri))
+                                             ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/SceneDetector.kt:87: Warning: Use the KTX extension function Bitmap.scale instead? [UseKtx]
+                Bitmap.createScaledBitmap(full, SIZE, SIZE * full.height / full.width.coerceAtLeast(1), false)
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/SessionGuard.kt:16: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/SessionGuard.kt:21: Warning: Use the KTX extension function SharedPreferences.edit instead? [UseKtx]
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_OPEN).remove(KEY_NAME).apply()
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/stock/StockDownloader.kt:88: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+        return (probe.probe(Uri.parse(found.uri)) as? ProbeResult.Ok)?.media
+                            ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/ThumbnailLoader.kt:42: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+                    val parsed = Uri.parse(uri)
+                                 ~~~~~~~~~~~~~~
+/home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/src/main/kotlin/com/montajpro/media/ThumbnailLoader.kt:74: Warning: Use the KTX extension function Bitmap.scale instead? [UseKtx]
+        return Bitmap.createScaledBitmap(
+               ^
+
+   Explanation for issues of type "UseKtx":
+   The Android KTX libraries decorates the Android platform SDK as well as
+   various libraries with more convenient extension functions available from
+   Kotlin, allowing you to use default parameters, named parameters, and
+   more.
+
+   Available options:
+
+   **remove-defaults** (default is true):
+   Whether to skip arguments that match the defaults provided by the extension.
+
+   Extensions often provide default values for some of the parameters. For example:
+   ```kotlin
+   fun Path.readLines(charset: Charset = Charsets.UTF_8): List<String> { return Files.readAllLines(this, charset) }
+   ```
+   This lint check will by default automatically omit parameters that match the default, so if your code was calling
+
+   ```kotlin
+   Files.readAllLines(file, Charset.UTF_8)
+   ```
+   lint would replace this with
+   ```kotlin
+   file.readLines()
+   ```
+   rather than
+
+   ```kotlin
+   file.readLines(Charset.UTF_8
+   ```
+   You can turn this behavior off using this option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="remove-defaults" value="true" />
+       </issue>
+   </lint>
+   ```
+
+   **require-present** (default is true):
+   Whether to only offer extensions already available.
+
+   This option lets you only have lint suggest extension replacements if those extensions are already available on the class path (in other words, you're already depending on the library containing the extension method.)
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="require-present" value="true" />
+       </issue>
+   </lint>
+   ```
+
+0 errors, 18 warnings

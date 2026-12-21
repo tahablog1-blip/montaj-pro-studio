@@ -1,0 +1,969 @@
+Starting a Gradle Daemon, 1 stopped Daemon could not be reused, use --status for details
+> Task :core-ui:preBuild UP-TO-DATE
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core-ui:preDebugBuild UP-TO-DATE
+> Task :core-media:preBuild UP-TO-DATE
+> Task :core-media:preDebugBuild UP-TO-DATE
+> Task :core-ai:preBuild UP-TO-DATE
+> Task :core-ai:preDebugBuild UP-TO-DATE
+> Task :core:compileKotlin UP-TO-DATE
+> Task :core:compileJava NO-SOURCE
+> Task :core:processResources UP-TO-DATE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar UP-TO-DATE
+> Task :core-audio:preBuild UP-TO-DATE
+> Task :core-audio:preDebugBuild UP-TO-DATE
+> Task :core-audio:writeDebugAarMetadata UP-TO-DATE
+> Task :core-rendering:preBuild UP-TO-DATE
+> Task :core-rendering:preDebugBuild UP-TO-DATE
+> Task :core-ai:checkDebugAarMetadata
+> Task :core-rendering:checkDebugAarMetadata
+> Task :core-media:checkDebugAarMetadata
+> Task :core-media:generateDebugResources UP-TO-DATE
+> Task :core-audio:generateDebugResources UP-TO-DATE
+> Task :core-ai:generateDebugResources UP-TO-DATE
+> Task :core-ai:packageDebugResources UP-TO-DATE
+> Task :core-audio:packageDebugResources UP-TO-DATE
+> Task :core-media:packageDebugResources UP-TO-DATE
+> Task :core-ai:processDebugNavigationResources UP-TO-DATE
+> Task :core-audio:processDebugNavigationResources UP-TO-DATE
+> Task :core-media:processDebugNavigationResources UP-TO-DATE
+> Task :core-ai:parseDebugLocalResources UP-TO-DATE
+> Task :core-audio:parseDebugLocalResources UP-TO-DATE
+> Task :core-ai:generateDebugRFile UP-TO-DATE
+> Task :core-audio:generateDebugRFile UP-TO-DATE
+> Task :core-media:parseDebugLocalResources UP-TO-DATE
+> Task :core-media:generateDebugRFile UP-TO-DATE
+> Task :core-media:extractDeepLinksForAarDebug
+> Task :core-media:generateDebugAssets UP-TO-DATE
+> Task :core-media:mergeDebugAssets UP-TO-DATE
+> Task :core-audio:compileDebugKotlin UP-TO-DATE
+> Task :core-audio:javaPreCompileDebug UP-TO-DATE
+> Task :core-audio:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-audio:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-rendering:generateDebugResources UP-TO-DATE
+> Task :core-media:javaPreCompileDebug UP-TO-DATE
+> Task :core-media:prepareDebugArtProfile
+> Task :core-rendering:packageDebugResources UP-TO-DATE
+> Task :core-rendering:processDebugNavigationResources UP-TO-DATE
+> Task :core-media:prepareLintJarForPublish
+> Task :core-rendering:parseDebugLocalResources UP-TO-DATE
+> Task :core-rendering:generateDebugRFile UP-TO-DATE
+> Task :core-ai:kspDebugKotlin UP-TO-DATE
+> Task :core-media:processDebugManifest UP-TO-DATE
+> Task :core-rendering:extractDeepLinksForAarDebug FROM-CACHE
+> Task :core-rendering:generateDebugAssets UP-TO-DATE
+> Task :core-rendering:mergeDebugAssets UP-TO-DATE
+> Task :core-audio:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-rendering:javaPreCompileDebug UP-TO-DATE
+> Task :core-rendering:prepareDebugArtProfile
+> Task :core-rendering:prepareLintJarForPublish
+> Task :core-rendering:processDebugManifest UP-TO-DATE
+> Task :core-rendering:writeDebugAarMetadata UP-TO-DATE
+> Task :core-media:kspDebugKotlin UP-TO-DATE
+> Task :core-audio:checkDebugAarMetadata
+> Task :core-rendering:kspDebugKotlin UP-TO-DATE
+> Task :core-ui:checkDebugAarMetadata
+> Task :core-ui:generateDebugResources UP-TO-DATE
+> Task :core-ui:packageDebugResources UP-TO-DATE
+> Task :core-ui:processDebugNavigationResources UP-TO-DATE
+> Task :core-ui:parseDebugLocalResources UP-TO-DATE
+> Task :core-ui:generateDebugRFile UP-TO-DATE
+> Task :core-media:extractDebugAnnotations
+> Task :core-ai:extractDebugAnnotations
+> Task :core-rendering:extractDebugAnnotations
+> Task :core-ai:extractDeepLinksForAarDebug FROM-CACHE
+> Task :core-ai:generateDebugAssets UP-TO-DATE
+> Task :core-ui:extractDebugAnnotations
+> Task :core-ui:extractDeepLinksForAarDebug FROM-CACHE
+> Task :core-ui:generateDebugAssets UP-TO-DATE
+> Task :core-ai:mergeDebugAssets UP-TO-DATE
+> Task :core-ui:mergeDebugAssets UP-TO-DATE
+> Task :core-media:compileDebugKotlin UP-TO-DATE
+> Task :core-ai:compileDebugKotlin UP-TO-DATE
+> Task :core-rendering:compileDebugKotlin UP-TO-DATE
+> Task :core-ai:javaPreCompileDebug UP-TO-DATE
+> Task :core-rendering:compileDebugJavaWithJavac UP-TO-DATE
+> Task :core-media:compileDebugJavaWithJavac UP-TO-DATE
+> Task :core-ai:compileDebugJavaWithJavac UP-TO-DATE
+> Task :core-media:transformDebugClassesWithAsm UP-TO-DATE
+> Task :core-ai:transformDebugClassesWithAsm UP-TO-DATE
+> Task :core-ai:mergeDebugGeneratedProguardFiles
+> Task :core-media:mergeDebugGeneratedProguardFiles
+> Task :core-rendering:transformDebugClassesWithAsm UP-TO-DATE
+> Task :core-media:mergeDebugConsumerProguardFiles
+> Task :core-ai:mergeDebugConsumerProguardFiles
+> Task :core-ui:compileDebugKotlin UP-TO-DATE
+> Task :core-rendering:mergeDebugGeneratedProguardFiles
+> Task :core-ai:prepareDebugArtProfile
+> Task :core-ui:javaPreCompileDebug UP-TO-DATE
+> Task :core-rendering:mergeDebugConsumerProguardFiles
+> Task :core-ui:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-media:processDebugJavaRes UP-TO-DATE
+> Task :core-ai:prepareLintJarForPublish
+> Task :core-ui:mergeDebugGeneratedProguardFiles
+> Task :core-rendering:processDebugJavaRes UP-TO-DATE
+> Task :core-ui:mergeDebugConsumerProguardFiles
+> Task :core-ai:processDebugManifest UP-TO-DATE
+> Task :core-ui:prepareDebugArtProfile
+> Task :core-ai:processDebugJavaRes UP-TO-DATE
+> Task :core-ui:prepareLintJarForPublish
+> Task :core-ui:processDebugManifest UP-TO-DATE
+> Task :core-ui:processDebugJavaRes UP-TO-DATE
+> Task :core-ai:writeDebugAarMetadata UP-TO-DATE
+> Task :core-media:mergeDebugJavaResource
+> Task :core-rendering:mergeDebugJavaResource
+> Task :core-ai:mergeDebugJavaResource
+> Task :core-ui:mergeDebugJavaResource
+> Task :core-ui:writeDebugAarMetadata UP-TO-DATE
+> Task :core-rendering:syncDebugLibJars
+> Task :core-ai:syncDebugLibJars
+> Task :core-media:syncDebugLibJars
+> Task :core-media:writeDebugAarMetadata UP-TO-DATE
+> Task :core-ui:syncDebugLibJars
+> Task :core-media:bundleDebugLocalLintAar
+> Task :core-rendering:bundleDebugLocalLintAar
+> Task :core-audio:extractDebugAnnotations
+> Task :core-audio:extractDeepLinksForAarDebug FROM-CACHE
+> Task :core-audio:generateDebugAssets UP-TO-DATE
+> Task :core-data:preBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :core-audio:mergeDebugAssets UP-TO-DATE
+> Task :core-audio:mergeDebugGeneratedProguardFiles
+> Task :core-ai:bundleDebugLocalLintAar
+> Task :core-audio:mergeDebugConsumerProguardFiles
+> Task :core-audio:prepareDebugArtProfile
+> Task :core-audio:prepareLintJarForPublish
+> Task :core-audio:processDebugManifest UP-TO-DATE
+> Task :core-audio:processDebugJavaRes UP-TO-DATE
+> Task :core-audio:mergeDebugJavaResource
+> Task :core-audio:syncDebugLibJars
+> Task :core-audio:bundleDebugLocalLintAar
+> Task :feature-home:preBuild UP-TO-DATE
+> Task :feature-home:preDebugBuild UP-TO-DATE
+> Task :core-ui:bundleDebugLocalLintAar
+> Task :core-media:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-ui:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-data:checkDebugAarMetadata
+> Task :core-media:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-ui:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-import:preBuild UP-TO-DATE
+> Task :feature-import:preDebugBuild UP-TO-DATE
+> Task :core-data:generateDebugResources UP-TO-DATE
+> Task :core-data:packageDebugResources UP-TO-DATE
+> Task :core-data:processDebugNavigationResources UP-TO-DATE
+> Task :core-data:parseDebugLocalResources UP-TO-DATE
+> Task :core-data:generateDebugRFile UP-TO-DATE
+> Task :feature-audio:preBuild UP-TO-DATE
+> Task :feature-audio:preDebugBuild UP-TO-DATE
+> Task :feature-audio:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-editor:preBuild UP-TO-DATE
+> Task :feature-editor:preDebugBuild UP-TO-DATE
+> Task :feature-effects:preBuild UP-TO-DATE
+> Task :feature-effects:preDebugBuild UP-TO-DATE
+> Task :feature-effects:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-football:preBuild UP-TO-DATE
+> Task :feature-football:preDebugBuild UP-TO-DATE
+> Task :feature-football:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-text:preBuild UP-TO-DATE
+> Task :feature-text:preDebugBuild UP-TO-DATE
+> Task :feature-text:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-timeline:preBuild UP-TO-DATE
+> Task :feature-timeline:preDebugBuild UP-TO-DATE
+> Task :feature-timeline:writeDebugAarMetadata UP-TO-DATE
+> Task :core-ai:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-rendering:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-audio:generateDebugResources UP-TO-DATE
+> Task :feature-audio:packageDebugResources UP-TO-DATE
+> Task :feature-audio:processDebugNavigationResources UP-TO-DATE
+> Task :feature-audio:parseDebugLocalResources UP-TO-DATE
+> Task :feature-audio:generateDebugRFile UP-TO-DATE
+> Task :feature-audio:compileDebugKotlin UP-TO-DATE
+> Task :core-data:kspDebugKotlin UP-TO-DATE
+> Task :feature-home:checkDebugAarMetadata
+> Task :feature-home:generateDebugResources UP-TO-DATE
+> Task :feature-import:checkDebugAarMetadata
+> Task :feature-import:generateDebugResources UP-TO-DATE
+> Task :feature-audio:javaPreCompileDebug UP-TO-DATE
+> Task :feature-home:packageDebugResources UP-TO-DATE
+> Task :feature-import:packageDebugResources UP-TO-DATE
+> Task :feature-home:processDebugNavigationResources UP-TO-DATE
+> Task :feature-import:processDebugNavigationResources UP-TO-DATE
+> Task :feature-audio:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-home:parseDebugLocalResources UP-TO-DATE
+> Task :feature-import:parseDebugLocalResources UP-TO-DATE
+> Task :feature-audio:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-home:generateDebugRFile UP-TO-DATE
+> Task :feature-editor:generateDebugResources UP-TO-DATE
+> Task :feature-import:generateDebugRFile UP-TO-DATE
+> Task :core-data:extractDebugAnnotations
+> Task :core-data:extractDeepLinksForAarDebug FROM-CACHE
+> Task :core-data:generateDebugAssets UP-TO-DATE
+> Task :feature-import:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-import:generateDebugAssets UP-TO-DATE
+> Task :core-data:mergeDebugAssets UP-TO-DATE
+> Task :feature-import:mergeDebugAssets UP-TO-DATE
+> Task :feature-editor:packageDebugResources UP-TO-DATE
+> Task :feature-import:javaPreCompileDebug UP-TO-DATE
+> Task :feature-import:prepareDebugArtProfile
+> Task :feature-import:prepareLintJarForPublish
+> Task :feature-editor:processDebugNavigationResources UP-TO-DATE
+> Task :feature-editor:parseDebugLocalResources UP-TO-DATE
+> Task :feature-editor:generateDebugRFile UP-TO-DATE
+> Task :feature-import:processDebugManifest UP-TO-DATE
+> Task :feature-effects:generateDebugResources UP-TO-DATE
+> Task :feature-import:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-effects:packageDebugResources UP-TO-DATE
+> Task :feature-effects:processDebugNavigationResources UP-TO-DATE
+> Task :feature-effects:parseDebugLocalResources UP-TO-DATE
+> Task :feature-effects:generateDebugRFile UP-TO-DATE
+> Task :core-data:compileDebugKotlin UP-TO-DATE
+> Task :core-data:javaPreCompileDebug UP-TO-DATE
+> Task :feature-effects:compileDebugKotlin UP-TO-DATE
+> Task :feature-effects:javaPreCompileDebug UP-TO-DATE
+> Task :feature-effects:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-data:compileDebugJavaWithJavac UP-TO-DATE
+> Task :feature-effects:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-football:generateDebugResources UP-TO-DATE
+> Task :feature-home:kspDebugKotlin UP-TO-DATE
+> Task :feature-football:packageDebugResources UP-TO-DATE
+> Task :core-data:transformDebugClassesWithAsm UP-TO-DATE
+> Task :core-data:mergeDebugGeneratedProguardFiles
+> Task :core-data:mergeDebugConsumerProguardFiles
+> Task :core-data:prepareDebugArtProfile
+> Task :core-data:prepareLintJarForPublish
+> Task :core-data:processDebugManifest UP-TO-DATE
+> Task :feature-home:extractDebugAnnotations
+> Task :core-data:processDebugJavaRes UP-TO-DATE
+> Task :feature-home:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-home:generateDebugAssets UP-TO-DATE
+> Task :core-data:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-home:mergeDebugAssets UP-TO-DATE
+> Task :feature-import:kspDebugKotlin UP-TO-DATE
+> Task :core-data:mergeDebugJavaResource
+> Task :feature-home:compileDebugKotlin UP-TO-DATE
+> Task :feature-import:extractDebugAnnotations
+> Task :feature-home:javaPreCompileDebug UP-TO-DATE
+> Task :feature-editor:checkDebugAarMetadata
+> Task :feature-football:processDebugNavigationResources UP-TO-DATE
+> Task :feature-football:parseDebugLocalResources UP-TO-DATE
+> Task :feature-home:compileDebugJavaWithJavac UP-TO-DATE
+> Task :feature-football:generateDebugRFile UP-TO-DATE
+> Task :core-rendering:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-data:syncDebugLibJars
+> Task :feature-football:kspDebugKotlin UP-TO-DATE
+> Task :core-data:bundleDebugLocalLintAar
+> Task :feature-import:compileDebugKotlin UP-TO-DATE
+> Task :feature-import:compileDebugJavaWithJavac UP-TO-DATE
+> Task :feature-text:generateDebugResources UP-TO-DATE
+> Task :feature-text:packageDebugResources UP-TO-DATE
+> Task :feature-text:processDebugNavigationResources UP-TO-DATE
+> Task :feature-text:parseDebugLocalResources UP-TO-DATE
+> Task :feature-text:generateDebugRFile UP-TO-DATE
+> Task :feature-football:compileDebugKotlin UP-TO-DATE
+> Task :feature-football:javaPreCompileDebug UP-TO-DATE
+> Task :feature-import:transformDebugClassesWithAsm UP-TO-DATE
+> Task :feature-text:compileDebugKotlin UP-TO-DATE
+> Task :feature-text:javaPreCompileDebug UP-TO-DATE
+> Task :feature-home:transformDebugClassesWithAsm UP-TO-DATE
+> Task :feature-text:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-text:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-football:compileDebugJavaWithJavac UP-TO-DATE
+> Task :feature-timeline:generateDebugResources UP-TO-DATE
+> Task :feature-import:mergeDebugGeneratedProguardFiles
+> Task :feature-timeline:packageDebugResources UP-TO-DATE
+> Task :feature-timeline:processDebugNavigationResources UP-TO-DATE
+> Task :feature-home:mergeDebugGeneratedProguardFiles
+> Task :feature-import:mergeDebugConsumerProguardFiles
+> Task :feature-timeline:parseDebugLocalResources UP-TO-DATE
+> Task :feature-home:mergeDebugConsumerProguardFiles
+> Task :feature-timeline:generateDebugRFile UP-TO-DATE
+> Task :feature-import:processDebugJavaRes UP-TO-DATE
+> Task :feature-home:prepareDebugArtProfile
+> Task :feature-home:prepareLintJarForPublish
+> Task :feature-home:processDebugManifest UP-TO-DATE
+> Task :feature-import:mergeDebugJavaResource
+> Task :feature-home:processDebugJavaRes UP-TO-DATE
+> Task :feature-football:transformDebugClassesWithAsm UP-TO-DATE
+> Task :feature-football:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-home:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-editor:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-editor:generateDebugAssets UP-TO-DATE
+> Task :feature-home:mergeDebugJavaResource
+> Task :feature-editor:mergeDebugAssets UP-TO-DATE
+> Task :feature-timeline:compileDebugKotlin UP-TO-DATE
+> Task :core-ai:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-timeline:javaPreCompileDebug UP-TO-DATE
+> Task :feature-audio:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-editor:javaPreCompileDebug UP-TO-DATE
+> Task :feature-timeline:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-effects:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-timeline:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-text:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-football:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-timeline:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-import:syncDebugLibJars
+> Task :feature-editor:prepareDebugArtProfile
+> Task :feature-home:syncDebugLibJars
+> Task :feature-editor:prepareLintJarForPublish
+> Task :feature-import:bundleDebugLocalLintAar
+> Task :feature-football:checkDebugAarMetadata
+> Task :feature-editor:processDebugManifest UP-TO-DATE
+> Task :feature-editor:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-tactics:preBuild UP-TO-DATE
+> Task :feature-tactics:preDebugBuild UP-TO-DATE
+> Task :feature-home:bundleDebugLocalLintAar
+> Task :feature-import:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-import:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-export:preBuild UP-TO-DATE
+> Task :feature-export:preDebugBuild UP-TO-DATE
+> Task :feature-football:extractDebugAnnotations
+> Task :feature-football:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-football:generateDebugAssets UP-TO-DATE
+> Task :feature-football:mergeDebugAssets UP-TO-DATE
+> Task :feature-football:mergeDebugGeneratedProguardFiles
+> Task :feature-tactics:checkDebugAarMetadata
+> Task :feature-football:mergeDebugConsumerProguardFiles
+> Task :feature-football:prepareDebugArtProfile
+> Task :feature-tactics:generateDebugResources UP-TO-DATE
+> Task :feature-tactics:packageDebugResources UP-TO-DATE
+> Task :feature-football:processDebugManifest UP-TO-DATE
+> Task :feature-football:processDebugJavaRes UP-TO-DATE
+> Task :feature-football:prepareLintJarForPublish
+> Task :feature-tactics:processDebugNavigationResources UP-TO-DATE
+> Task :feature-tactics:parseDebugLocalResources UP-TO-DATE
+> Task :feature-tactics:generateDebugRFile UP-TO-DATE
+> Task :feature-editor:kspDebugKotlin UP-TO-DATE
+> Task :feature-football:mergeDebugJavaResource
+> Task :feature-tactics:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-tactics:generateDebugAssets UP-TO-DATE
+> Task :feature-editor:extractDebugAnnotations
+> Task :feature-tactics:mergeDebugAssets UP-TO-DATE
+> Task :feature-tactics:javaPreCompileDebug UP-TO-DATE
+> Task :feature-football:syncDebugLibJars
+> Task :feature-tactics:prepareDebugArtProfile
+> Task :feature-tactics:prepareLintJarForPublish
+> Task :feature-football:bundleDebugLocalLintAar
+> Task :feature-settings:preBuild UP-TO-DATE
+> Task :feature-settings:preDebugBuild UP-TO-DATE
+> Task :feature-tactics:processDebugManifest UP-TO-DATE
+> Task :feature-tactics:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-templates:preBuild UP-TO-DATE
+> Task :feature-templates:preDebugBuild UP-TO-DATE
+> Task :feature-templates:checkDebugAarMetadata
+> Task :feature-templates:generateDebugResources UP-TO-DATE
+> Task :feature-templates:packageDebugResources UP-TO-DATE
+> Task :feature-editor:compileDebugKotlin UP-TO-DATE
+> Task :feature-export:generateDebugResources UP-TO-DATE
+> Task :feature-export:checkDebugAarMetadata
+> Task :feature-templates:processDebugNavigationResources UP-TO-DATE
+> Task :feature-templates:parseDebugLocalResources UP-TO-DATE
+> Task :feature-export:packageDebugResources UP-TO-DATE
+> Task :feature-editor:compileDebugJavaWithJavac UP-TO-DATE
+> Task :feature-export:processDebugNavigationResources UP-TO-DATE
+> Task :feature-export:parseDebugLocalResources UP-TO-DATE
+> Task :feature-export:generateDebugRFile UP-TO-DATE
+> Task :feature-templates:generateDebugRFile UP-TO-DATE
+> Task :feature-templates:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-settings:generateDebugResources UP-TO-DATE
+> Task :feature-settings:packageDebugResources UP-TO-DATE
+> Task :feature-editor:transformDebugClassesWithAsm UP-TO-DATE
+> Task :feature-settings:processDebugNavigationResources UP-TO-DATE
+> Task :feature-editor:mergeDebugGeneratedProguardFiles
+> Task :feature-settings:checkDebugAarMetadata
+> Task :feature-settings:parseDebugLocalResources UP-TO-DATE
+> Task :feature-templates:generateDebugAssets UP-TO-DATE
+> Task :feature-editor:mergeDebugConsumerProguardFiles
+> Task :feature-templates:mergeDebugAssets UP-TO-DATE
+> Task :feature-editor:processDebugJavaRes UP-TO-DATE
+> Task :feature-templates:javaPreCompileDebug UP-TO-DATE
+> Task :feature-export:kspDebugKotlin UP-TO-DATE
+> Task :feature-editor:mergeDebugJavaResource
+> Task :feature-editor:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-settings:generateDebugRFile UP-TO-DATE
+> Task :feature-settings:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-settings:generateDebugAssets UP-TO-DATE
+> Task :feature-export:extractDebugAnnotations
+> Task :feature-settings:mergeDebugAssets UP-TO-DATE
+> Task :feature-export:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-export:generateDebugAssets UP-TO-DATE
+> Task :feature-settings:javaPreCompileDebug UP-TO-DATE
+> Task :feature-export:mergeDebugAssets UP-TO-DATE
+> Task :feature-settings:prepareDebugArtProfile
+> Task :feature-settings:prepareLintJarForPublish
+> Task :feature-templates:kspDebugKotlin UP-TO-DATE
+> Task :feature-settings:processDebugManifest UP-TO-DATE
+> Task :feature-settings:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-tactics:kspDebugKotlin UP-TO-DATE
+> Task :feature-templates:extractDebugAnnotations
+> Task :feature-export:compileDebugKotlin UP-TO-DATE
+> Task :feature-tactics:extractDebugAnnotations
+> Task :feature-export:javaPreCompileDebug UP-TO-DATE
+> Task :feature-export:compileDebugJavaWithJavac UP-TO-DATE
+> Task :feature-settings:kspDebugKotlin UP-TO-DATE
+> Task :feature-tactics:compileDebugKotlin UP-TO-DATE
+> Task :feature-editor:syncDebugLibJars
+> Task :feature-export:transformDebugClassesWithAsm UP-TO-DATE
+> Task :feature-tactics:compileDebugJavaWithJavac UP-TO-DATE
+> Task :feature-export:mergeDebugGeneratedProguardFiles
+> Task :feature-tactics:processDebugJavaRes UP-TO-DATE
+> Task :feature-export:mergeDebugConsumerProguardFiles
+> Task :feature-settings:extractDebugAnnotations
+> Task :feature-export:prepareDebugArtProfile
+> Task :feature-tactics:mergeDebugJavaResource
+> Task :feature-export:prepareLintJarForPublish
+> Task :feature-export:processDebugManifest UP-TO-DATE
+> Task :feature-export:processDebugJavaRes UP-TO-DATE
+> Task :feature-export:mergeDebugJavaResource
+> Task :feature-settings:compileDebugKotlin UP-TO-DATE
+> Task :feature-settings:compileDebugJavaWithJavac UP-TO-DATE
+> Task :feature-templates:compileDebugKotlin UP-TO-DATE
+> Task :feature-settings:transformDebugClassesWithAsm UP-TO-DATE
+> Task :feature-templates:compileDebugJavaWithJavac UP-TO-DATE
+> Task :feature-export:syncDebugLibJars
+> Task :feature-settings:mergeDebugGeneratedProguardFiles
+> Task :feature-export:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-settings:mergeDebugConsumerProguardFiles
+> Task :feature-export:bundleDebugLocalLintAar
+> Task :feature-settings:processDebugJavaRes UP-TO-DATE
+> Task :feature-templates:transformDebugClassesWithAsm UP-TO-DATE
+> Task :feature-templates:mergeDebugGeneratedProguardFiles
+> Task :feature-templates:mergeDebugConsumerProguardFiles
+> Task :feature-templates:prepareDebugArtProfile
+> Task :feature-templates:prepareLintJarForPublish
+> Task :feature-templates:processDebugManifest UP-TO-DATE
+> Task :feature-editor:bundleDebugLocalLintAar
+> Task :feature-templates:processDebugJavaRes UP-TO-DATE
+> Task :feature-editor:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-settings:mergeDebugJavaResource
+> Task :feature-templates:mergeDebugJavaResource
+> Task :feature-settings:syncDebugLibJars
+> Task :feature-tactics:transformDebugClassesWithAsm UP-TO-DATE
+> Task :feature-settings:bundleDebugLocalLintAar
+> Task :feature-tactics:mergeDebugGeneratedProguardFiles
+> Task :feature-tactics:mergeDebugConsumerProguardFiles
+> Task :feature-quran:preBuild UP-TO-DATE
+> Task :feature-quran:preDebugBuild UP-TO-DATE
+> Task :feature-templates:syncDebugLibJars
+> Task :feature-templates:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-templates:bundleDebugLocalLintAar
+> Task :feature-quran:checkDebugAarMetadata
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :feature-quran:generateDebugResources UP-TO-DATE
+> Task :core-data:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :feature-export:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-quran:packageDebugResources UP-TO-DATE
+> Task :feature-home:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-quran:processDebugNavigationResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :feature-settings:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-quran:parseDebugLocalResources UP-TO-DATE
+> Task :feature-templates:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-quran:generateDebugRFile UP-TO-DATE
+> Task :feature-export:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-quran:kspDebugKotlin UP-TO-DATE
+> Task :feature-tactics:syncDebugLibJars
+> Task :feature-tactics:bundleDebugLocalLintAar
+> Task :feature-quran:extractDebugAnnotations
+> Task :feature-quran:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-quran:generateDebugAssets UP-TO-DATE
+> Task :feature-quran:mergeDebugAssets UP-TO-DATE
+> Task :feature-tactics:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-home:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-quran:compileDebugKotlin UP-TO-DATE
+> Task :feature-tactics:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-settings:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-templates:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-quran:javaPreCompileDebug UP-TO-DATE
+> Task :core-ai:extractDeepLinksDebug UP-TO-DATE
+> Task :core-data:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-quran:compileDebugJavaWithJavac UP-TO-DATE
+> Task :core-audio:extractDeepLinksDebug UP-TO-DATE
+> Task :core-data:extractDeepLinksDebug UP-TO-DATE
+> Task :core-media:extractDeepLinksDebug UP-TO-DATE
+> Task :core-ui:extractDeepLinksDebug UP-TO-DATE
+> Task :core-rendering:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-audio:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-editor:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-effects:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-audio:processDebugManifest UP-TO-DATE
+> Task :feature-export:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-effects:processDebugManifest UP-TO-DATE
+> Task :feature-football:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-quran:transformDebugClassesWithAsm UP-TO-DATE
+> Task :feature-home:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-import:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-settings:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-tactics:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-templates:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-text:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-timeline:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-quran:mergeDebugGeneratedProguardFiles
+> Task :feature-text:processDebugManifest UP-TO-DATE
+> Task :feature-timeline:processDebugManifest UP-TO-DATE
+> Task :feature-quran:mergeDebugConsumerProguardFiles
+> Task :core-audio:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core-ai:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core-ai:compileDebugLibraryResources UP-TO-DATE
+> Task :core-audio:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-quran:prepareDebugArtProfile
+> Task :core-data:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core-media:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core-media:compileDebugLibraryResources UP-TO-DATE
+> Task :core-data:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-quran:prepareLintJarForPublish
+> Task :core-rendering:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core-ui:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-quran:processDebugManifest UP-TO-DATE
+> Task :core-rendering:compileDebugLibraryResources UP-TO-DATE
+> Task :core-ui:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-audio:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-audio:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-editor:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-quran:processDebugJavaRes UP-TO-DATE
+> Task :feature-effects:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-editor:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-effects:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-football:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-export:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-football:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-export:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-quran:writeDebugAarMetadata UP-TO-DATE
+> Task :feature-home:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-quran:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-home:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-quran:mergeDebugJavaResource
+> Task :feature-quran:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature-settings:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-import:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-import:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-settings:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-tactics:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-templates:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-tactics:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-templates:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-timeline:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-text:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-text:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-timeline:compileDebugLibraryResources UP-TO-DATE
+> Task :core-audio:createFullJarDebug
+> Task :core-ai:createFullJarDebug
+> Task :core-audio:writeDebugLintModelMetadata
+> Task :core-ai:writeDebugLintModelMetadata
+> Task :core-data:createFullJarDebug
+> Task :core-media:createFullJarDebug
+> Task :core-data:writeDebugLintModelMetadata
+> Task :core-media:writeDebugLintModelMetadata
+> Task :core-rendering:createFullJarDebug
+> Task :core-rendering:writeDebugLintModelMetadata
+> Task :core-ui:createFullJarDebug
+> Task :core-ui:writeDebugLintModelMetadata
+> Task :feature-quran:syncDebugLibJars
+> Task :feature-export:createFullJarDebug
+> Task :feature-quran:bundleDebugLocalLintAar
+> Task :feature-export:writeDebugLintModelMetadata
+> Task :feature-quran:extractDeepLinksDebug UP-TO-DATE
+> Task :feature-quran:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature-quran:compileDebugLibraryResources UP-TO-DATE
+> Task :feature-editor:createFullJarDebug
+> Task :feature-football:createFullJarDebug
+> Task :feature-home:createFullJarDebug
+> Task :feature-editor:writeDebugLintModelMetadata
+> Task :feature-football:writeDebugLintModelMetadata
+> Task :feature-home:writeDebugLintModelMetadata
+> Task :feature-import:createFullJarDebug
+> Task :feature-import:writeDebugLintModelMetadata
+> Task :feature-settings:createFullJarDebug
+> Task :feature-quran:createFullJarDebug
+> Task :feature-settings:writeDebugLintModelMetadata
+> Task :feature-quran:writeDebugLintModelMetadata
+> Task :feature-templates:createFullJarDebug
+> Task :core-ai:extractProguardFiles
+> Task :feature-tactics:createFullJarDebug
+> Task :feature-templates:writeDebugLintModelMetadata
+> Task :feature-tactics:writeDebugLintModelMetadata
+> Task :core-audio:extractProguardFiles
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :core-data:extractProguardFiles
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:kspDebugKotlin UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:hiltCollectClassesDebug UP-TO-DATE
+> Task :app:hiltAggregateDepsDebug UP-TO-DATE
+> Task :app:hiltJavaCompileDebug UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :core-ai:generateDebugLintModel
+> Task :core-audio:generateDebugLintModel
+> Task :core-data:generateDebugLintModel
+> Task :core-media:extractProguardFiles
+> Task :core-ui:extractProguardFiles
+> Task :core-rendering:extractProguardFiles
+> Task :core-media:generateDebugLintModel
+> Task :feature-audio:processDebugJavaRes UP-TO-DATE
+> Task :feature-audio:createFullJarDebug
+> Task :feature-audio:extractProguardFiles
+> Task :feature-audio:prepareLintJarForPublish
+> Task :feature-editor:extractProguardFiles
+> Task :feature-effects:processDebugJavaRes UP-TO-DATE
+> Task :feature-effects:createFullJarDebug
+> Task :feature-effects:extractProguardFiles
+> Task :feature-effects:prepareLintJarForPublish
+> Task :feature-football:extractProguardFiles
+> Task :feature-import:extractProguardFiles
+> Task :feature-text:processDebugJavaRes UP-TO-DATE
+> Task :feature-text:createFullJarDebug
+> Task :feature-text:extractProguardFiles
+> Task :feature-text:prepareLintJarForPublish
+> Task :feature-timeline:processDebugJavaRes UP-TO-DATE
+> Task :feature-timeline:createFullJarDebug
+> Task :feature-timeline:extractProguardFiles
+> Task :feature-timeline:prepareLintJarForPublish
+> Task :feature-export:extractProguardFiles
+> Task :feature-home:extractProguardFiles
+> Task :feature-quran:extractProguardFiles
+> Task :feature-settings:extractProguardFiles
+> Task :feature-tactics:extractProguardFiles
+> Task :core-rendering:generateDebugLintModel
+> Task :feature-templates:extractProguardFiles
+> Task :feature-text:checkDebugAarMetadata
+> Task :feature-timeline:checkDebugAarMetadata
+> Task :feature-timeline:extractDebugAnnotations
+> Task :feature-text:extractDebugAnnotations
+> Task :feature-timeline:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-timeline:generateDebugAssets UP-TO-DATE
+> Task :feature-text:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-text:generateDebugAssets UP-TO-DATE
+> Task :feature-timeline:mergeDebugAssets UP-TO-DATE
+> Task :feature-text:mergeDebugAssets UP-TO-DATE
+> Task :feature-text:mergeDebugGeneratedProguardFiles
+> Task :feature-text:mergeDebugConsumerProguardFiles
+> Task :feature-text:prepareDebugArtProfile
+> Task :feature-timeline:mergeDebugGeneratedProguardFiles
+> Task :feature-text:mergeDebugJavaResource
+> Task :feature-timeline:mergeDebugConsumerProguardFiles
+> Task :feature-timeline:prepareDebugArtProfile
+> Task :feature-timeline:mergeDebugJavaResource
+> Task :feature-text:syncDebugLibJars
+> Task :feature-timeline:syncDebugLibJars
+> Task :feature-text:bundleDebugLocalLintAar
+> Task :feature-timeline:bundleDebugLocalLintAar
+> Task :feature-audio:checkDebugAarMetadata
+> Task :feature-audio:extractDebugAnnotations
+> Task :feature-audio:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-audio:generateDebugAssets UP-TO-DATE
+> Task :feature-audio:mergeDebugAssets UP-TO-DATE
+> Task :feature-audio:mergeDebugGeneratedProguardFiles
+> Task :feature-audio:mergeDebugConsumerProguardFiles
+> Task :feature-audio:prepareDebugArtProfile
+> Task :feature-audio:mergeDebugJavaResource
+> Task :feature-audio:syncDebugLibJars
+> Task :feature-audio:bundleDebugLocalLintAar
+> Task :feature-audio:writeDebugLintModelMetadata
+> Task :feature-text:writeDebugLintModelMetadata
+> Task :feature-timeline:writeDebugLintModelMetadata
+> Task :feature-effects:checkDebugAarMetadata
+> Task :feature-effects:extractDebugAnnotations
+> Task :feature-effects:extractDeepLinksForAarDebug FROM-CACHE
+> Task :feature-effects:generateDebugAssets UP-TO-DATE
+> Task :feature-effects:mergeDebugAssets UP-TO-DATE
+> Task :feature-effects:mergeDebugGeneratedProguardFiles
+> Task :feature-effects:mergeDebugConsumerProguardFiles
+> Task :feature-effects:prepareDebugArtProfile
+> Task :feature-effects:mergeDebugJavaResource
+> Task :feature-effects:syncDebugLibJars
+> Task :feature-effects:bundleDebugLocalLintAar
+> Task :feature-effects:writeDebugLintModelMetadata
+> Task :core-ui:generateDebugLintModel
+> Task :feature-audio:generateDebugLintModel
+> Task :app:generateDebugAndroidTestLintModel
+> Task :feature-effects:generateDebugLintModel
+> Task :app:extractProguardFiles
+> Task :feature-football:generateDebugLintModel
+> Task :feature-import:generateDebugLintModel
+> Task :feature-text:generateDebugLintModel
+> Task :feature-timeline:generateDebugLintModel
+> Task :feature-export:generateDebugLintModel
+> Task :feature-home:generateDebugLintModel
+> Task :feature-quran:generateDebugLintModel
+> Task :feature-editor:generateDebugLintModel
+> Task :feature-settings:generateDebugLintModel
+> Task :feature-tactics:generateDebugLintModel
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-templates:generateDebugLintModel
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:generateDebugLintReportModel
+> Task :core-audio:lintAnalyzeDebug
+> Task :core-data:lintAnalyzeDebug
+> Task :core-ai:lintAnalyzeDebug
+> Task :core-media:lintAnalyzeDebug
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :core-ai:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-ai:generateDebugAndroidTestLintModel
+> Task :core-ai:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-ai:generateDebugUnitTestLintModel
+> Task :core-ai:lintAnalyzeDebugAndroidTest
+> Task :core-ai:lintAnalyzeDebugUnitTest
+> Task :core-audio:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-audio:generateDebugAndroidTestLintModel
+> Task :core-audio:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-audio:generateDebugUnitTestLintModel
+> Task :core-audio:lintAnalyzeDebugAndroidTest
+> Task :core-audio:lintAnalyzeDebugUnitTest
+> Task :core-data:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-data:generateDebugAndroidTestLintModel
+> Task :core-data:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-data:generateDebugUnitTestLintModel
+> Task :core-data:lintAnalyzeDebugAndroidTest
+> Task :core-data:lintAnalyzeDebugUnitTest
+> Task :core-media:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-media:generateDebugAndroidTestLintModel
+> Task :core-media:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-media:generateDebugUnitTestLintModel
+> Task :core-media:lintAnalyzeDebugAndroidTest
+> Task :core-media:lintAnalyzeDebugUnitTest
+> Task :core-rendering:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-rendering:generateDebugAndroidTestLintModel
+> Task :core-rendering:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-rendering:generateDebugUnitTestLintModel
+> Task :core-rendering:lintAnalyzeDebugAndroidTest
+> Task :core-rendering:lintAnalyzeDebugUnitTest
+> Task :core-ui:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-ui:generateDebugAndroidTestLintModel
+> Task :core-ui:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-ui:generateDebugUnitTestLintModel
+> Task :core-ui:lintAnalyzeDebugAndroidTest
+> Task :core-ui:lintAnalyzeDebugUnitTest
+> Task :feature-audio:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-audio:generateDebugAndroidTestLintModel
+> Task :feature-audio:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-audio:generateDebugUnitTestLintModel
+> Task :feature-audio:lintAnalyzeDebugAndroidTest
+> Task :feature-audio:lintAnalyzeDebugUnitTest
+> Task :feature-editor:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-editor:generateDebugAndroidTestLintModel
+> Task :feature-editor:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-editor:generateDebugUnitTestLintModel
+> Task :feature-editor:lintAnalyzeDebugAndroidTest
+> Task :feature-editor:lintAnalyzeDebugUnitTest
+> Task :feature-effects:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-effects:generateDebugAndroidTestLintModel
+> Task :feature-effects:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-effects:generateDebugUnitTestLintModel
+> Task :feature-effects:lintAnalyzeDebugAndroidTest
+> Task :feature-effects:lintAnalyzeDebugUnitTest
+> Task :feature-export:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-export:generateDebugAndroidTestLintModel
+> Task :feature-export:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-export:generateDebugUnitTestLintModel
+> Task :feature-export:lintAnalyzeDebugAndroidTest
+> Task :feature-export:lintAnalyzeDebugUnitTest
+> Task :feature-football:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-football:generateDebugAndroidTestLintModel
+> Task :feature-football:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-football:generateDebugUnitTestLintModel
+> Task :feature-football:lintAnalyzeDebugAndroidTest
+> Task :feature-football:lintAnalyzeDebugUnitTest
+> Task :feature-home:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-home:generateDebugAndroidTestLintModel
+> Task :feature-home:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-home:generateDebugUnitTestLintModel
+> Task :feature-home:lintAnalyzeDebugAndroidTest
+> Task :feature-home:lintAnalyzeDebugUnitTest
+> Task :feature-import:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-import:generateDebugAndroidTestLintModel
+> Task :feature-import:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-import:generateDebugUnitTestLintModel
+> Task :feature-import:lintAnalyzeDebugAndroidTest
+> Task :feature-import:lintAnalyzeDebugUnitTest
+> Task :feature-quran:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-quran:generateDebugAndroidTestLintModel
+> Task :feature-quran:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-quran:generateDebugUnitTestLintModel
+> Task :core-rendering:lintAnalyzeDebug
+> Task :feature-quran:lintAnalyzeDebugAndroidTest
+> Task :feature-settings:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-settings:generateDebugAndroidTestLintModel
+> Task :feature-settings:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-settings:generateDebugUnitTestLintModel
+> Task :feature-quran:lintAnalyzeDebugUnitTest
+> Task :feature-tactics:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-tactics:generateDebugAndroidTestLintModel
+> Task :feature-settings:lintAnalyzeDebugUnitTest
+> Task :feature-tactics:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-settings:lintAnalyzeDebugAndroidTest
+> Task :feature-templates:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-tactics:generateDebugUnitTestLintModel
+> Task :feature-templates:generateDebugAndroidTestLintModel
+> Task :feature-templates:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-templates:generateDebugUnitTestLintModel
+> Task :feature-tactics:lintAnalyzeDebugAndroidTest
+> Task :feature-tactics:lintAnalyzeDebugUnitTest
+> Task :feature-text:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-text:generateDebugAndroidTestLintModel
+> Task :feature-templates:lintAnalyzeDebugUnitTest
+> Task :feature-text:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-templates:lintAnalyzeDebugAndroidTest
+> Task :feature-timeline:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-text:generateDebugUnitTestLintModel
+> Task :feature-timeline:generateDebugAndroidTestLintModel
+> Task :feature-timeline:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-timeline:generateDebugUnitTestLintModel
+> Task :feature-text:lintAnalyzeDebugUnitTest
+> Task :feature-text:lintAnalyzeDebugAndroidTest
+> Task :core-ai:generateDebugLintReportModel
+> Task :feature-timeline:lintAnalyzeDebugAndroidTest
+
+> Task :core-ai:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ai/build/reports/lint-results-debug.sarif
+
+> Task :core-ai:lintDebug
+> Task :core-audio:generateDebugLintReportModel
+> Task :core-audio:lintReportDebug
+> Task :core-audio:lintDebug
+> Task :core-data:generateDebugLintReportModel
+> Task :feature-timeline:lintAnalyzeDebugUnitTest
+> Task :core-media:generateDebugLintReportModel
+> Task :core-data:lintReportDebug
+> Task :core-data:lintDebug
+> Task :core-rendering:generateDebugLintReportModel
+
+> Task :core-media:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-media/build/reports/lint-results-debug.sarif
+
+> Task :core-media:lintDebug
+> Task :core-ui:generateDebugLintReportModel
+> Task :feature-audio:generateDebugLintReportModel
+> Task :feature-editor:generateDebugLintReportModel
+> Task :feature-effects:generateDebugLintReportModel
+> Task :feature-export:generateDebugLintReportModel
+> Task :feature-football:generateDebugLintReportModel
+
+> Task :core-rendering:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-rendering/build/reports/lint-results-debug.sarif
+
+> Task :core-rendering:lintDebug
+> Task :feature-import:generateDebugLintReportModel
+> Task :feature-home:generateDebugLintReportModel
+> Task :feature-quran:generateDebugLintReportModel
+> Task :feature-settings:generateDebugLintReportModel
+> Task :feature-tactics:generateDebugLintReportModel
+> Task :feature-templates:generateDebugLintReportModel
+> Task :feature-text:generateDebugLintReportModel
+> Task :feature-timeline:generateDebugLintReportModel
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :core-ui:lintAnalyzeDebug
+> Task :feature-audio:lintAnalyzeDebug
+> Task :feature-effects:lintAnalyzeDebug
+> Task :feature-text:lintAnalyzeDebug
+> Task :feature-import:lintAnalyzeDebug
+> Task :feature-football:lintAnalyzeDebug
+> Task :feature-timeline:lintAnalyzeDebug
+> Task :feature-home:lintAnalyzeDebug
+> Task :feature-export:lintAnalyzeDebug
+> Task :feature-settings:lintAnalyzeDebug
+
+> Task :core-ui:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core-ui/build/reports/lint-results-debug.sarif
+
+> Task :core-ui:lintDebug
+> Task :feature-audio:lintReportDebug
+> Task :feature-audio:lintDebug
+
+> Task :feature-effects:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-effects/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-effects/build/reports/lint-results-debug.sarif
+
+> Task :feature-effects:lintDebug
+
+> Task :feature-export:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-export/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-export/build/reports/lint-results-debug.sarif
+
+> Task :feature-export:lintDebug
+
+> Task :feature-football:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-football/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-football/build/reports/lint-results-debug.sarif
+
+> Task :feature-football:lintDebug
+> Task :feature-home:lintReportDebug
+> Task :feature-home:lintDebug
+
+> Task :feature-import:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-import/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-import/build/reports/lint-results-debug.sarif
+
+> Task :feature-import:lintDebug
+
+> Task :feature-settings:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-settings/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-settings/build/reports/lint-results-debug.sarif
+
+> Task :feature-settings:lintDebug
+
+> Task :feature-text:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-text/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-text/build/reports/lint-results-debug.sarif
+
+> Task :feature-text:lintDebug
+> Task :feature-timeline:lintReportDebug
+> Task :feature-timeline:lintDebug
+> Task :feature-quran:lintAnalyzeDebug
+
+> Task :feature-quran:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-quran/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-quran/build/reports/lint-results-debug.sarif
+
+> Task :feature-quran:lintDebug
+> Task :feature-templates:lintAnalyzeDebug
+
+> Task :feature-templates:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-templates/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-templates/build/reports/lint-results-debug.sarif
+
+> Task :feature-templates:lintDebug
+> Task :feature-editor:lintAnalyzeDebug
+
+> Task :feature-editor:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-editor/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-editor/build/reports/lint-results-debug.sarif
+
+> Task :feature-editor:lintDebug
+> Task :feature-tactics:lintAnalyzeDebug
+
+> Task :feature-tactics:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-tactics/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/feature-tactics/build/reports/lint-results-debug.sarif
+
+> Task :feature-tactics:lintDebug
+> Task :app:lintAnalyzeDebug
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/app/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/app/build/reports/lint-results-debug.sarif
+
+> Task :app:lintDebug
+
+BUILD SUCCESSFUL in 2m 29s
+795 actionable tasks: 409 executed, 18 from cache, 368 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.0/userguide/configuration_cache_enabling.html

@@ -1,0 +1,43 @@
+
+Welcome to Gradle 9.6.0!
+
+Here are the highlights of this release:
+ - Improved Configuration Cache hit rates
+ - Additional CLI rendering options
+ - Important project hierarchy lookup deprecations
+
+For more details see https://docs.gradle.org/9.6.0/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:processResources
+> Task :core:processTestResources NO-SOURCE
+> Task :core:compileKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/main/kotlin/com/montajpro/core/audio/SoundSynth.kt:42:69 Redundant call of conversion method.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/main/kotlin/com/montajpro/core/codec/ProjectCodec.kt:184:32 Unchecked cast of 'Any?' to 'Map<String, Any?>'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/main/kotlin/com/montajpro/core/codec/ProjectCodec.kt:362:45 Unchecked cast of 'Any?' to 'Map<String, Any?>'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/main/kotlin/com/montajpro/core/tracking/PlayerFollowing.kt:207:28 Unnecessary non-null assertion (!!) on a non-null receiver of type 'List<Run?>'.
+
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes
+> Task :core:jar
+
+> Task :core:compileTestKotlin
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/test/kotlin/com/montajpro/core/QuranTest.kt:305:71 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/test/kotlin/com/montajpro/core/QuranTest.kt:322:69 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/test/kotlin/com/montajpro/core/TemplateTest.kt:237:43 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Project'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/test/kotlin/com/montajpro/core/TemplateTest.kt:238:45 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Project'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/test/kotlin/com/montajpro/core/TextAndQrTest.kt:23:44 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TextStyleSpec'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/test/kotlin/com/montajpro/core/TextAndQrTest.kt:24:48 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TextStyleSpec'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/test/kotlin/com/montajpro/core/TextAndQrTest.kt:32:40 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TextStyleSpec'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/test/kotlin/com/montajpro/core/TrackingTest.kt:550:63 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TacticSpec'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/test/kotlin/com/montajpro/core/TrackingTest.kt:551:63 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TacticSpec'.
+w: file:///home/runner/work/montaj-pro-studio/montaj-pro-studio/core/src/test/kotlin/com/montajpro/core/TrackingTest.kt:569:64 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TacticSpec'.
+
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses UP-TO-DATE
+> Task :core:test
+
+BUILD SUCCESSFUL in 1m 54s
+5 actionable tasks: 5 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.0/userguide/configuration_cache_enabling.html

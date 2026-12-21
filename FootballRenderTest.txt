@@ -1,0 +1,8 @@
+
+com.montajpro.studio.FootballRenderTest:....
+
+Time: ٦٫٠٣٦
+
+OK (4 tests)
+
+

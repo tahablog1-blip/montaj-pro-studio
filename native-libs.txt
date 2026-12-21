@@ -1,0 +1,6 @@
+libandroidx.graphics.path.so 9952 align=0x4000 
+libdatastore_shared_counter.so 10376 align=0x4000 
+libimage_processing_util_jni.so 29008 align=0x4000 
+libonnxruntime.so 36307784 align=0x4000 
+libonnxruntime4j_jni.so 122192 align=0x4000 
+libsurface_util_jni.so 4832 align=0x4000 
