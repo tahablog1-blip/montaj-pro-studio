@@ -62,21 +62,17 @@ class ProToolsTest {
                 Log.i("Acceptance", "range marks: '$marks'")
                 return marks.substringBefore("→").any { it.isDigit() }
             }
-            app.await("the start of the stretch to be marked") {
-                if (!startMarked()) app.press("tt-mark-in")
-                startMarked()
-            }
+            // Presses stay outside the waits: a wait inside a wait is not allowed and its error is lost.
+            app.press("tt-mark-in")
+            app.await("the start of the stretch to be marked") { startMarked() }
             // Frame steps can merge when pressed quickly, so step until the playhead has moved far enough.
             app.await("the playhead half a second on") {
                 app.stepFrames(3)
                 app.playheadMs() - inMs >= 500
             }
             val outMs = app.playheadMs()
-            // A press while the panel is still settling can be lost, so press until the stretch is marked.
-            app.await("the stretch to be marked") {
-                if (!app.isEnabled("tt-delete-range")) app.press("tt-mark-out")
-                app.isEnabled("tt-delete-range")
-            }
+            app.press("tt-mark-out")
+            app.await("the stretch to be marked") { app.isEnabled("tt-delete-range") }
             app.press("tt-delete-range")
             val cut = outMs - inMs
             val marks = app.textOf("tt-range-text")
