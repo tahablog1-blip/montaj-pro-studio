@@ -71,7 +71,11 @@ class TimelineToolsController(
         commit(pro.smoothJumpCuts(current))
     }
 
-    fun markIn() = mutableState.update { it.copy(rangeInUs = playhead()) }
+    fun markIn() {
+        android.util.Log.i("TimelineTools", "markIn at ${playhead()} before ${mutableState.value}")
+        mutableState.update { it.copy(rangeInUs = playhead()) }
+        android.util.Log.i("TimelineTools", "markIn after ${mutableState.value} in ${System.identityHashCode(this)}")
+    }
 
     fun markOut() = mutableState.update { it.copy(rangeOutUs = playhead()) }
 

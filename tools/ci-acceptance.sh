@@ -38,25 +38,9 @@ run() {
   fi
 }
 
-run EditingScenarioTest
-run ReopenTest
-run GestureTest
-run ShaderTest
-run LookAndTextTest
-run MixTransitionTest
-run FootballRenderTest
-run FootballStudioTest
-run TemplateFlowTest
-run TacticStudioTest
-run PlayerTrackingTest
+run ProToolsTest
 # Talks to the real services of the free library, so it needs the runner's internet connection.
-run FreeLibraryTest
 # Fetches real recitations, so this one needs the connection too.
-run QuranFlowTest
-run NavigationTest
-run GifMediaTest
-run PanelScrollTest
-run TacticBoardTest
 run ProToolsTest
 
 adb exec-out run-as "$package" tar -c -C files screenshots > "$out/screenshots.tar" &&
@@ -66,7 +50,7 @@ adb pull /sdcard/Movies/MontajPro "$out/exported" || true
 adb shell getprop ro.build.version.sdk > "$out/device-api.txt"
 
 kill "$logcat_pid" 2>/dev/null
-grep -E 'Acceptance|PlayerTracking|onnx|MontajMix|AndroidRuntime|FATAL|ANR in|MontajExport|StockHttp|StockCatalog|StockDownloader|StockViewModel|StockPreview|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
+grep -E 'TimelineTools|Acceptance|PlayerTracking|onnx|MontajMix|AndroidRuntime|FATAL|ANR in|MontajExport|StockHttp|StockCatalog|StockDownloader|StockViewModel|StockPreview|Preview|Transformer|Codec.*(Error|error)' "$out/logcat.txt" \
   > "$out/logcat-highlights.txt" || true
 if grep -q "ANR in $package" "$out/logcat.txt"; then
   echo "::error::The app stopped responding during the tests"

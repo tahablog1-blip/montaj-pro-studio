@@ -82,6 +82,9 @@ internal fun TimelineToolsPanel(
     onFinalPreview: () -> Unit = {},
 ) {
     var noteDialog by remember { mutableStateOf<Int?>(null) }
+    androidx.compose.runtime.SideEffect {
+        android.util.Log.i("TimelineTools", "panel shows ${state.rangeInUs} ${state.rangeOutUs} tools ${System.identityHashCode(tools)}")
+    }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MpDimens.SpaceL)
             .padding(bottom = MpDimens.SpaceL).testTag("timeline-tools-panel"),
