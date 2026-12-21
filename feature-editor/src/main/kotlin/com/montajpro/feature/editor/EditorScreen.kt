@@ -673,6 +673,9 @@ private fun Transport(viewModel: EditorViewModel, timeline: TimelineState) {
 }
 
 /** The one-time hint shown the first time each tool opens. */
+/** How long a panel's tip stays before it goes by itself. */
+private const val TIP_SHOWN_MS = 7_000L
+
 private fun tipFor(panel: EditorPanel): Int? = when (panel) {
     EditorPanel.NONE, EditorPanel.PROJECT -> null
     EditorPanel.TEXT -> R.string.tip_text
@@ -730,6 +733,12 @@ private fun Controls(
         val tip = tipFor(state.panel)
         val seen = state.seenTips
         if (tip != null && seen != null && state.panel.name !in seen) {
+            // A tip is read once: it goes by itself after a few seconds, leaving the room to the panel.
+            val panelName = state.panel.name
+            LaunchedEffect(panelName) {
+                kotlinx.coroutines.delay(TIP_SHOWN_MS)
+                viewModel.markTipSeen(panelName)
+            }
             MpBanner(
                 message = stringResource(tip),
                 onDismiss = { viewModel.markTipSeen(state.panel.name) },

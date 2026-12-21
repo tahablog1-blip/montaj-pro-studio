@@ -8,6 +8,9 @@ import com.montajpro.studio.support.DeviceSetup
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.studio.support.TestMedia
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -128,6 +131,22 @@ class ProToolsTest {
             app.press("version-compare-close")
             app.press("panel-close")
         }
+        step("110-effects-fully-shown") {
+            app.clickFirstStartingWith("clip-VIDEO-")
+            app.tool("effects")
+            app.awaitTag("effect-grid")
+            // The tabs are words on one line, and the effects show at least two whole rows.
+            app.await("the effects tab to be chosen") { app.isSelected("look-tab-EFFECTS") }
+            val grid = compose.onNodeWithTag("effect-grid").fetchSemanticsNode().boundsInRoot
+            val density = compose.activity.resources.displayMetrics.density
+            assertTrue("effects grid only ${grid.height / density} dp high", grid.height / density >= 200f)
+            val tile = compose.onAllNodes(isEffectTile()).fetchSemanticsNodes().minBy { it.boundsInRoot.top }.boundsInRoot
+            assertTrue("the first effect is cut off", tile.bottom <= grid.bottom + 1f && tile.top >= grid.top - 1f)
+            val tabs = compose.onNodeWithTag("look-tab-EFFECTS").fetchSemanticsNode().boundsInRoot
+            val last = compose.onNodeWithTag("look-tab-TRANSITION").fetchSemanticsNode().boundsInRoot
+            assertTrue("the tabs are on more than one line", kotlin.math.abs(tabs.top - last.top) < 4f)
+            app.press("panel-close")
+        }
         step("109-pro-multicam") {
             app.tool("multicam")
             app.awaitTag("multicam-panel")
@@ -148,4 +167,10 @@ class ProToolsTest {
         app.screenshot("step-$name")
         Log.i("Acceptance", "PASS $name")
     }
+}
+
+/** An effect tile: "effect-" and the effect's own name in capitals. */
+private fun isEffectTile() = SemanticsMatcher("an effect tile") {
+    val tag = it.config.getOrNull(SemanticsProperties.TestTag) ?: return@SemanticsMatcher false
+    tag.startsWith("effect-") && tag.removePrefix("effect-").let { name -> name.isNotEmpty() && name == name.uppercase() }
 }

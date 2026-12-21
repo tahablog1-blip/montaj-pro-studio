@@ -71,6 +71,7 @@ import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpTextTabs
 import com.montajpro.ui.MpLabeledSlider
 import com.montajpro.ui.MpMotionControls
 import com.montajpro.ui.MpPrimaryButton
@@ -153,9 +154,8 @@ fun TextPanel(
                 Modifier.testTag("panel-close"),
             )
         }
-        MpChoiceRow(
+        MpTextTabs(
             options = TextTab.entries,
-            menu = false,
             selected = tab,
             label = { stringResource(it.labelRes) },
             onSelect = {

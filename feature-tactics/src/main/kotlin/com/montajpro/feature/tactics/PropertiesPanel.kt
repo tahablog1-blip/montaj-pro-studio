@@ -60,6 +60,7 @@ import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpDurationSlider
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpTextTabs
 import com.montajpro.ui.MpLabeledSlider
 import com.montajpro.ui.MpPrimaryButton
 import com.montajpro.ui.R
@@ -125,9 +126,8 @@ internal fun PropertiesPanel(viewModel: TacticStudioViewModel, state: StudioUiSt
         QuickColors(element.spec.style.color, "tactics-quick-color", allowNone = false, onChoose = { color ->
             if (color != null) viewModel.quickColor(color)
         })
-        MpChoiceRow(
+        MpTextTabs(
             options = StudioTab.entries,
-            menu = false,
             selected = state.tab,
             label = {
                 stringResource(

@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -85,6 +89,7 @@ import com.montajpro.ui.MpDurationSlider
 import com.montajpro.ui.MpIconAction
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpTextTabs
 import com.montajpro.ui.MpLabeledSlider
 import com.montajpro.ui.MpMotionControls
 import com.montajpro.ui.R
@@ -200,9 +205,8 @@ private fun LookBody(
     val tab = if (requestedTab in tabs) requestedTab else LookTab.EFFECTS
     Column(modifier.fillMaxSize().padding(horizontal = MpDimens.SpaceM)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MpChoiceRow(
+            MpTextTabs(
                 options = tabs,
-                menu = false,
                 selected = tab,
                 label = {
                     stringResource(
@@ -314,7 +318,7 @@ private fun Effects(
         .filter { !starredOnly || favoriteKey(KIND_EFFECT, it.name) in favorites }
         .sortedBy { it.category }
 
-    Column(modifier) {
+    ScrollingBody(modifier) { grid ->
         CategoryBar(starredOnly, { starredOnly = it }) {
             MpChoiceRow(
                 options = listOf<EffectCategory?>(null) + EffectCategory.entries,
@@ -326,7 +330,7 @@ private fun Effects(
         if (starredOnly && shown.isEmpty()) Hint(stringResource(R.string.look_favorites_empty))
         LazyVerticalGrid(
             columns = GridCells.Adaptive(76.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth().testTag("effect-grid"),
+            modifier = grid.fillMaxWidth().testTag("effect-grid"),
             horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
             verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
         ) {
@@ -415,7 +419,7 @@ private fun Filters(
             .filter { !starredOnly || favoriteKey(KIND_FILTER, it.name) in favorites }
             .sortedBy { it.category }
     }
-    Column(modifier) {
+    ScrollingBody(modifier) { grid ->
         CategoryBar(starredOnly, { starredOnly = it }) {
             MpChoiceRow(
                 options = listOf<FilterCategory?>(null) + FilterCategory.entries,
@@ -428,7 +432,7 @@ private fun Filters(
         if (starredOnly && shown.size == 1) Hint(stringResource(R.string.look_favorites_empty))
         LazyVerticalGrid(
             columns = GridCells.Adaptive(76.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth().testTag("filter-grid"),
+            modifier = grid.fillMaxWidth().testTag("filter-grid"),
             horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
             verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
         ) {
@@ -534,7 +538,7 @@ private fun Transitions(
     }
     // A mixing change needs a picture to leave from: the same frame, turned violet.
     val leaving = remember(frame) { frame?.let(::violet) }
-    Column(modifier) {
+    ScrollingBody(modifier) { grid ->
         if (isFirstClip) {
             Hint(stringResource(R.string.look_first_clip))
             return@Column
@@ -551,7 +555,7 @@ private fun Transitions(
         if (starredOnly && shown.size == 1) Hint(stringResource(R.string.look_favorites_empty))
         LazyVerticalGrid(
             columns = GridCells.Adaptive(76.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth().testTag("transition-grid"),
+            modifier = grid.fillMaxWidth().testTag("transition-grid"),
             horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
             verticalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
         ) {
@@ -775,4 +779,23 @@ private fun ApplyAll(onClick: () -> Unit) {
         onClick,
         Modifier.testTag("look-apply-all"),
     )
+}
+
+/** Space kept under and over a grid of looks for its categories, strength and buttons. */
+private val GRID_RESERVED = 190.dp
+
+/** A grid of looks always shows at least two rows; with less room the whole tab scrolls. */
+private val MIN_GRID = 214.dp
+
+/**
+ * A tab with a grid of looks: the grid takes the room left by the controls around it, and never
+ * less than [MIN_GRID]; on a short screen the tab scrolls to bring the controls under it into view.
+ */
+@Composable
+private fun ScrollingBody(modifier: Modifier, content: @Composable ColumnScope.(grid: Modifier) -> Unit) {
+    BoxWithConstraints(modifier) {
+        val room = if (maxHeight == Dp.Infinity) MIN_GRID * 2 else maxHeight - GRID_RESERVED
+        val grid = Modifier.height(maxOf(MIN_GRID, room))
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content(grid) }
+    }
 }

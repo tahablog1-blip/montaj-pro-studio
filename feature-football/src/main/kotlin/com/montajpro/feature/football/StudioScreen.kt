@@ -84,6 +84,7 @@ import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpEmptyState
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpTextTab
 import com.montajpro.ui.MpPrimaryButton
 import com.montajpro.ui.R
 
@@ -320,7 +321,8 @@ private fun Tabs(state: BrowseState) {
                 StudioTab.Favorites -> "favorites"
                 StudioTab.Mine -> "mine"
             }
-            FilterChip(
+            MpTextTab(
+                text = label,
                 selected = state.tab == tab,
                 onClick = {
                     focus.clearFocus()
@@ -331,12 +333,7 @@ private fun Tabs(state: BrowseState) {
                     // Another section is read from its top, not from where the last one was left.
                     state.grid.requestScrollToItem(0)
                 },
-                label = { Text(label, maxLines = 1) },
                 modifier = Modifier.testTag("fb-tab-$tag"),
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MpColors.Violet,
-                    selectedLabelColor = Color.White,
-                ),
             )
         }
     }

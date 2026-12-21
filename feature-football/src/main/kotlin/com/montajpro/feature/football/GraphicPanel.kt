@@ -69,6 +69,7 @@ import com.montajpro.ui.MpColors
 import com.montajpro.ui.MpDimens
 import com.montajpro.ui.MpIconButton
 import com.montajpro.ui.MpIcons
+import com.montajpro.ui.MpTextTabs
 import com.montajpro.ui.MpLabeledSlider
 import com.montajpro.ui.MpTextDialog
 import com.montajpro.ui.R
@@ -184,9 +185,8 @@ fun GraphicPanel(
                 tint = MpColors.VioletLight,
             )
         }
-        MpChoiceRow(
+        MpTextTabs(
             options = PanelTab.entries,
-            menu = false,
             selected = tab,
             label = {
                 stringResource(
