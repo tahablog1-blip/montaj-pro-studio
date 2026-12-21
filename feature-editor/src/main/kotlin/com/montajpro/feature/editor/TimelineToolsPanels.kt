@@ -117,7 +117,7 @@ internal fun TimelineToolsPanel(
         ) {
             Hint(R.string.tt_range_hint)
             MpActionRow {
-                MpActionButton(MpIcons.TrimStart, stringResource(R.string.tt_mark_in), tools::markIn, Modifier.testTag("tt-mark-in"))
+                MpActionButton(MpIcons.TrimStart, stringResource(R.string.tt_mark_in), { android.util.Log.i("TimelineTools", "mark-in tapped"); tools.markIn() }, Modifier.testTag("tt-mark-in"))
                 MpActionButton(MpIcons.TrimEnd, stringResource(R.string.tt_mark_out), tools::markOut, Modifier.testTag("tt-mark-out"))
                 MpActionButton(MpIcons.Close, stringResource(R.string.tt_clear_range), tools::clearRange, enabled = state.rangeInUs != null || state.rangeOutUs != null)
             }
