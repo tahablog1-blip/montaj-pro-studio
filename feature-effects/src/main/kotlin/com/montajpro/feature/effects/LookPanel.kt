@@ -541,7 +541,7 @@ private fun Transitions(
     ScrollingBody(modifier) { grid ->
         if (isFirstClip) {
             Hint(stringResource(R.string.look_first_clip))
-            return@Column
+            return@ScrollingBody
         }
         CategoryBar(starredOnly, { starredOnly = it }) {
             MpChoiceRow(
