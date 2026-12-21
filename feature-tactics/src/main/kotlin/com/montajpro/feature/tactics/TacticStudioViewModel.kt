@@ -1785,7 +1785,8 @@ class TacticStudioViewModel @Inject constructor(
         val current = project ?: return
         if (working) return
         preview.pause()
-        val position = preview.positionUs.value
+        // At the very end of the film nothing is on screen any more: the last frame is saved instead.
+        val position = preview.positionUs.value.coerceAtMost(current.durationUs - FRAME_US).coerceAtLeast(0)
         val size = ExportMath.frameSize(current, PNG_SHORT_SIDE)
         val cues = state.value.cues
         viewModelScope.launch {
