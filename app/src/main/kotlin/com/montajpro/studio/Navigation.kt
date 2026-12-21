@@ -376,7 +376,10 @@ private fun NewProject(
     }
 }
 
-/** A match video is chosen and made into a project, and the tactics studio opens on it. */
+/** How long a photo chosen for an analysis stays on the film: time for arrows and runs to move. */
+private const val ANALYSIS_PHOTO_US = 10_000_000L
+
+/** A match video or photo is chosen and made into a project, and the tactics studio opens on it. */
 @Composable
 private fun NewAnalysis(
     onCreated: (String) -> Unit,
@@ -394,9 +397,9 @@ private fun NewAnalysis(
 
     when (val current = state) {
         NewProjectState.Choosing -> MediaPickerScreen(
-            request = PickerRequest(setOf(MediaKind.VIDEO)),
+            request = PickerRequest(setOf(MediaKind.VIDEO, MediaKind.IMAGE)),
             title = stringResource(R.string.tactics_pick_video),
-            onConfirm = { viewModel.create(name, it) },
+            onConfirm = { viewModel.create(name, it, photoUs = ANALYSIS_PHOTO_US) },
             onClose = onClose,
         )
 

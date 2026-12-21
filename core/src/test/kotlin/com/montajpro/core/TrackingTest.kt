@@ -12,6 +12,7 @@ import com.montajpro.core.tracking.LiveFollow
 import com.montajpro.core.tracking.LensPicture
 import com.montajpro.core.tracking.FilmPoint
 import com.montajpro.core.render.RenderPlanner
+import com.montajpro.core.model.DEFAULT_IMAGE_US
 import com.montajpro.core.model.Project
 import com.montajpro.core.export.FrameSize
 import com.montajpro.core.engine.EditResult
@@ -513,7 +514,7 @@ class TrackingTest {
     }
 
     @Test
-    fun onlyVideoUnderThePlayheadCanBeFollowed() {
+    fun videoAndPhotosUnderThePlayheadCanBeFollowed() {
         val e = editor()
         val project = e.appendToMain(Project("p", "t"), listOf(video("m", 4, W, H), image("still"))).ok()
         val plan = RenderPlanner.plan(project)!!
@@ -521,7 +522,11 @@ class TrackingTest {
         val inside = FollowTarget.at(plan, film, 1_000_000)!!
         assertEquals(1_000_000, inside.fromUs)
         assertEquals(4_000_000, inside.toUs)
-        assertEquals(null, FollowTarget.at(plan, film, 4_500_000))
+        // A photo is followed through its own length, as a video whose picture never changes.
+        val still = FollowTarget.at(plan, film, 4_500_000)!!
+        assertEquals(500_000, still.fromUs)
+        assertEquals(DEFAULT_IMAGE_US, still.toUs)
+        assertEquals(4_500_000, still.filmUs(still.fromUs))
         assertEquals(null, FollowTarget.at(plan, film, project.durationUs + 1))
     }
 

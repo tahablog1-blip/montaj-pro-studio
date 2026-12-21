@@ -46,7 +46,8 @@ class FollowTarget private constructor(
         fun at(plan: RenderPlan, film: FrameSize, filmUs: Long, longestUs: Long = LONGEST_US): FollowTarget? {
             val segment = plan.video.lastOrNull { it.startUs <= filmUs } ?: return null
             if (filmUs >= segment.startUs + segment.durationUs) return null
-            if (segment.media.kind != MediaKind.VIDEO) return null
+            // A photo is followed like a video whose picture never changes.
+            if (segment.media.kind == MediaKind.AUDIO) return null
             val from = segment.inUs + (filmUs - segment.startUs)
             return FollowTarget(
                 segment, StageTimeline(plan.video), film, from, minOf(segment.outUs, from + longestUs),

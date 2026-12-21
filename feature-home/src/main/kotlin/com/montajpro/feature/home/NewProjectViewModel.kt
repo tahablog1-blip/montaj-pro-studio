@@ -32,12 +32,12 @@ class NewProjectViewModel @Inject constructor(
     private val mutableState = MutableStateFlow<NewProjectState>(NewProjectState.Choosing)
     val state: StateFlow<NewProjectState> = mutableState.asStateFlow()
 
-    fun create(name: String, media: List<MediaRef>) {
+    fun create(name: String, media: List<MediaRef>, photoUs: Long? = null) {
         if (media.isEmpty() || mutableState.value == NewProjectState.Creating) return
         mutableState.value = NewProjectState.Creating
         viewModelScope.launch {
             mutableState.value = try {
-                NewProjectState.Created(createProject(name, media).id)
+                NewProjectState.Created(createProject(name, media, photoUs).id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

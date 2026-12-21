@@ -27,6 +27,9 @@ enum class TestMedia(
      * elsewhere, so that the other tests find the library they were written for.
      */
     WALK("montaj_walk.mp4", "video/mp4", "DCIM/MontajTest", everywhere = false),
+
+    /** The first frame of [WALK] as a photo, for analysing a still. */
+    WALK_PHOTO("montaj_walk_photo.jpg", "image/jpeg", "Pictures/MontajTest", everywhere = false),
     ;
 
     /** Puts the file in the device library once. Never deletes: saved projects point at it. */

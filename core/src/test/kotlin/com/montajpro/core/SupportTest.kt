@@ -5,6 +5,7 @@ import com.montajpro.core.audio.PeakAccumulator
 import com.montajpro.core.codec.ProjectCodec
 import com.montajpro.core.codec.ProjectFormatException
 import com.montajpro.core.domain.AddMedia
+import com.montajpro.core.domain.LengthenPhotos
 import com.montajpro.core.domain.SubtitleExchange
 import com.montajpro.core.export.ExportMath
 import com.montajpro.core.export.FrameSize
@@ -178,5 +179,13 @@ class MathTest {
         val p = AddMedia(e)(Project("p", "n"), listOf(video("a", 3), audio("s", 9), image("i")), 0)
         assertEquals(2, p.mainTrack.clips.size)
         assertEquals(1, p.tracks.single { it.type == TrackType.MUSIC }.clips.size)
+    }
+
+    @Test fun `photos for an analysis stay ten seconds and videos keep their length`() {
+        val e = editor()
+        val added = AddMedia(e)(Project("p", "n"), listOf(image("i"), video("a", 3), image("j")), 0)
+        val p = LengthenPhotos(e)(added, 10 * US_PER_SECOND)
+        assertEquals(listOf(10 * US_PER_SECOND, 3 * US_PER_SECOND, 10 * US_PER_SECOND), p.mainTrack.clips.map { it.durationUs })
+        assertEquals(23 * US_PER_SECOND, p.durationUs)
     }
 }

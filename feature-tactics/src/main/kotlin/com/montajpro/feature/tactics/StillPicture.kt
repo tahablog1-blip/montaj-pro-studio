@@ -2,12 +2,12 @@ package com.montajpro.feature.tactics
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import com.montajpro.ai.UprightPicture
 import com.montajpro.core.model.MediaKind
 import com.montajpro.core.model.Project
 
@@ -20,7 +20,8 @@ internal object StillPicture {
         val media = clip.media ?: return
         val uri = Uri.parse(media.uri)
         val picture: Bitmap = when (media.kind) {
-            MediaKind.IMAGE -> context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            // Turned as the camera noted, as the film shows it.
+            MediaKind.IMAGE -> UprightPicture.decode(context, uri, longest = maxOf(width, height) * 2)
             MediaKind.VIDEO -> {
                 // Close enough for a still: the clip's own speed, without its speed curve.
                 val sourceUs = clip.sourceInUs + (positionUs - clip.startUs) * clip.speedPercent / 100

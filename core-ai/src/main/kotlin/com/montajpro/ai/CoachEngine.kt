@@ -2,7 +2,6 @@ package com.montajpro.ai
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.net.Uri
 import android.util.Log
 import com.montajpro.core.coach.CoachClient
 import com.montajpro.core.coach.CoachException
@@ -50,14 +49,16 @@ class CoachEngine @Inject constructor(
         onStep: (CoachStep, Float) -> Unit,
     ): CoachReading = withContext(Dispatchers.Default) {
         val key = keys.get(provider) ?: throw CoachException(CoachProblem.KEY_REJECTED, "no key")
-        val endUs = minOf(target.toUs, target.fromUs + lengthUs)
+        // A photo has one picture to read, however long it stays on the film.
+        val still = target.segment.media.kind == com.montajpro.core.model.MediaKind.IMAGE
+        val endUs = if (still) target.fromUs else minOf(target.toUs, target.fromUs + lengthUs)
         val span = max(1L, endUs - target.fromUs)
         val stepUs = max(500_000L, span / PICTURES)
         val frames = ArrayList<CoachFrame>()
         val pictures = ArrayList<ByteArray>()
         onStep(CoachStep.READING_VIDEO, 0f)
         tracking.withDetector { detector ->
-            VideoFrames(context, Uri.parse(target.segment.media.uri)).read(target.fromUs, endUs, stepUs) { us, picture ->
+            framesOf(context, target.segment.media).read(target.fromUs, endUs, stepUs) { us, picture ->
                 if (frames.size >= PICTURES) return@read false
                 val small = ArrayPicture.copyOf(picture, widest(picture.width, picture.height))
                 frames += CoachScan.frame(detector, small, (us - target.fromUs) / 1e6)

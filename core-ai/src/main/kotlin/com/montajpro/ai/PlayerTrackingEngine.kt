@@ -1,7 +1,6 @@
 package com.montajpro.ai
 
 import android.content.Context
-import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import com.montajpro.core.tracking.FollowOutcome
@@ -42,7 +41,7 @@ class PlayerTrackingEngine @Inject constructor(@ApplicationContext private val c
     ): List<FollowOutcome> = withContext(Dispatchers.Default) {
         val started = SystemClock.elapsedRealtime()
         detector().use { (detector, threads) ->
-            val frames = VideoFrames(context, Uri.parse(target.segment.media.uri))
+            val frames = framesOf(context, target.segment.media)
             val outcomes = PlayerFollowing.followMany(detector, frames, target, requests, stopRequested, onProgress, way, onLive)
             val seconds = (SystemClock.elapsedRealtime() - started) / 1000f
             Log.i(TAG, "Followed ${requests.size} ($way) in ${seconds}s on $threads threads: " +
@@ -62,7 +61,7 @@ class PlayerTrackingEngine @Inject constructor(@ApplicationContext private val c
     suspend fun spot(target: FollowTarget, onPicture: (LensPicture) -> Unit = {}): List<Spotted>? = withContext(Dispatchers.Default) {
         val started = SystemClock.elapsedRealtime()
         detector().use { (detector, _) ->
-            val found = PlayerSpotting.spot(detector, VideoFrames(context, Uri.parse(target.segment.media.uri)), target, onPicture)
+            val found = PlayerSpotting.spot(detector, framesOf(context, target.segment.media), target, onPicture)
             Log.i(TAG, "Spotted ${found?.size} in ${(SystemClock.elapsedRealtime() - started) / 1000f}s")
             found
         }
@@ -70,7 +69,7 @@ class PlayerTrackingEngine @Inject constructor(@ApplicationContext private val c
 
     /** The frame under a tool waiting for a touch, for the lens above the finger. */
     suspend fun picture(target: FollowTarget): LensPicture? = withContext(Dispatchers.Default) {
-        PlayerSpotting.picture(VideoFrames(context, Uri.parse(target.segment.media.uri)), target)
+        PlayerSpotting.picture(framesOf(context, target.segment.media), target)
     }
 
     /** Runs [block] with the player finder loaded, and closes it after. */

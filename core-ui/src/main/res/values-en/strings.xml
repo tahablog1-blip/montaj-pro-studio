@@ -1233,7 +1233,7 @@
     <string name="text_scripture_note">Quran text cannot be edited. You can change its Quranic font, size, colour and place.</string>
     <string name="tactics_title">Tactical analysis</string>
     <string name="tactics_home">Tactical analysis studio</string>
-    <string name="tactics_pick_video">Choose the match video</string>
+    <string name="tactics_pick_video">Choose a photo or video to analyse</string>
     <string name="tactics_project_name">Analysis %1$s</string>
     <string name="tactics_elements">Elements: %1$d</string>
     <string name="tactics_elements_title">Elements</string>
@@ -1282,7 +1282,7 @@
     <string name="tactics_follow_stop">Stop and keep</string>
     <string name="tactics_follow_attach">Attach to a player</string>
     <string name="tactics_follow_again">Follow from here</string>
-    <string name="tactics_follow_no_video">There is no video at this moment to follow a player in.</string>
+    <string name="tactics_follow_no_video">There is no photo or video at this moment to follow a player in.</string>
     <string name="tactics_follow_nobody">No player found there. Touch the player’s body, or pick a moment where he is clear.</string>
     <string name="tactics_follow_unreadable">This video could not be read for following.</string>
     <string name="tactics_follow_lost_at_once">He was lost at once. Try a moment where he is alone and clear.</string>
@@ -1586,7 +1586,7 @@
     <string name="coach_problem_refused">The service declined to analyse this part. Try another part.</string>
     <string name="coach_problem_network">No internet connection, or it dropped during the analysis.</string>
     <string name="coach_problem_unreadable">An answer came that could not be read. Try again.</string>
-    <string name="coach_problem_no_video">There is no readable video at the playhead.</string>
+    <string name="coach_problem_no_video">There is no readable photo or video at the playhead.</string>
     <string name="tactics_auto_card">Auto analysis</string>
     <string name="tactics_auto_title">Automatic tactical analysis</string>
     <string name="tactics_auto_choose">Choose the analysis</string>

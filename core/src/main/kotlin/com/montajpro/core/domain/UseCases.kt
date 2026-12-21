@@ -21,9 +21,11 @@ class CreateProjectWithMedia(
     private val repository: ProjectRepository,
     private val editor: TimelineEditor,
 ) {
-    suspend operator fun invoke(name: String, media: List<MediaRef>): Project {
+    /** With [photoUs], each photo stays that long on the film, as a base to draw an analysis on. */
+    suspend operator fun invoke(name: String, media: List<MediaRef>, photoUs: Long? = null): Project {
         val empty = repository.create(name, AspectRatio.ORIGINAL)
-        val filled = AddMedia(editor)(empty, media, atUs = 0)
+        var filled = AddMedia(editor)(empty, media, atUs = 0)
+        if (photoUs != null) filled = LengthenPhotos(editor)(filled, photoUs)
         repository.save(filled)
         return filled
     }
@@ -53,6 +55,21 @@ class CreateQuranVideo(
         val built = QuranVideoBuilder(editor, text, fitter).build(empty, request)
         repository.save(built)
         return built
+    }
+}
+
+/** Makes every photo of the main track last [lengthUs], so a drawing on it has time to move. */
+class LengthenPhotos(private val editor: TimelineEditor) {
+    operator fun invoke(project: Project, lengthUs: Long): Project {
+        var result = project
+        val photos = project.mainTrack.clips.filter { it.media?.kind == com.montajpro.core.model.MediaKind.IMAGE }.map { it.id }
+        for (id in photos) {
+            val clip = result.mainTrack.clips.firstOrNull { it.id == id } ?: continue
+            val more = lengthUs - clip.durationUs
+            if (more == 0L) continue
+            (editor.trimEnd(result, id, more) as? EditResult.Success)?.let { result = it.project }
+        }
+        return result
     }
 }
 

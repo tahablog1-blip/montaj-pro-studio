@@ -1233,7 +1233,7 @@
     <string name="text_scripture_note">نص قرآني لا يمكن تعديله. يمكنك تغيير خطه من خطوط المصحف، ومقاسه ولونه ومكانه.</string>
     <string name="tactics_title">التحليل التكتيكي</string>
     <string name="tactics_home">استوديو التحليل التكتيكي</string>
-    <string name="tactics_pick_video">اختر فيديو المباراة</string>
+    <string name="tactics_pick_video">اختر صورة أو فيديو للتحليل</string>
     <string name="tactics_project_name">تحليل %1$s</string>
     <string name="tactics_elements">العناصر: %1$d</string>
     <string name="tactics_elements_title">العناصر</string>
@@ -1282,7 +1282,7 @@
     <string name="tactics_follow_stop">إيقاف وحفظ ما تم</string>
     <string name="tactics_follow_attach">اربطه بلاعب</string>
     <string name="tactics_follow_again">تتبع من هنا</string>
-    <string name="tactics_follow_no_video">لا يوجد فيديو في هذه اللحظة لتتبع لاعب فيه.</string>
+    <string name="tactics_follow_no_video">لا توجد صورة أو فيديو في هذه اللحظة لتتبع لاعب فيه.</string>
     <string name="tactics_follow_nobody">لم أجد لاعباً هنا. المس جسم اللاعب نفسه، أو اختر لحظة يظهر فيها بوضوح.</string>
     <string name="tactics_follow_unreadable">تعذرت قراءة هذا الفيديو للتتبع.</string>
     <string name="tactics_follow_lost_at_once">ضاع اللاعب فوراً. جرّب لحظة يكون فيها منفرداً وواضحاً.</string>
@@ -1586,7 +1586,7 @@
     <string name="coach_problem_refused">امتنعت الخدمة عن تحليل هذا الجزء. جرّب جزءاً آخر.</string>
     <string name="coach_problem_network">لا يوجد اتصال بالإنترنت، أو انقطع أثناء التحليل.</string>
     <string name="coach_problem_unreadable">وصل رد لا يمكن قراءته. حاول مرة أخرى.</string>
-    <string name="coach_problem_no_video">لا يوجد فيديو عند المؤشر يمكن قراءته.</string>
+    <string name="coach_problem_no_video">لا توجد صورة أو فيديو عند المؤشر يمكن قراءته.</string>
     <string name="tactics_auto_card">تحليل تلقائي</string>
     <string name="tactics_auto_title">تحليل تكتيكي تلقائي</string>
     <string name="tactics_auto_choose">اختر التحليل</string>
