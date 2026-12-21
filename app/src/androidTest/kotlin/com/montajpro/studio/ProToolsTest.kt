@@ -147,6 +147,7 @@ class ProToolsTest {
             val last = compose.onNodeWithTag("look-tab-TRANSITION").fetchSemanticsNode().boundsInRoot
             assertTrue("the tabs are on more than one line", kotlin.math.abs(tabs.top - last.top) < 4f)
             app.press("panel-close")
+            app.tool("deselect", ifPresent = true)
         }
         step("109-pro-multicam") {
             app.tool("multicam")

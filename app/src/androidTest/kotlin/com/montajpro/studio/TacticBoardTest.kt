@@ -31,7 +31,7 @@ class TacticBoardTest {
     fun aBoardOpensInTheStudio() {
         step("80-board-open") {
             app.awaitTag("home-board")
-            app.click("home-board")
+            app.press("home-board")
             app.awaitTag("board-create")
         }
         step("81-board-choose") {

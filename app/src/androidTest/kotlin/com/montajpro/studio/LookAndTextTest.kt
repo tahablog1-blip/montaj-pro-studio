@@ -182,7 +182,7 @@ class LookAndTextTest {
 
     /** The vignette is full until 1.6 s into the clip and gone by 2.4 s. */
     private fun effectKeyframesAndPreset() {
-        app.click("effect-settings")
+        app.press("effect-settings")
         app.awaitTag("effect-settings-list")
         setSlider("slider-STRENGTH", 100f)
         setSlider("slider-OPACITY", 90f)
