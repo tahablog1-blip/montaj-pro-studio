@@ -9,8 +9,9 @@ object Envelope {
         volumePercent: Int,
         fadeInUs: Long,
         fadeOutUs: Long,
+        points: List<com.montajpro.core.model.VolumePoint> = emptyList(),
     ): Float {
-        var gain = volumePercent / 100f
+        var gain = volumePercent / 100f * pointLevel(points, positionUs)
         if (fadeInUs > 0 && positionUs < fadeInUs) {
             gain *= positionUs.coerceAtLeast(0).toFloat() / fadeInUs
         }
@@ -19,6 +20,23 @@ object Envelope {
             gain *= remaining.coerceAtLeast(0).toFloat() / fadeOutUs
         }
         return gain
+    }
+
+    /** The level the points give at [positionUs], as a factor: 1 with no points, held flat past the ends. */
+    fun pointLevel(points: List<com.montajpro.core.model.VolumePoint>, positionUs: Long): Float {
+        if (points.isEmpty()) return 1f
+        val first = points.first()
+        if (positionUs <= first.atUs) return first.percent / 100f
+        for (i in 1 until points.size) {
+            val b = points[i]
+            if (positionUs <= b.atUs) {
+                val a = points[i - 1]
+                val span = (b.atUs - a.atUs).coerceAtLeast(1)
+                val t = (positionUs - a.atUs).toFloat() / span
+                return (a.percent + (b.percent - a.percent) * t) / 100f
+            }
+        }
+        return points.last().percent / 100f
     }
 }
 

@@ -2,8 +2,11 @@
 
 package com.montajpro.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -29,6 +33,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,13 +43,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import kotlinx.coroutines.delay
 
 @Composable
 fun MpIconButton(
@@ -55,8 +70,144 @@ fun MpIconButton(
     enabled: Boolean = true,
     tint: Color = MpColors.OnSurface,
 ) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(MpDimens.Touch)) {
-        Icon(icon, contentDescription = description, tint = if (enabled) tint else tint.copy(alpha = 0.35f))
+    MpIconAction(icon, description, onClick, modifier, enabled = enabled, tint = tint, filled = false)
+}
+
+/** How an icon action looks: a plain icon, a soft circle, the brand colour, or a warning red. */
+enum class MpActionStyle { PLAIN, TONAL, PRIMARY, DANGER }
+
+/**
+ * A button that is only an icon. Its name is read out by TalkBack, and a long press shows it
+ * above the button, so no button needs words on it to be understood.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MpIconAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    style: MpActionStyle = MpActionStyle.TONAL,
+    tint: Color? = null,
+    filled: Boolean = true,
+) {
+    val haptics = LocalHapticFeedback.current
+    var named by remember { mutableStateOf(false) }
+    val chosen = if (filled) style else MpActionStyle.PLAIN
+    val (back, fore) = actionColors(chosen, tint)
+    Box(
+        modifier = modifier
+            .size(MpDimens.Touch)
+            .semantics { contentDescription = label }
+            .alpha(if (enabled) 1f else 0.35f)
+            .clip(CircleShape)
+            .combinedClickable(
+                enabled = enabled,
+                role = Role.Button,
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    named = true
+                },
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(if (chosen == MpActionStyle.PLAIN) MpDimens.Touch else 40.dp).clip(CircleShape).background(back),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = fore, modifier = Modifier.size(22.dp))
+        }
+        if (named) NameTip(label) { named = false }
+    }
+}
+
+/**
+ * An icon in a soft circle with its name in small letters under it. Rows of these replace
+ * buttons that were only words, and they look like the editor's tool bar.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MpActionButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    style: MpActionStyle = MpActionStyle.TONAL,
+    selected: Boolean = false,
+) {
+    val haptics = LocalHapticFeedback.current
+    var named by remember { mutableStateOf(false) }
+    val (back, fore) = actionColors(if (selected) MpActionStyle.PRIMARY else style, null)
+    Column(
+        modifier = modifier
+            .alpha(if (enabled) 1f else 0.35f)
+            .clip(MaterialTheme.shapes.medium)
+            .combinedClickable(
+                enabled = enabled,
+                role = Role.Button,
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    named = true
+                },
+                onClick = onClick,
+            )
+            .widthIn(min = 64.dp, max = 96.dp)
+            .padding(horizontal = MpDimens.SpaceXs, vertical = MpDimens.SpaceXs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(back), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = fore, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (style == MpActionStyle.DANGER) MpColors.Danger else MpColors.OnSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+        if (named) NameTip(label) { named = false }
+    }
+}
+
+/** A row of [MpActionButton]s that scrolls sideways when it does not fit. */
+@Composable
+fun MpActionRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceXs),
+        verticalAlignment = Alignment.Top,
+    ) { content() }
+}
+
+@Composable
+private fun actionColors(style: MpActionStyle, tint: Color?): Pair<Brush, Color> = when (style) {
+    MpActionStyle.PLAIN -> SolidColor(Color.Transparent) to (tint ?: MpColors.OnSurface)
+    MpActionStyle.TONAL -> SolidColor(MpColors.SurfaceHigh) to (tint ?: MpColors.OnSurface)
+    MpActionStyle.PRIMARY -> MpColors.Identity to Color.White
+    MpActionStyle.DANGER -> SolidColor(MpColors.Danger.copy(alpha = 0.16f)) to MpColors.Danger
+}
+
+/** The button's name, shown above it for a moment after a long press. */
+@Composable
+private fun NameTip(label: String, onGone: () -> Unit) {
+    LaunchedEffect(label) {
+        delay(1600)
+        onGone()
+    }
+    Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -120), onDismissRequest = onGone) {
+        Box(
+            Modifier
+                .clip(MaterialTheme.shapes.small)
+                .background(MpColors.OnSurface)
+                .padding(horizontal = MpDimens.SpaceM, vertical = MpDimens.SpaceXs),
+        ) {
+            Text(label, color = MpColors.Background, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
     }
 }
 
@@ -142,36 +293,6 @@ fun MpEmptyState(
     }
 }
 
-/** A horizontally scrolling single-choice row. */
-@Composable
-fun <T> MpChoiceRow(
-    options: List<T>,
-    selected: T?,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: (T) -> Boolean = { true },
-) {
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(MpDimens.SpaceS),
-    ) {
-        options.forEach { option ->
-            FilterChip(
-                selected = option == selected,
-                enabled = enabled(option),
-                onClick = { onSelect(option) },
-                label = { Text(label(option), maxLines = 1) },
-                modifier = Modifier.heightIn(min = 40.dp),
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MpColors.Violet,
-                    selectedLabelColor = Color.White,
-                ),
-            )
-        }
-    }
-}
-
 @Composable
 fun MpLabeledSlider(
     label: String,
@@ -182,24 +303,33 @@ fun MpLabeledSlider(
     valueText: String = value.toString(),
     onChangeFinished: () -> Unit = {},
     resetTo: Int? = null,
+    enabled: Boolean = true,
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-            if (resetTo != null && value != resetTo) {
-                TextButton(onClick = {
-                    onChange(resetTo)
-                    onChangeFinished()
-                }) { Text(stringResource(R.string.common_reset)) }
+            if (enabled && resetTo != null && value != resetTo) {
+                MpIconAction(
+                    MpIcons.Reset,
+                    stringResource(R.string.common_reset),
+                    onClick = {
+                        onChange(resetTo)
+                        onChangeFinished()
+                    },
+                    style = MpActionStyle.PLAIN,
+                    tint = MpColors.Muted,
+                )
             }
-            // Numbers stay left-to-right inside Arabic text.
-            Text("\u2066$valueText\u2069", style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
+            // Isolated, so a bare number reads left to right and "0.5 ث" keeps its Arabic order.
+            Text("\u2068$valueText\u2069", style = MaterialTheme.typography.labelMedium, color = MpColors.Muted)
         }
         Slider(
             value = value.toFloat().coerceIn(range.first.toFloat(), range.last.toFloat()),
             onValueChange = { onChange(Math.round(it)) },
             valueRange = range.first.toFloat()..range.last.toFloat(),
             onValueChangeFinished = onChangeFinished,
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = label },
         )
     }
 }
@@ -215,7 +345,7 @@ fun MpConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Text(body) },
+        text = { Text(body, Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel, color = MpColors.Danger) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
@@ -236,7 +366,7 @@ fun MpTextDialog(
             OutlinedTextField(value = value, onValueChange = { value = it.take(80) }, singleLine = true, label = { Text(title) })
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(value.trim()) }, enabled = value.isNotBlank()) {
+            TextButton(onClick = { onConfirm(value.trim()) }, enabled = value.isNotBlank(), modifier = Modifier.testTag("text-dialog-save")) {
                 Text(stringResource(R.string.common_save))
             }
         },

@@ -36,6 +36,9 @@ enum class PickerTab(val kind: MediaKind?) {
     IMAGE(MediaKind.IMAGE),
     AUDIO(MediaKind.AUDIO),
     FILES(null),
+
+    /** The free online library; the only tab that uses the network. */
+    LIBRARY(null),
 }
 
 sealed interface PickerMessage {
@@ -62,6 +65,8 @@ data class PickerUiState(
     val documents: List<MediaRef> = emptyList(),
     val checking: Set<String> = emptySet(),
     val message: PickerMessage? = null,
+    /** Sound files the user starred, by uri. */
+    val starred: Set<String> = emptySet(),
 ) {
     val tabs: List<PickerTab>
         get() = PickerTab.entries.filter { it.kind == null || it.kind in request.kinds }
@@ -72,8 +77,16 @@ class MediaPickerViewModel @Inject constructor(
     private val library: MediaLibrary,
     private val probe: MediaProbe,
     val thumbnails: ThumbnailLoader,
+    private val settings: com.montajpro.core.domain.SettingsRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
+
+    /** Stars or unstars a sound file. */
+    fun toggleStar(uri: String) {
+        viewModelScope.launch {
+            settings.update { it.toggleFavorite(com.montajpro.core.domain.AppSettings.musicKey(uri)) }
+        }
+    }
 
     private val mutableState = MutableStateFlow(PickerUiState())
     val state: StateFlow<PickerUiState> = mutableState.asStateFlow()
@@ -84,10 +97,22 @@ class MediaPickerViewModel @Inject constructor(
     /** Checks run one after another so that the numbers follow the order of the taps. */
     private val probing = Mutex()
 
+    init {
+        viewModelScope.launch {
+            settings.settings.collect { latest ->
+                val starred = latest.favorites.filter { it.startsWith(MUSIC_PREFIX) }.map { it.removePrefix(MUSIC_PREFIX) }.toSet()
+                if (starred != state.value.starred) {
+                    mutableState.update { it.copy(starred = starred) }
+                    applyFilters()
+                }
+            }
+        }
+    }
+
     fun start(request: PickerRequest) {
         all = emptyList()
         val initial = PickerUiState(request = request)
-        mutableState.value = initial.copy(tab = initial.tabs.first())
+        mutableState.value = initial.copy(tab = initial.tabs.first(), starred = state.value.starred)
     }
 
     fun selectTab(tab: PickerTab) {
@@ -150,7 +175,13 @@ class MediaPickerViewModel @Inject constructor(
                 LibrarySort.LONGEST -> filtered.sortedByDescending { it.durationUs }
                 LibrarySort.LARGEST -> filtered.sortedByDescending { it.sizeBytes }
             }
-            current.copy(items = sorted)
+            val ordered = if (current.tab == PickerTab.AUDIO && current.starred.isNotEmpty()) {
+                val (starred, rest) = sorted.partition { it.uri in current.starred }
+                starred + rest
+            } else {
+                sorted
+            }
+            current.copy(items = ordered)
         }
     }
 
@@ -171,6 +202,11 @@ class MediaPickerViewModel @Inject constructor(
                 accept(result)
             }
         }
+    }
+
+    /** Selects a file that was already checked on this device, such as a finished download. */
+    fun addChecked(media: MediaRef) {
+        if (state.value.selection.none { it.uri == media.uri }) accept(ProbeResult.Ok(media))
     }
 
     fun addDocuments(uris: List<Uri>) {
@@ -213,3 +249,5 @@ class MediaPickerViewModel @Inject constructor(
 
     fun dismissMessage() = mutableState.update { it.copy(message = null) }
 }
+
+private const val MUSIC_PREFIX = "music:"

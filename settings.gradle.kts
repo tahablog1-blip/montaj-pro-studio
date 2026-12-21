@@ -36,9 +36,12 @@ include(
     ":feature-editor",
     ":feature-timeline",
     ":feature-effects",
+    ":feature-football",
+    ":feature-tactics",
     ":feature-text",
     ":feature-audio",
     ":feature-export",
     ":feature-templates",
+    ":feature-quran",
     ":feature-settings",
 )

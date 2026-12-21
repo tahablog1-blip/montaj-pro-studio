@@ -13,6 +13,20 @@ val sdkCompile = libs.versions.compileSdk.get().toInt()
 val sdkCompileMinor = libs.versions.compileSdkMinor.get().toInt()
 val sdkMin = libs.versions.minSdk.get().toInt()
 
+// One KSP task at a time. With several running together, a module has come out with no generated
+// code and no error, which shows only when one of its screens is opened. tools/check_generated.py
+// catches it if it happens all the same.
+abstract class OneAtATime : BuildService<BuildServiceParameters.None>
+
+val kspTurn = gradle.sharedServices.registerIfAbsent("kspTurn", OneAtATime::class.java) {
+    maxParallelUsages.set(1)
+}
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("ksp") && name.endsWith("Kotlin")) usesService(kspTurn)
+    }
+}
+
 // Shared settings for every Android library module.
 subprojects {
     pluginManager.withPlugin("com.android.library") {

@@ -14,3 +14,4 @@ keystore.properties
 
 # CI output
 ci-out/
+__pycache__/

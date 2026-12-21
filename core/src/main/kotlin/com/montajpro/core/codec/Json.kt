@@ -17,6 +17,10 @@ object Json {
         when (value) {
             null -> out.append("null")
             is Boolean, is Int, is Long -> out.append(value.toString())
+            is Float, is Double -> {
+                require((value as Number).toDouble().isFinite()) { "JSON has no way to write $value" }
+                out.append(value.toString())
+            }
             is String -> appendString(out, value)
             is Map<*, *> -> {
                 out.append('{')

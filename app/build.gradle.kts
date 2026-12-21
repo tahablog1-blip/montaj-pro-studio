@@ -27,13 +27,31 @@ android {
         applicationId = "com.montajpro.studio"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 46
+        versionName = "0.46.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     androidResources {
         localeFilters += listOf("ar", "en")
+    }
+
+    // The player detector's native library is large, so each kind of processor gets its own APK:
+    // arm64 for phones of recent years, 32-bit arm for old ones, x86_64 for the emulator.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
+    // Compressed inside the APK, the native libraries make a much smaller download.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 
     val storePath = secret("storeFile", "MONTAJ_KEYSTORE")
@@ -72,6 +90,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":core-ai"))
     implementation(project(":core-ui"))
     implementation(project(":core-media"))
     implementation(project(":core-rendering"))
@@ -80,8 +99,12 @@ dependencies {
     implementation(project(":feature-home"))
     implementation(project(":feature-import"))
     implementation(project(":feature-editor"))
+    implementation(project(":feature-football"))
+    implementation(project(":feature-tactics"))
     implementation(project(":feature-export"))
     implementation(project(":feature-settings"))
+    implementation(project(":feature-templates"))
+    implementation(project(":feature-quran"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

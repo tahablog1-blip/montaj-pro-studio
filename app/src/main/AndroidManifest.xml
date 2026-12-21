@@ -10,10 +10,30 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
-    <!-- The app works entirely offline; no dependency may add network access. -->
-    <uses-permission
-        android:name="android.permission.INTERNET"
-        tools:node="remove" />
+    <!-- Used by the free library (searching and downloading), and, only when the user starts
+         them with their own key, by the AI explanation and automatic captions, which send
+         pictures or sound to the service they chose. Plain http is refused (usesCleartextTraffic below). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Asked for only when the user presses record in the voice recorder. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Asked for only when the user opens the camera with the teleprompter. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Screen recording runs as a foreground service with a notification to stop it. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- The apps a finished video can be sent to directly (ShareTarget); Android 11 hides others. -->
+    <queries>
+        <package android:name="com.zhiliaoapp.musically" />
+        <package android:name="com.ss.android.ugc.trill" />
+        <package android:name="com.zhiliaoapp.musically.go" />
+        <package android:name="com.google.android.youtube" />
+    </queries>
 
     <application
         android:name=".MontajApp"
@@ -22,6 +42,7 @@
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
         android:theme="@style/Theme.MontajPro"
         tools:targetApi="33">
 

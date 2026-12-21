@@ -70,6 +70,19 @@ class ExportedVideo(private val context: Context, val uri: Uri) {
     class Sound(private val samples: FloatArray, private val rate: Int) {
         val seconds: Double get() = samples.size.toDouble() / rate
 
+        /** How loud each stretch of [windowMs] milliseconds is, from the start to the end. */
+        fun loudness(windowMs: Int): FloatArray {
+            // Not always a whole number of samples (22,050 Hz), and rounding it would stretch the times.
+            val window = rate * windowMs / 1000.0
+            return FloatArray((samples.size / window).toInt()) { index ->
+                val from = (index * window).toInt()
+                val to = ((index + 1) * window).toInt()
+                var sum = 0.0
+                for (at in from until to) sum += samples[at] * samples[at]
+                sqrt(sum / (to - from)).toFloat()
+            }
+        }
+
         /** Amplitude of one frequency between two moments (Goertzel). */
         fun level(frequency: Int, from: Double, to: Double): Double {
             val start = (from * rate).toInt().coerceIn(0, samples.size)

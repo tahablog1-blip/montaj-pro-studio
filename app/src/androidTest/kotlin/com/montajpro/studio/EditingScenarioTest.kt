@@ -7,7 +7,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -21,6 +22,7 @@ import com.montajpro.core.codec.ProjectCodec
 import com.montajpro.core.model.Project
 import com.montajpro.core.model.TrackType
 import com.montajpro.studio.support.DeviceSetup
+import com.montajpro.studio.support.scrollToIfCan
 import com.montajpro.studio.support.EditorRobot
 import com.montajpro.studio.support.ExportedVideo
 import com.montajpro.studio.support.TestMedia
@@ -150,11 +152,14 @@ class EditingScenarioTest {
         // As a person would: the button is pressed once the keyboard is there. Pressing it earlier
         // lets a slow device open the keyboard after it was asked to close.
         app.await("the keyboard to open") { app.keyboardVisible() }
-        compose.onNodeWithTag("text-add").performScrollTo().performClick()
-        app.await("the caption on the timeline") { app.clips("TEXT").size == 1 }
-        assertEquals(CAPTION, app.clips("TEXT").single().name)
+        compose.onNodeWithTag("text-add").scrollToIfCan().performClick()
         app.await("the keyboard to close") { !app.keyboardVisible() }
         app.awaitFilledPreview("after the keyboard closed")
+        // The panel stays on the new caption, in the timeline's place, until it is closed.
+        app.screenshot("caption-added")
+        app.click("panel-close")
+        app.await("the caption on the timeline") { app.clips("TEXT").size == 1 }
+        assertEquals(CAPTION, app.clips("TEXT").single().name)
     }
 
     private fun addMusic() {
@@ -216,8 +221,8 @@ class EditingScenarioTest {
     private fun export() {
         app.click("editor-export")
         app.awaitTag("export-start")
-        val small = hasText("480p", substring = true) and hasAnyAncestor(hasTestTag("export-resolution"))
-        compose.onNode(small).performScrollTo().performClick()
+        // The choice is stored before it counts: export only once the screen shows it.
+        app.chooseSmallExport()
         app.screenshot("export-options")
         app.click("export-start")
         app.await("the export to finish", 360_000) {

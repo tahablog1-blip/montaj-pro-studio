@@ -8,6 +8,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.montajpro.core.export.ExportSettings
+import com.montajpro.core.export.FileFormat
 import com.montajpro.core.export.Quality
 import com.montajpro.core.export.Resolution
 import com.montajpro.core.export.VideoCodecChoice
@@ -28,6 +29,12 @@ internal object ExportKeys {
     const val AUDIO_BITRATE = "audioBitrate"
     const val SAMPLE_RATE = "sampleRate"
     const val ASPECT = "aspect"
+    const val FORMAT = "format"
+    const val TARGET_MB = "targetMb"
+    const val PART_SECONDS = "partSeconds"
+    const val SEQUENCE_FPS = "sequenceFps"
+    const val PARTS = "parts"
+    const val MIME = "mime"
 
     const val PERCENT = "percent"
     const val URI = "uri"
@@ -54,6 +61,10 @@ data class ExportRequest(
         ExportKeys.AUDIO_BITRATE to settings.audioBitrate,
         ExportKeys.SAMPLE_RATE to settings.sampleRate,
         ExportKeys.ASPECT to aspect?.name,
+        ExportKeys.FORMAT to settings.format.name,
+        ExportKeys.TARGET_MB to settings.targetMegabytes,
+        ExportKeys.PART_SECONDS to settings.partSeconds,
+        ExportKeys.SEQUENCE_FPS to settings.sequenceFps,
     )
 
     companion object {
@@ -67,6 +78,10 @@ data class ExportRequest(
                 quality = named<Quality>(data.getString(ExportKeys.QUALITY)) ?: defaults.quality,
                 audioBitrate = data.getInt(ExportKeys.AUDIO_BITRATE, defaults.audioBitrate),
                 sampleRate = data.getInt(ExportKeys.SAMPLE_RATE, defaults.sampleRate),
+                format = named<FileFormat>(data.getString(ExportKeys.FORMAT)) ?: defaults.format,
+                targetMegabytes = data.getInt(ExportKeys.TARGET_MB, 0),
+                partSeconds = data.getInt(ExportKeys.PART_SECONDS, 0),
+                sequenceFps = data.getInt(ExportKeys.SEQUENCE_FPS, defaults.sequenceFps),
             )
             return ExportRequest(projectId, settings, named<AspectRatio>(data.getString(ExportKeys.ASPECT)))
         }
@@ -91,6 +106,20 @@ class ExportScheduler @Inject constructor(@ApplicationContext private val contex
             .build()
         manager.enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.REPLACE, work)
         return work.id
+    }
+
+    /** Runs the exports one after another, as one job; a failure stops the rest. */
+    fun startSeries(requests: List<ExportRequest>): List<UUID> {
+        val works = requests.map { request ->
+            OneTimeWorkRequestBuilder<ExportWorker>()
+                .setInputData(request.toData())
+                .addTag(tag(request.projectId))
+                .build()
+        }
+        var chain = manager.beginUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.REPLACE, works.first())
+        for (work in works.drop(1)) chain = chain.then(work)
+        chain.enqueue()
+        return works.map { it.id }
     }
 
     fun cancel() {
